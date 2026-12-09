@@ -3,6 +3,27 @@ const form = document.getElementById("todo-form");
 const input = document.getElementById("todo-input");
 const list = document.getElementById("todo-list");
 const count = document.getElementById("todo-count");
+const toast = document.getElementById("toast");
+
+// Supportive messages shown when a task is completed
+const cheers = [
+  "Nice work! 🎉",
+  "One down, keep going! 💪",
+  "You're on a roll! 🔥",
+  "Great job! ⭐",
+  "Proud of you! 🙌",
+  "Progress is progress! 🌱",
+];
+
+let toastTimer;
+
+// Show a small popup with a random supportive message for 2 seconds
+function showToast() {
+  toast.textContent = cheers[Math.floor(Math.random() * cheers.length)];
+  toast.classList.add("show");
+  clearTimeout(toastTimer); // restart the timer if ticking quickly
+  toastTimer = setTimeout(() => toast.classList.remove("show"), 2000);
+}
 
 // Load saved todos from the browser, or start with an empty list
 let todos = JSON.parse(localStorage.getItem("todos")) || [];
@@ -25,6 +46,7 @@ function renderTodos() {
     checkbox.checked = todo.done;
     checkbox.addEventListener("change", () => {
       todos[index].done = checkbox.checked;
+      if (checkbox.checked) showToast(); // only cheer when ticking, not unticking
       saveTodos();
       renderTodos();
     });
