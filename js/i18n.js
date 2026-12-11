@@ -11,6 +11,8 @@ const translations = {
       "This app does not replace a hospital or blood bank. In an emergency, contact them directly.",
     boardTitle: "Open requests",
     boardEmpty: "No requests yet.",
+    positiveColumnTitle: "Positive blood types (O+, A+, B+, AB+)",
+    negativeColumnTitle: "Negative blood types (O−, A−, B−, AB−)",
   },
 };
 

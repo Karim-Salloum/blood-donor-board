@@ -21,7 +21,19 @@
   <main>
     <section class="board" aria-labelledby="board-title">
       <h2 id="board-title" data-i18n="boardTitle"></h2>
-      <p class="board-empty" data-i18n="boardEmpty"></p>
+
+      <!-- Two columns: requests for positive types and for negative types -->
+      <div class="board-columns">
+        <section class="board-column" aria-labelledby="positive-title">
+          <h3 id="positive-title" data-i18n="positiveColumnTitle"></h3>
+          <p class="board-empty" data-i18n="boardEmpty"></p>
+        </section>
+
+        <section class="board-column" aria-labelledby="negative-title">
+          <h3 id="negative-title" data-i18n="negativeColumnTitle"></h3>
+          <p class="board-empty" data-i18n="boardEmpty"></p>
+        </section>
+      </div>
     </section>
   </main>
 
