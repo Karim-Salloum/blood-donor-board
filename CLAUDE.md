@@ -149,8 +149,8 @@ Each step ends with a test. Don't start the next step until the current one work
    - **Future dates** (for the last donation, the tattoo month or the surgery/transfusion/birth month) → rejected with a clear message.
 7. **"Available now" toggle** for the current donor. Only "may donate" donors can switch it on.
    *Test:* toggle it, refresh, and the state is kept; a "wait" donor sees the toggle disabled with "You can donate again from [date]"; a "not eligible" donor sees it disabled with the ask-the-blood-bank wording.
-8. **Post a request.** A form for blood type, hospital, city, urgency and deadline.
-   *Test:* the request appears on the board, and a past deadline is rejected.
+8. **Post a request.** A form for blood type, hospital, city, urgency and deadline. The board has two columns (added in step 1): each request goes into the positive column (O+, A+, B+, AB+) or the negative column (O−, A−, B−, AB−) by its blood type.
+   *Test:* the request appears on the board in the column for its blood type, and a past deadline is rejected.
 9. **Auto-expiry.** Remove expired requests on load and every minute.
    *Test:* post a request with a deadline 2 minutes away and watch it disappear.
 10. **Matching with the compatibility chart and eligibility.** Put the chart above in `matching.js`. For each request, list donors that are compatible, in the same city, available now and "may donate". For example, an A+ request shows O+, O−, A+ and A− donors. (Good to explain in interviews.)
