@@ -28,7 +28,10 @@ A portfolio demo for LinkedIn: a board where blood donors register and requester
 - **Fake user switcher** ("View as: …") instead of real sign-in.
 - **Language:** English. Arabic with a right-to-left layout is an optional stretch goal (step 13). Even so, keep all interface text in `js/i18n.js` from the start (eligibility question text lives in `js/eligibility-rules.js`) and use CSS logical properties (`margin-inline-start`, etc.), so adding Arabic later is easy.
 - **Run locally:** `python -m http.server 8000` in this folder, then open http://localhost:8000 (modules don't work when the file is opened directly).
-- **Hosting:** GitHub Pages.
+- **Hosting:** GitHub Pages, published from the `main` branch (root folder).
+  - Repository: https://github.com/Karim-Salloum/blood-donor-board
+  - Live site: https://karim-salloum.github.io/blood-donor-board/
+  - To update the live site, commit and then run `git push` in cmd; it rebuilds in 1–2 minutes.
 
 ### Planned files
 
