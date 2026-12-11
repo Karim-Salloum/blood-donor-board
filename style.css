@@ -1,0 +1,65 @@
+/* Layout uses "logical" properties (inline = left/right, block = top/bottom)
+   so the page flips correctly if Arabic (right-to-left) is added later. */
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  font-family: system-ui, sans-serif;
+  line-height: 1.5;
+  color: #1f2328;
+  background: #f6f7f9;
+}
+
+.demo-banner {
+  padding-block: 0.5rem;
+  padding-inline: 1rem;
+  background: #fff4c2;
+  border-block-end: 2px solid #e0b400;
+  text-align: center;
+  font-weight: 600;
+}
+
+.site-header {
+  padding-block: 1rem;
+  padding-inline: 1rem;
+  background: #b3121f;
+  color: #fff;
+}
+
+.site-header h1 {
+  margin: 0;
+  font-size: 1.5rem;
+}
+
+main {
+  max-width: 60rem;
+  margin-inline: auto;
+  padding: 1rem;
+}
+
+.board {
+  padding: 1rem;
+  background: #fff;
+  border: 1px solid #d0d7de;
+  border-radius: 8px;
+}
+
+.board h2 {
+  margin-block-start: 0;
+}
+
+.board-empty {
+  color: #59636e;
+}
+
+.disclaimer {
+  max-width: 60rem;
+  margin-inline: auto;
+  padding: 1rem;
+  font-size: 0.9rem;
+  color: #59636e;
+  border-block-start: 1px solid #d0d7de;
+}

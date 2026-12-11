@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Blood Donor Matching Board</title>
+  <!-- Empty icon so the browser doesn't ask for a missing favicon.ico -->
+  <link rel="icon" href="data:,">
+  <link rel="stylesheet" href="style.css">
+  <!-- type="module" lets our JS files import from each other -->
+  <script type="module" src="js/app.js"></script>
+</head>
+<body>
+  <!-- The text inside these elements is filled in by js/app.js from js/i18n.js -->
+  <div class="demo-banner" data-i18n="demoBanner"></div>
+
+  <header class="site-header">
+    <h1 data-i18n="appTitle"></h1>
+  </header>
+
+  <main>
+    <section class="board" aria-labelledby="board-title">
+      <h2 id="board-title" data-i18n="boardTitle"></h2>
+      <p class="board-empty" data-i18n="boardEmpty"></p>
+    </section>
+  </main>
+
+  <footer class="disclaimer">
+    <p data-i18n="disclaimer"></p>
+  </footer>
+</body>
+</html>
