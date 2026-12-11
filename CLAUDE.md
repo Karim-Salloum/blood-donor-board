@@ -1,0 +1,174 @@
+# Blood Donor Matching Board
+
+A portfolio demo for LinkedIn: a board where blood donors register and requesters post needs, and the app shows matching donors. Built over about two weeks by a beginner (background: Java/C/C++, new to web development). It runs entirely in the browser with **fake data only**.
+
+## Rules (always follow)
+
+- **Fake data only.** Never add real names, phone numbers, emails or hospitals' private contacts. Seed data uses invented first names, `@example.com` emails and clearly fake phone numbers (e.g. `+961 00 000 001`). Never commit real personal information.
+- **Demo banner and disclaimer on every page.** A visible banner says this is a demo with fake data, and the disclaimer says the app does not replace a hospital or blood bank (in an emergency, contact them directly). Both appear in every language the app supports.
+- **Contact details stay hidden** until a donor accepts a specific request. Only the requester of that request can then see that donor's contact method.
+- **Users can delete their data.** "Delete my data" removes the user's profile and everything linked to them (their requests, their acceptances, their eligibility outcome and last donation date).
+- **Requests expire automatically** after their deadline: hide them from the board and remove them from storage.
+- **Eligibility self-check rules** (see the section below):
+  - Based on Lebanon's Ministry of Public Health (MoPH) donor criteria. The source and its verification status are noted in the rules file.
+  - Questions about health are generic ("long-term condition", "regular medication"). Never ask for or list specific diagnoses or medicines.
+  - Store **only** the outcome (with its wait-until date, if any) and the last donation date. The answers are never saved, not even temporarily in localStorage. The stored outcome never says *why* (e.g. it never records that someone had a tattoo).
+  - All eligibility rules and the donation interval live in **one editable file**, `js/eligibility-rules.js`. No eligibility logic, numbers or question text are hard-coded anywhere else.
+  - The notice "This is only a self-check. The final decision belongs to the blood bank." is shown on the self-check and on every outcome.
+  - Outcomes use neutral wording and never judge the person.
+- **Be honest about privacy in the README.** Everything is stored in the visitor's own browser (localStorage), and "hidden" means hidden in the interface, not encrypted. It is a demo, not a secure system and not medical advice.
+- **Work in small steps.** Build one plan step at a time, explain what changed in beginner-friendly terms, and give the user a way to test it before moving on.
+- **After each step passes my tests, commit with a clear message.**
+- **Keep it simple.** No frameworks, no build tools and no npm packages unless the user agrees.
+
+## Tech stack
+
+- **HTML, CSS, JavaScript (ES modules)**: no framework and no build step.
+- **localStorage** for data: browser-only, with no server or database.
+- **Fake user switcher** ("View as: …") instead of real sign-in.
+- **Language:** English. Arabic with a right-to-left layout is an optional stretch goal (step 13). Even so, keep all interface text in `js/i18n.js` from the start (eligibility question text lives in `js/eligibility-rules.js`) and use CSS logical properties (`margin-inline-start`, etc.), so adding Arabic later is easy.
+- **Run locally:** `python -m http.server 8000` in this folder, then open http://localhost:8000 (modules don't work when the file is opened directly).
+- **Hosting:** GitHub Pages.
+
+### Planned files
+
+```
+index.html
+style.css
+js/app.js                – page setup, wiring buttons and forms
+js/store.js              – load/save data in localStorage, seed data, reset
+js/matching.js           – blood type compatibility chart + matching logic
+js/eligibility-rules.js  – ALL eligibility rules, the donation interval, the source
+                           note and the blood bank notice (the only file to edit)
+js/eligibility.js        – runs the self-check using the rules file (no rules of its own)
+js/i18n.js               – interface text (English; Arabic if step 13 is done)
+js/seed.js               – fake demo users and requests
+```
+
+### Data model (draft)
+
+- **user**: `id, role (donor|requester), firstName, bloodType, city, contactMethod, contactValue, available, eligibility, lastDonated (date or empty)`
+  - `eligibility` = `{ outcome: "may-donate" | "wait" | "not-eligible", waitUntil: date (only when outcome is "wait") }`
+- **request**: `id, requesterId, bloodType, hospital, city, urgency (low|medium|high|critical), deadline, createdAt`
+- **acceptance**: `requestId, donorId, acceptedAt`
+
+The self-check answers (including any tattoo or piercing date) are **not** part of the data model on purpose.
+
+### Blood type compatibility chart
+
+Matching uses real compatibility, not an exact type match. **O− can give to anyone, and AB+ can receive from anyone.**
+
+| Recipient (request) | Compatible donors |
+|---|---|
+| O− | O− |
+| O+ | O−, O+ |
+| A− | O−, A− |
+| A+ | O−, O+, A−, A+ |
+| B− | O−, B− |
+| B+ | O−, O+, B−, B+ |
+| AB− | O−, A−, B−, AB− |
+| AB+ | everyone |
+
+### Eligibility self-check
+
+A short check during donor registration, based on Lebanon's MoPH donor criteria. It is a **simplified demo**, not the full official questionnaire, and the final decision always belongs to the blood bank.
+
+#### Source (record this in `eligibility-rules.js`)
+
+- **Main source:** Lebanese Committee of Blood Transfusion (LCBT), MoPH, *Criteria for Blood Donors*, document LCBT-COLL 001 (October 2015 per the user; date not yet confirmed against the document itself).
+  https://www.moph.gov.lb/userfiles/files/Quality%26Safety/BloodTransfusion/DonorCriteriaEn%5B4%5D%5B3%5D.pdf
+- **Supporting:** MoPH donor brochure, https://www.moph.gov.lb/userfiles/files/Quality&Safety/BloodTransfusion/BrochureGeneral_en.pdf, and the LCBT donor questionnaire (Feb 2018), https://www.moph.gov.lb/userfiles/files/Quality%26Safety/BloodTransfusion/questionary%20english%20vfinale%20022018.pdf
+- **Checked for newer versions on 2026-12-11:** a web search found nothing newer than the 2015 criteria and the 2018 questionnaire. The MoPH site blocks automated reading, so the full documents could not be opened. Each rule's status is in the table below.
+
+#### Rules
+
+| Rule | Question (generic) | Outcome | Verified on 2026-12-11? |
+|---|---|---|---|
+| **Age 18–60** | "Are you between 18 and 60 years old?" | No → **not eligible** ("Donors outside 18–60 should ask the blood bank directly") | **Partly.** The LCBT 2015 criteria set 18 as the minimum and 18–60 for all donation types; first-time donors over 60 are at the physician's discretion. The MoPH brochure says 18–65. The app uses 60 as requested. |
+| **Weight ≥ 50 kg** | "Do you weigh at least 50 kg?" | No → **not eligible** | **Yes**, MoPH brochure. |
+| **Tattoo or piercing in the last 12 months** | "Have you had a tattoo or piercing in the last 12 months?" If yes: "In which month?" | Yes → **wait until** that month + 12 months | **Not verified.** The 12-month period could not be found in the readable parts of the MoPH documents. (WHO's general guidance is 6 months; countries use 4–12 months.) Confirm in the PDF before relying on it. |
+| **8 weeks between whole blood donations** | "When did you last donate whole blood?" (optional date) | Less than 8 weeks ago → **wait until** that date + 8 weeks | **Yes**, LCBT 2015 criteria: "an interval of 8 weeks is required before the next whole blood, red cell or platelet donation." |
+| **Long-term conditions** | "Do you have a long-term health condition?" | Yes → **not eligible** through this self-check ("Please ask the blood bank. Many people with long-term conditions can still donate.") | General approach only; specific conditions are deliberately not listed. |
+| **Regular medication** | "Do you currently take any regular medication?" | Yes → **not eligible** through this self-check (same wording as above) | General approach only; specific medicines are deliberately not listed. |
+
+#### Settings in `eligibility-rules.js`
+
+- `minAge: 18`, `maxAge: 60`
+- `minWeightKg: 50`
+- `tattooPiercingWaitMonths: 12`
+- `wholeBloodIntervalWeeks: 8`
+- `source`: title, document code, date, URLs, `lastChecked: "2026-12-11"` and a per-rule verified/unverified note
+- `bloodBankNotice`: "This is only a self-check. The final decision belongs to the blood bank."
+- The question text and which answer leads to which outcome.
+
+#### How outcomes combine
+
+1. If any rule gives **not eligible**, the outcome is **not eligible**.
+2. Otherwise, if any rule gives **wait until**, the outcome is **wait until** the *latest* of those dates.
+3. Otherwise, the outcome is **may donate**.
+
+- A **wait** outcome turns into **may donate** automatically once its date passes, with no re-check needed.
+- Only **may donate** donors can switch on "available now" and appear in matches.
+- Donors can retake the self-check at any time, for example after donating again.
+
+## Build plan
+
+Each step ends with a test. Don't start the next step until the current one works, then commit.
+
+1. **Skeleton + demo banner + disclaimer.** Create the files above with a header, an empty board, a visible "Demo – fake data only" banner and the disclaimer, both showing on every page.
+   *Test:* run the local server and see the title, banner and disclaimer.
+2. **Publish early.** Push to GitHub and turn on GitHub Pages.
+   *Test:* the public link works on your phone.
+3. **Storage + fake seed data + "Reset demo data" button.** `store.js` saves and loads data. Visitors can mess up the demo, so a "Reset demo data" button puts the original fake data back. Seed data includes donors with each outcome: may donate, wait (donated recently), and not eligible.
+   *Test:* add something, refresh and it's still there; press reset and it's back to the seed.
+4. **Demo user switcher.** A dropdown to view the app as any fake user.
+   *Test:* switching updates "Viewing as: …" in the header.
+5. **Donor registration.** A form for first name, blood type, city and contact method, with validation.
+   *Test:* register a donor, they appear in the switcher, and empty or invalid fields are rejected.
+6. **Eligibility self-check.** Before coding, open the MoPH criteria PDF in a normal browser and confirm the date (October 2015?), the age range and the tattoo/piercing period, then update the source note and `lastChecked`. Then create `eligibility-rules.js` (all rules, interval, source, notice) and `eligibility.js`, and show the check during registration. Save only the outcome and last donation date. Donors can retake the check from their profile.
+   *Tests, one per rule:*
+   - **Age:** answer "No" → "Not eligible", with the ask-the-blood-bank wording.
+   - **Weight:** answer "No" → "Not eligible".
+   - **Tattoo/piercing:** a tattoo 3 months ago → "Wait until" (that month + 12 months); a tattoo 13 months ago → no wait from this rule.
+   - **Donation interval:** donated 2 weeks ago → "Wait until" donation date + 8 weeks; donated 9 weeks ago → no wait; no date entered → no wait.
+   - **Long-term condition:** answer "Yes" → "Not eligible" through the self-check, with the ask-the-blood-bank wording.
+   - **Regular medication:** answer "Yes" → same as above.
+   - **Combining:** tattoo 3 months ago **and** donated 2 weeks ago → "Wait until" the later of the two dates; any "not eligible" answer plus a wait → "Not eligible".
+   - **All safe answers** → "May donate".
+   - **Wait expires:** set a seed donor's wait date to yesterday → they show as "May donate".
+   - **Answers not stored:** after submitting, open dev tools → Application → Local Storage. Only the outcome, wait-until date and last donation date are there: no answers, no tattoo date, no reason.
+   - **Blood bank notice:** visible on the check and on every outcome screen.
+   - **Generic questions:** read every question and confirm none names a specific diagnosis or medicine.
+   - **One editable file:** change `wholeBloodIntervalWeeks` to 12 → the 9-weeks-ago donor now gets "Wait until"; change a question's text → the new text appears. Search the other files and confirm no rule, number or question text is hard-coded there. Then put the values back.
+   - **Source noted:** `eligibility-rules.js` contains the document title, code, date, URLs, `lastChecked` and the verified/unverified note for each rule.
+   - **Future dates** (for the last donation or the tattoo month) → rejected with a clear message.
+7. **"Available now" toggle** for the current donor. Only "may donate" donors can switch it on.
+   *Test:* toggle it, refresh, and the state is kept; a "wait" donor sees the toggle disabled with "You can donate again from [date]"; a "not eligible" donor sees it disabled with the ask-the-blood-bank wording.
+8. **Post a request.** A form for blood type, hospital, city, urgency and deadline.
+   *Test:* the request appears on the board, and a past deadline is rejected.
+9. **Auto-expiry.** Remove expired requests on load and every minute.
+   *Test:* post a request with a deadline 2 minutes away and watch it disappear.
+10. **Matching with the compatibility chart and eligibility.** Put the chart above in `matching.js`. For each request, list donors that are compatible, in the same city, available now and "may donate". For example, an A+ request shows O+, O−, A+ and A− donors. (Good to explain in interviews.)
+    *Tests:*
+    - An A+ request shows O+, O−, A+ and A− donors but not B or AB donors; an O− donor matches every request; an A+ donor does not match an O− request.
+    - A **"not eligible"** donor with a matching type → not shown.
+    - A **"wait"** donor → not shown; once their wait date passes → shown.
+11. **Accept + reveal contact.** A donor accepts a request, and only that request's requester then sees the donor's contact.
+    *Test:* before accepting, the contact is hidden for everyone; after, it's visible only to the requester.
+12. **Delete my data.** Removes the current user and everything linked to them, after a confirmation prompt.
+    *Test:* delete a donor and they vanish from matches and acceptances, and their eligibility outcome and last donation date are gone from Local Storage.
+13. **(Optional) Arabic + right-to-left.** A language toggle; Arabic text in `i18n.js` and `eligibility-rules.js`; `dir="rtl"` flips the layout. **Only do this if steps 1–12 are done by about Jan 5.** Otherwise skip to step 14.
+    *Test:* switch to Arabic, the layout flips right-to-left, the banner, disclaimer, eligibility questions and blood bank notice are translated, and the choice is remembered after a refresh.
+14. **Try-to-break-it testing pass.** Deliberately try to break everything and fix what breaks:
+    - empty and invalid fields in every form, including the self-check (unanswered questions, future dates)
+    - expired requests (deadline passes while the page is open, and while it's closed)
+    - refreshing mid-action, including halfway through the self-check (no answers should be saved)
+    - deleted data (delete a donor who accepted a request, or a requester with open requests)
+    - a donor whose wait date passes while the page is open
+    - "Reset demo data" after all of the above
+    - phone width (browser dev tools, then a real phone)
+    *Test:* every item on the list works or shows a clear message, with no errors in the browser console.
+15. **Polish + README.** Phone layout, keyboard and screen-reader basics, and a README with screenshots, the compatibility chart, how the eligibility self-check works (with the MoPH source and the privacy design), the privacy note and the live link.
+    *Test:* it works well on a phone, and the README explains the project to a recruiter.
+
+Rough timing: days 1–2 steps 1–4, days 3–5 steps 5–7, days 6–8 steps 8–10, day 9 steps 11–12, days 10–11 step 13 (if on schedule), days 12–13 step 14, day 14 step 15.
