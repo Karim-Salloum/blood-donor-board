@@ -12,7 +12,7 @@ A portfolio demo for LinkedIn: a board where blood donors register and requester
 - **Eligibility self-check rules** (see the section below):
   - Based on Lebanon's Ministry of Public Health (MoPH) donor criteria. The source and its verification status are noted in the rules file.
   - Questions about health are generic ("long-term condition", "regular medication"). Never ask for or list specific diagnoses or medicines.
-  - Store **only** the outcome (with its wait-until date, if any) and the last donation date. The answers are never saved, not even temporarily in localStorage. The stored outcome never says *why* (e.g. it never records that someone had a tattoo).
+  - Store **only** the outcome (with its wait-until date, if any) and the last donation date. The answers are never saved, not even temporarily in localStorage. The stored outcome never says *why* (e.g. it never records that someone had a tattoo, surgery, a transfusion or a baby, or was advised not to donate).
   - All eligibility rules and the donation interval live in **one editable file**, `js/eligibility-rules.js`. No eligibility logic, numbers or question text are hard-coded anywhere else.
   - The notice "This is only a self-check. The final decision belongs to the blood bank." is shown on the self-check and on every outcome.
   - Outcomes use neutral wording and never judge the person.
@@ -52,7 +52,7 @@ js/seed.js               – fake demo users and requests
 - **request**: `id, requesterId, bloodType, hospital, city, urgency (low|medium|high|critical), deadline, createdAt`
 - **acceptance**: `requestId, donorId, acceptedAt`
 
-The self-check answers (including any tattoo or piercing date) are **not** part of the data model on purpose.
+The self-check answers (including any tattoo, piercing, surgery, transfusion or birth month) are **not** part of the data model on purpose.
 
 ### Blood type compatibility chart
 
@@ -90,12 +90,15 @@ A short check during donor registration, based on Lebanon's MoPH donor criteria.
 | **8 weeks between whole blood donations** | "When did you last donate whole blood?" (optional date) | Less than 8 weeks ago → **wait until** that date + 8 weeks | **Yes**, LCBT 2015 criteria: "an interval of 8 weeks is required before the next whole blood, red cell or platelet donation." |
 | **Long-term conditions** | "Do you have a long-term health condition?" | Yes → **not eligible** through this self-check ("Please ask the blood bank. Many people with long-term conditions can still donate.") | General approach only; specific conditions are deliberately not listed. |
 | **Regular medication** | "Do you currently take any regular medication?" | Yes → **not eligible** through this self-check (same wording as above) | General approach only; specific medicines are deliberately not listed. |
+| **Previously advised not to donate** | "Have you ever been told by a doctor or blood bank not to donate blood?" | Yes → **not eligible** through this self-check ("Please ask the blood bank. Some advice is only temporary.") | General approach; the reason is deliberately not asked. |
+| **Major surgery, blood transfusion or giving birth in the last 12 months** (one combined question) | "In the last 12 months, have you had major surgery, received a blood transfusion, or given birth?" If yes: "In which month was the most recent one?" | Yes → **wait until** that month + 12 months | **Not verified.** Could not be confirmed in the readable parts of the MoPH documents (an unofficial Lebanese guide lists 12 months after a transfusion and 6 months after surgery). Confirm in the PDF. The question deliberately does not ask *which* of the three it was. |
 
 #### Settings in `eligibility-rules.js`
 
 - `minAge: 18`, `maxAge: 60`
 - `minWeightKg: 50`
 - `tattooPiercingWaitMonths: 12`
+- `recentMedicalEventWaitMonths: 12` (major surgery, blood transfusion or giving birth)
 - `wholeBloodIntervalWeeks: 8`
 - `source`: title, document code, date, URLs, `lastChecked: "2026-12-11"` and a per-rule verified/unverified note
 - `bloodBankNotice`: "This is only a self-check. The final decision belongs to the blood bank."
@@ -125,7 +128,7 @@ Each step ends with a test. Don't start the next step until the current one work
    *Test:* switching updates "Viewing as: …" in the header.
 5. **Donor registration.** A form for first name, blood type, city and contact method, with validation.
    *Test:* register a donor, they appear in the switcher, and empty or invalid fields are rejected.
-6. **Eligibility self-check.** Before coding, open the MoPH criteria PDF in a normal browser and confirm the date (October 2015?), the age range and the tattoo/piercing period, then update the source note and `lastChecked`. Then create `eligibility-rules.js` (all rules, interval, source, notice) and `eligibility.js`, and show the check during registration. Save only the outcome and last donation date. Donors can retake the check from their profile.
+6. **Eligibility self-check.** Before coding, open the MoPH criteria PDF in a normal browser and confirm the date (October 2015?), the age range and the tattoo/piercing period, then update the source note and `lastChecked`. Also check the waiting period after major surgery, a blood transfusion and giving birth. Then create `eligibility-rules.js` (all rules, intervals, source, notice) and `eligibility.js`, and show the check during registration. Save only the outcome and last donation date. Donors can retake the check from their profile.
    *Tests, one per rule:*
    - **Age:** answer "No" → "Not eligible", with the ask-the-blood-bank wording.
    - **Weight:** answer "No" → "Not eligible".
@@ -133,15 +136,17 @@ Each step ends with a test. Don't start the next step until the current one work
    - **Donation interval:** donated 2 weeks ago → "Wait until" donation date + 8 weeks; donated 9 weeks ago → no wait; no date entered → no wait.
    - **Long-term condition:** answer "Yes" → "Not eligible" through the self-check, with the ask-the-blood-bank wording.
    - **Regular medication:** answer "Yes" → same as above.
-   - **Combining:** tattoo 3 months ago **and** donated 2 weeks ago → "Wait until" the later of the two dates; any "not eligible" answer plus a wait → "Not eligible".
+   - **Previously advised not to donate:** answer "Yes" → "Not eligible" through the self-check, with the "some advice is only temporary" wording; answer "No" → no effect.
+   - **Surgery / transfusion / birth:** an event 5 months ago → "Wait until" (that month + 12 months); an event 13 months ago → no wait from this rule; answering "Yes" without choosing a month → asked to pick a month.
+   - **Combining:** tattoo 3 months ago **and** donated 2 weeks ago → "Wait until" the later of the two dates; a surgery/transfusion/birth 5 months ago plus a tattoo 3 months ago → "Wait until" the later date; any "not eligible" answer plus a wait → "Not eligible".
    - **All safe answers** → "May donate".
    - **Wait expires:** set a seed donor's wait date to yesterday → they show as "May donate".
-   - **Answers not stored:** after submitting, open dev tools → Application → Local Storage. Only the outcome, wait-until date and last donation date are there: no answers, no tattoo date, no reason.
+   - **Answers not stored:** after submitting, open dev tools → Application → Local Storage. Only the outcome, wait-until date and last donation date are there: no answers, no tattoo or surgery/transfusion/birth month, no reason.
    - **Blood bank notice:** visible on the check and on every outcome screen.
    - **Generic questions:** read every question and confirm none names a specific diagnosis or medicine.
    - **One editable file:** change `wholeBloodIntervalWeeks` to 12 → the 9-weeks-ago donor now gets "Wait until"; change a question's text → the new text appears. Search the other files and confirm no rule, number or question text is hard-coded there. Then put the values back.
    - **Source noted:** `eligibility-rules.js` contains the document title, code, date, URLs, `lastChecked` and the verified/unverified note for each rule.
-   - **Future dates** (for the last donation or the tattoo month) → rejected with a clear message.
+   - **Future dates** (for the last donation, the tattoo month or the surgery/transfusion/birth month) → rejected with a clear message.
 7. **"Available now" toggle** for the current donor. Only "may donate" donors can switch it on.
    *Test:* toggle it, refresh, and the state is kept; a "wait" donor sees the toggle disabled with "You can donate again from [date]"; a "not eligible" donor sees it disabled with the ask-the-blood-bank wording.
 8. **Post a request.** A form for blood type, hospital, city, urgency and deadline.
