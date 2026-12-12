@@ -114,11 +114,29 @@ main {
   color: #1a7f37;
 }
 
+/* A warning box: light red background, thick red stripe on the starting side
+   (left in English, right in Arabic), dark text that is easy to read. */
 .disclaimer {
   max-width: 60rem;
+  margin-block: 1rem 0;
   margin-inline: auto;
-  padding: 1rem;
-  font-size: 0.9rem;
-  color: #59636e;
-  border-block-start: 1px solid #d0d7de;
+  padding-block: 0.75rem;
+  padding-inline: 1rem;
+  font-size: 1rem;
+  color: #5c0a10;
+  background: #fde8e8;
+  border: 1px solid #e5a3a8;
+  border-inline-start: 6px solid #b3121f;
+  border-radius: 6px;
+}
+
+.disclaimer p {
+  margin: 0;
+}
+
+/* Keep a little space from the screen edges on phones */
+@media (max-width: 62rem) {
+  .disclaimer {
+    margin-inline: 1rem;
+  }
 }

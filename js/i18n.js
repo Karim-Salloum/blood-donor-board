@@ -7,6 +7,7 @@ const translations = {
     dir: "ltr",
     appTitle: "Blood Donor Matching Board",
     demoBanner: "Demo – fake data only. All names, contacts and requests are invented.",
+    disclaimerLabel: "Important:",
     disclaimer:
       "This app does not replace a hospital or blood bank. In an emergency, contact them directly.",
     boardTitle: "Open requests",
