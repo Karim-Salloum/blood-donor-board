@@ -13,6 +13,13 @@ const translations = {
     boardEmpty: "No requests yet.",
     positiveColumnTitle: "Positive blood types (O+, A+, B+, AB+)",
     negativeColumnTitle: "Negative blood types (O−, A−, B−, AB−)",
+    demoToolsTitle: "Demo data",
+    dataSummary:
+      "Saved in this browser: {donors} donors, {requesters} requesters, {requests} requests, {acceptances} acceptances.",
+    resetDemoButton: "Reset demo data",
+    resetConfirm:
+      "Reset demo data? Everything saved in this browser will be replaced with the original fake data.",
+    resetDone: "Demo data has been reset.",
   },
 };
 
@@ -20,8 +27,11 @@ let currentLanguage = "en";
 
 // Returns the text for a key in the current language.
 // If a key is missing, it returns the key itself so the mistake is easy to spot.
-export function t(key) {
-  return translations[currentLanguage][key] ?? key;
+// Placeholders like {donors} are filled from `values`, e.g.
+//   t("dataSummary", { donors: 6, ... })
+export function t(key, values = {}) {
+  const text = translations[currentLanguage][key] ?? key;
+  return text.replace(/\{(\w+)\}/g, (match, name) => (name in values ? values[name] : match));
 }
 
 export function getLanguage() {
