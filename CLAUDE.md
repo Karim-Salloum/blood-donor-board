@@ -167,7 +167,18 @@ Each step ends with a test. Don't start the next step until the current one work
     *Test:* delete a donor and they vanish from matches and acceptances, and their eligibility outcome and last donation date are gone from Local Storage.
 13. **(Optional) Arabic + right-to-left.** A language toggle; Arabic text in `i18n.js` and `eligibility-rules.js`; `dir="rtl"` flips the layout. **Only do this if steps 1–12 are done by about Jan 5.** Otherwise skip to step 14.
     *Test:* switch to Arabic, the layout flips right-to-left, the banner, disclaimer, eligibility questions and blood bank notice are translated, and the choice is remembered after a refresh.
-14. **Try-to-break-it testing pass.** Deliberately try to break everything and fix what breaks:
+14. **Design pass.** Make the whole app look like one finished product. CSS only (plus small HTML class changes), with no new features, no frameworks and no outside font or icon downloads unless the user agrees.
+    - **Colors:** a small palette (main red, neutrals, one color each for success, warning and info) defined once as CSS variables at the top of `style.css` and used everywhere. Text has enough contrast to read easily, and meaning (urgency, outcome) is never shown by color alone: there is always a text label too.
+    - **Fonts:** one font family, with a clear size scale for page title, section headings, body text and small print.
+    - **Spacing:** one spacing scale (e.g. 0.25 / 0.5 / 1 / 1.5 / 2 rem) used for all margins, padding and gaps.
+    - **Card style:** one shared card look (background, border, rounded corners, padding) for request cards, matching donor cards, forms, the self-check, outcome screens and the demo data panel. Urgency badges and outcome labels share one badge style.
+    - **Consistent look across all pages and sections:** header, board, forms, self-check, outcome screens, profile, "View as" switcher and buttons all use the same colors, fonts, spacing and card style. Buttons have one main style and one secondary style, plus a clearly different style for destructive actions ("Delete my data", "Reset demo data").
+    - **More visible disclaimer:** keep the warning box near the top (added after step 3) and make sure it appears, styled the same way, on every page and screen, including the self-check and outcome screens.
+    - **Demo banner stays clearly visible:** it stays at the very top of every page, with strong contrast, and is never hidden, shrunk or toned down by the new styles.
+    - **Phone-sized layouts:** everything works at about 360px wide. The board columns and cards stack, forms and buttons fill the width, buttons and toggles are easy to tap, and nothing scrolls sideways.
+    - If step 13 was done, check the Arabic right-to-left layout too.
+    *Test:* go through every page and screen (board, registration, self-check, each outcome, profile, request form, matches, demo data panel) on a computer and in the browser's phone view at 360px width. Everything uses the same colors, fonts, spacing and card style; the demo banner and the disclaimer are clearly visible on each one; nothing overflows sideways; and no information is shown by color alone. Then check the live site on a real phone.
+15. **Try-to-break-it testing pass.** Deliberately try to break everything and fix what breaks:
     - empty and invalid fields in every form, including the self-check (unanswered questions, future dates)
     - expired requests (deadline passes while the page is open, and while it's closed)
     - refreshing mid-action, including halfway through the self-check (no answers should be saved)
@@ -176,7 +187,7 @@ Each step ends with a test. Don't start the next step until the current one work
     - "Reset demo data" after all of the above
     - phone width (browser dev tools, then a real phone)
     *Test:* every item on the list works or shows a clear message, with no errors in the browser console.
-15. **Polish + README.** Phone layout, keyboard and screen-reader basics, and a README with screenshots, the compatibility chart, how the eligibility self-check works (with the MoPH source and the privacy design), the privacy note and the live link.
+16. **Polish + README.** Small fixes left over from the design pass, keyboard and screen-reader basics, and a README with screenshots, the compatibility chart, how the eligibility self-check works (with the MoPH source and the privacy design), the privacy note and the live link.
     *Test:* it works well on a phone, and the README explains the project to a recruiter.
 
-Rough timing: days 1–2 steps 1–4, days 3–5 steps 5–7, days 6–8 steps 8–10, day 9 steps 11–12, days 10–11 step 13 (if on schedule), days 12–13 step 14, day 14 step 15.
+Rough timing: days 1–2 steps 1–4, days 3–5 steps 5–7, days 6–8 steps 8–10, day 9 steps 11–12, days 10–11 step 13 (if on schedule), day 12 step 14 (design pass), day 13 step 15 (testing pass), day 14 step 16. If step 13 is skipped, the design pass can use days 10–11 instead.
