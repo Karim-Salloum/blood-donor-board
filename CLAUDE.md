@@ -129,8 +129,12 @@ Each step ends with a test. Don't start the next step until the current one work
    *Test:* add something, refresh and it's still there; press reset and it's back to the seed.
 4. **Demo user switcher.** A dropdown to view the app as any fake user.
    *Test:* switching updates "Viewing as: …" in the header.
-5. **Donor registration.** A form for first name, blood type, city and contact method, with validation.
-   *Test:* register a donor, they appear in the switcher, and empty or invalid fields are rejected.
+5. **Registration (donors and requesters).** One registration form where the visitor first picks a role:
+   - **Donor:** first name, blood type, city and contact method.
+   - **Requester:** first name, city and contact method (no blood type or eligibility; the blood type belongs to each request in step 8).
+   - Both have validation, and the form reminds visitors to use made-up details because this is a demo.
+   - After registering, the switcher switches to the new profile ("Viewing as: …").
+   *Test:* register a donor and a requester; each appears in the switcher under its role and becomes the current user; empty or invalid fields are rejected; a requester is never asked for a blood type.
 6. **Eligibility self-check.** Before coding, open the MoPH criteria PDF in a normal browser and confirm the date (October 2015?), the age range and the tattoo/piercing period, then update the source note and `lastChecked`. Also check the waiting period after major surgery, a blood transfusion and giving birth. Then create `eligibility-rules.js` (all rules, intervals, source, notice) and `eligibility.js`, and show the check during registration. Save only the outcome and last donation date. Donors can retake the check from their profile.
    *Tests, one per rule:*
    - **Age:** answer "No" → "Not eligible", with the ask-the-blood-bank wording.
