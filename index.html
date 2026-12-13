@@ -16,6 +16,28 @@
 
   <header class="site-header">
     <h1 data-i18n="appTitle"></h1>
+
+    <!-- Demo "sign-in": pick a role, then one of the fake profiles for it.
+         There are no real accounts or passwords. Filled in by js/app.js. -->
+    <div class="user-switcher">
+      <p class="switcher-note" data-i18n="switcherNote"></p>
+      <div class="switcher-fields">
+        <label>
+          <span data-i18n="roleLabel"></span>
+          <select id="role-select">
+            <option value="" data-i18n="rolePlaceholder"></option>
+            <option value="donor" data-i18n="roleDonor"></option>
+            <option value="requester" data-i18n="roleRequester"></option>
+          </select>
+        </label>
+        <label>
+          <span data-i18n="userLabel"></span>
+          <select id="user-select"></select>
+        </label>
+      </div>
+      <!-- role="status" makes screen readers announce the change -->
+      <p id="viewing-as" class="viewing-as" role="status"></p>
+    </div>
   </header>
 
   <!-- Placed near the top so it's seen without scrolling -->

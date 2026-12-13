@@ -34,6 +34,51 @@ body {
   font-size: 1.5rem;
 }
 
+/* Demo user switcher inside the red header */
+.user-switcher {
+  margin-block-start: 0.75rem;
+}
+
+.switcher-note {
+  margin-block: 0 0.5rem;
+  font-size: 0.9rem;
+}
+
+/* The two dropdowns sit side by side and wrap onto new lines on phones */
+.switcher-fields {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+}
+
+.switcher-fields label {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.switcher-fields select {
+  min-height: 2.25rem; /* easy to tap */
+  max-width: 100%;
+  padding-inline: 0.5rem;
+  font: inherit;
+  color: #1f2328;
+  background: #fff;
+  border: 1px solid #fff;
+  border-radius: 6px;
+}
+
+.switcher-fields select:disabled {
+  color: #59636e;
+  background: #eaeef2;
+}
+
+.viewing-as {
+  margin-block: 0.5rem 0;
+  font-weight: 600;
+}
+
 main {
   max-width: 60rem;
   margin-inline: auto;
