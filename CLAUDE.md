@@ -26,6 +26,7 @@ A portfolio demo for LinkedIn: a board where blood donors register and recipient
 - **HTML, CSS, JavaScript (ES modules)**: no framework and no build step.
 - **localStorage** for data: browser-only, with no server or database.
 - **No real sign-in.** The profile you register is the one you are "viewing as". The red header shows nothing until someone registers, then shows a "Viewing as: …" line for that profile. The fake seed users stay in storage as background data (marked `isSeed`) so the board and matching have content, but nobody can view as one. Only the chosen user's id is remembered (localStorage key `bloodDonorBoard.currentUserId`), and "Reset demo data" clears it along with any registered profiles.
+  - **Profile switcher:** a visitor can register several profiles (for example a donor and a recipient) and switch between them with a "Switch profile" dropdown in the red header. It appears only with 2 or more registered profiles (or with 1 profile while nobody is being viewed) and lists **only the visitor's own registered profiles, never the fake users**. This is how one visitor sees both sides of the accept-and-reveal flow (step 11).
 - **Language:** English. Arabic with a right-to-left layout is an optional stretch goal (step 13). Even so, keep all interface text in `js/i18n.js` from the start (eligibility question text lives in `js/eligibility-rules.js`) and use CSS logical properties (`margin-inline-start`, etc.), so adding Arabic later is easy.
 - **Run locally:** `python -m http.server 8000` in this folder, then open http://localhost:8000 (modules don't work when the file is opened directly).
 - **Hosting:** GitHub Pages, published from the `main` branch (root folder).
@@ -47,7 +48,8 @@ js/eligibility-rules.js  – ALL eligibility rules, the donation interval, the s
 js/eligibility.js        – runs the self-check using the rules file (no rules of its own)
 js/i18n.js               – interface text (English; Arabic if step 13 is done)
 js/seed.js               – fake demo users and requests
-tests.html + tests/      – automatic tests for the registration forms (open /tests.html on the local server)
+js/profiles.js           – which profiles the visitor can switch between (pure functions)
+tests.html + tests/      – automatic tests for registration and the profile switcher (open /tests.html on the local server)
 ```
 
 ### Data model (draft)
@@ -133,7 +135,7 @@ Each step ends with a test. Don't start the next step until the current one work
    *Test:* the public link works on your phone.
 3. **Storage + fake seed data + "Reset demo data" button.** `store.js` saves and loads data. Visitors can mess up the demo, so a "Reset demo data" button puts the original fake data back. Seed data includes donors with each outcome: may donate, wait (donated recently), and not eligible.
    *Test:* add something, refresh and it's still there; press reset and it's back to the seed.
-4. **"Viewing as" line (done).** This started as a "View as" dropdown for the fake users. After step 5 it was replaced: the red header is empty until someone registers, then shows "Viewing as: …" for the registered profile (see Tech stack). The fake users are never shown.
+4. **"Viewing as" line (done).** This started as a "View as" dropdown for the fake users. After step 5 it was replaced: the red header is empty until someone registers, then shows "Viewing as: …" for the registered profile (see Tech stack). The fake users are never shown. Switching between your own registered profiles was added right after step 5 (see "Step 5b").
    *Test:* before registering the header shows only the title; after registering it shows "Viewing as: [name], [role], blood type …, [city]"; a refresh keeps it; "Reset demo data" empties it again.
 5. **Registration (donors and recipients) (done).** One registration form where the visitor first picks a role (**Donor** or **Recipient**). The yellow notice says "This is a demo, do not enter any personal information."
    - **Fields (both roles):** full name (made up, 2–40 characters, letters with single spaces, hyphens or apostrophes), blood type (from the 8 types), city (from a fixed list, not free text) and contact method.
@@ -141,6 +143,8 @@ Each step ends with a test. Don't start the next step until the current one work
    - **Validation:** no empty fields, sensible lengths, friendly messages under each field (plus a short "Some fields need fixing" line near the button). All rules live in `js/validation.js`; the text lives in `js/i18n.js`.
    - **After registering:** the form clears, the new profile becomes the current user and the header shows "Viewing as: …". Contact details are never shown anywhere. A new donor has no eligibility outcome yet and is not available.
    - **Tests:** `tests.html` (56 automatic checks of both forms' rules, which never touch saved data) plus the manual list used before the commit.
+   - **Step 5b: profile switcher (done).** A visitor can register more than one profile, and a "Switch profile" dropdown in the red header lists only those profiles (never the fake users), next to the "Viewing as: …" line. It is hidden until there are 2 or more registered profiles (or 1 profile while nobody is being viewed, so there is always a way back). Picking a profile changes "Viewing as: …" and is remembered after a refresh. The rules live in `js/profiles.js`.
+     *Test:* register a donor and a recipient → the dropdown appears with exactly those two (no fake names) and the newest is selected; switching changes the "Viewing as" line and survives a refresh; with one registered profile there is no dropdown; "Reset demo data" removes the dropdown and the "Viewing as" line; `tests.html` passes (15 profile tests).
 6. **Eligibility self-check.** Before coding, open the MoPH criteria PDF in a normal browser and confirm the date (October 2015?), the age range and the tattoo/piercing period, then update the source note and `lastChecked`. Also check the waiting period after major surgery, a blood transfusion and giving birth. Then create `eligibility-rules.js` (all rules, intervals, source, notice) and `eligibility.js`, and show the check during registration. Save only the outcome and last donation date. Donors can retake the check from their profile.
    *Tests, one per rule:*
    - **Age:** answer "No" → "Not eligible", with the ask-the-blood-bank wording.
@@ -171,10 +175,10 @@ Each step ends with a test. Don't start the next step until the current one work
     - An A+ request shows O+, O−, A+ and A− donors but not B or AB donors; an O− donor matches every request; an A+ donor does not match an O− request.
     - A **"not eligible"** donor with a matching type → not shown.
     - A **"wait"** donor → not shown; once their wait date passes → shown.
-11. **Accept + reveal contact.** A donor accepts a request, and only the recipient who posted that request then sees the donor's contact.
-    *Test:* before accepting, the contact is hidden for everyone; after, it's visible only to that recipient.
-12. **Delete my data.** Removes the current user and everything linked to them, after a confirmation prompt.
-    *Test:* delete a donor and they vanish from matches and acceptances, and their eligibility outcome and last donation date are gone from Local Storage.
+11. **Accept + reveal contact.** A donor accepts a request, and only the recipient who posted that request then sees the donor's contact. "Hidden" means hidden **in the interface**: there are no real accounts, so one visitor can switch (profile switcher) between their own donor and recipient profiles and sees each side as that profile would; and anyone can still read everything in dev tools (say this in the README).
+    *Test:* register a donor and a recipient, post a request as the recipient, switch to the donor and accept it. Before accepting, the contact is hidden for everyone; after, switching to the recipient shows the donor's contact, and switching back to the donor does not show the recipient's contact (or any other profile's).
+12. **Delete my data.** Removes the current user and everything linked to them, after a confirmation prompt. It removes only the profile being viewed, not the visitor's other registered profiles. Afterwards the app switches to the visitor's most recently registered remaining profile if there is one, and otherwise shows nothing in the header (no "Viewing as" line). The "Switch profile" dropdown is updated either way.
+    *Test:* delete a donor and they vanish from matches and acceptances, and their eligibility outcome and last donation date are gone from Local Storage. With two registered profiles, deleting one leaves the other, now being viewed and still in the dropdown (or hidden if it is the only one left); with one profile, deleting it empties the header.
 13. **(Optional) Arabic + right-to-left.** A language toggle; Arabic text in `i18n.js` and `eligibility-rules.js`; `dir="rtl"` flips the layout. **Only do this if steps 1–12 are done by about Jan 5.** Otherwise skip to step 14.
     *Test:* switch to Arabic, the layout flips right-to-left, the banner, disclaimer, eligibility questions and blood bank notice are translated, and the choice is remembered after a refresh.
 14. **Design pass.** Make the whole app look like one finished product. CSS only (plus small HTML class changes), with no new features, no frameworks and no outside font or icon downloads unless the user agrees.

@@ -4,6 +4,7 @@
 import { t, getLanguage } from "./i18n.js";
 import { loadData, getData, resetDemoData, getCurrentUser, setCurrentUser, addUser } from "./store.js";
 import { BLOOD_TYPES } from "./matching.js";
+import { myProfiles, shouldShowProfileSwitcher } from "./profiles.js";
 import { CITIES, PHONE_DIGITS, validateRegistration, buildUser } from "./validation.js";
 
 // Blood types are stored as "O-", but shown with a real minus sign: "O−".
@@ -27,6 +28,42 @@ function renderViewingAs() {
   }
   line.textContent = text;
   line.hidden = text === "";
+  renderProfileSwitcher(user);
+}
+
+// The "Switch profile" dropdown lists only the profiles this visitor registered.
+function renderProfileSwitcher(currentUser) {
+  const users = getData().users;
+  const wrapper = document.getElementById("profile-switcher");
+  const select = document.getElementById("profile-select");
+
+  wrapper.hidden = !shouldShowProfileSwitcher(users, currentUser);
+  select.replaceChildren();
+  if (!currentUser) {
+    // Nobody is being viewed: the placeholder can't be picked again once you choose.
+    const placeholder = new Option(t("chooseProfile"), "", true, true);
+    placeholder.disabled = true;
+    select.append(placeholder);
+  }
+  for (const user of myProfiles(users)) {
+    const label = t("profileOption", {
+      name: user.firstName,
+      role: t(user.role === "donor" ? "roleNameDonor" : "roleNameRequester"),
+      bloodType: formatBloodType(user.bloodType),
+      city: user.city,
+    });
+    select.append(new Option(label, user.id));
+  }
+  if (currentUser) {
+    select.value = currentUser.id;
+  }
+}
+
+function setUpProfileSwitcher() {
+  document.getElementById("profile-select").addEventListener("change", (event) => {
+    setCurrentUser(event.target.value);
+    renderViewingAs(); // updates the "Viewing as" line and the dropdown
+  });
 }
 
 // --- Registration form (donors and recipients) ---
@@ -210,5 +247,6 @@ applyTranslations();
 loadData();
 renderDataSummary();
 renderViewingAs();
+setUpProfileSwitcher();
 setUpRegisterForm();
 setUpResetButton();

@@ -10,6 +10,11 @@ const translations = {
     disclaimerLabel: "Important:",
     disclaimer:
       "This app does not replace a hospital or blood bank. In an emergency, contact them directly.",
+    switchProfileLabel: "Switch profile:",
+    chooseProfile: "Choose a profile",
+    profileOption: "{name} ({role}, {bloodType}, {city})",
+    roleNameDonor: "donor",
+    roleNameRequester: "recipient",
     viewingAsDonor: "Viewing as: {name}, donor, blood type {bloodType}, {city}",
     viewingAsRequester: "Viewing as: {name}, recipient, blood type {bloodType}, {city}",
     boardTitle: "Open requests",

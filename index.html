@@ -20,6 +20,14 @@
     <!-- Empty (and hidden) until someone registers. There are no real accounts
          or passwords: the profile you register is the one you are viewing as. -->
     <p id="viewing-as" class="viewing-as" role="status" hidden></p>
+
+    <!-- Only appears when the visitor has registered 2 or more profiles. It
+         lists their own profiles only (never the fake users), so one visitor
+         can act as both a donor and a recipient. -->
+    <label id="profile-switcher" class="profile-switcher" hidden>
+      <span data-i18n="switchProfileLabel"></span>
+      <select id="profile-select"></select>
+    </label>
   </header>
 
   <!-- Placed near the top so it's seen without scrolling -->
