@@ -1,12 +1,12 @@
 # Blood Donor Matching Board
 
-A portfolio demo for LinkedIn: a board where blood donors register and requesters post needs, and the app shows matching donors. Built over about two weeks by a beginner (background: Java/C/C++, new to web development). It runs entirely in the browser with **fake data only**.
+A portfolio demo for LinkedIn: a board where blood donors register and recipients post needs, and the app shows matching donors. Built over about two weeks by a beginner (background: Java/C/C++, new to web development). It runs entirely in the browser with **fake data only**.
 
 ## Rules (always follow)
 
 - **Fake data only.** Never add real names, phone numbers, emails or hospitals' private contacts. Seed data uses invented first names, `@example.com` emails and clearly fake phone numbers (e.g. `+961 00 000 001`). Never commit real personal information.
 - **Demo banner and disclaimer on every page.** A visible banner says this is a demo with fake data, and the disclaimer says the app does not replace a hospital or blood bank (in an emergency, contact them directly). Both appear in every language the app supports.
-- **Contact details stay hidden** until a donor accepts a specific request. Only the requester of that request can then see that donor's contact method.
+- **Contact details stay hidden** until a donor accepts a specific request. Only the recipient who posted that request can then see that donor's contact method.
 - **Users can delete their data.** "Delete my data" removes the user's profile and everything linked to them (their requests, their acceptances, their eligibility outcome and last donation date).
 - **Requests expire automatically** after their deadline: hide them from the board and remove them from storage.
 - **Eligibility self-check rules** (see the section below):
@@ -25,7 +25,7 @@ A portfolio demo for LinkedIn: a board where blood donors register and requester
 
 - **HTML, CSS, JavaScript (ES modules)**: no framework and no build step.
 - **localStorage** for data: browser-only, with no server or database.
-- **Fake user switcher** ("View as: …") instead of real sign-in.
+- **No real sign-in.** The profile you register is the one you are "viewing as". The red header shows nothing until someone registers, then shows a "Viewing as: …" line for that profile. The fake seed users stay in storage as background data (marked `isSeed`) so the board and matching have content, but nobody can view as one. Only the chosen user's id is remembered (localStorage key `bloodDonorBoard.currentUserId`), and "Reset demo data" clears it along with any registered profiles.
 - **Language:** English. Arabic with a right-to-left layout is an optional stretch goal (step 13). Even so, keep all interface text in `js/i18n.js` from the start (eligibility question text lives in `js/eligibility-rules.js`) and use CSS logical properties (`margin-inline-start`, etc.), so adding Arabic later is easy.
 - **Run locally:** `python -m http.server 8000` in this folder, then open http://localhost:8000 (modules don't work when the file is opened directly).
 - **Hosting:** GitHub Pages, published from the `main` branch (root folder).
@@ -40,17 +40,23 @@ index.html
 style.css
 js/app.js                – page setup, wiring buttons and forms
 js/store.js              – load/save data in localStorage, seed data, reset
-js/matching.js           – blood type compatibility chart + matching logic
+js/matching.js           – BLOOD_TYPES list now; compatibility chart + matching logic in step 10
+js/validation.js         – registration form rules and building the new user (no page or storage code)
 js/eligibility-rules.js  – ALL eligibility rules, the donation interval, the source
                            note and the blood bank notice (the only file to edit)
 js/eligibility.js        – runs the self-check using the rules file (no rules of its own)
 js/i18n.js               – interface text (English; Arabic if step 13 is done)
 js/seed.js               – fake demo users and requests
+tests.html + tests/      – automatic tests for the registration forms (open /tests.html on the local server)
 ```
 
 ### Data model (draft)
 
-- **user**: `id, role (donor|requester), firstName, bloodType, city, contactMethod, contactValue, available, eligibility, lastDonated (date or empty)`
+- **user**: `id, role (donor|requester), firstName, bloodType, city, contactMethod, contactValue, available, eligibility, lastDonated (date or empty)`, plus `isSeed: true` on the fake background users only
+  - The role value `requester` is shown to visitors as **Recipient** (and `requesterId` below keeps that name). `firstName` holds the made-up full name.
+  - Both donors and recipients have a `bloodType`. A request still has its own `bloodType`, because it may be for someone else.
+  - Saved phone numbers look like `+961 00 000 123`; saved emails are lowercase `@example.com` addresses.
+  - A newly registered donor has `eligibility: null` and `available: false` until the self-check (step 6). Recipients keep `eligibility: null`.
   - `eligibility` = `{ outcome: "may-donate" | "wait" | "not-eligible", waitUntil: date (only when outcome is "wait") }`
 - **request**: `id, requesterId, bloodType, hospital, city, urgency (low|medium|high|critical), deadline, createdAt`
 - **acceptance**: `requestId, donorId, acceptedAt`
@@ -127,14 +133,14 @@ Each step ends with a test. Don't start the next step until the current one work
    *Test:* the public link works on your phone.
 3. **Storage + fake seed data + "Reset demo data" button.** `store.js` saves and loads data. Visitors can mess up the demo, so a "Reset demo data" button puts the original fake data back. Seed data includes donors with each outcome: may donate, wait (donated recently), and not eligible.
    *Test:* add something, refresh and it's still there; press reset and it's back to the seed.
-4. **Demo user switcher.** A dropdown to view the app as any fake user.
-   *Test:* switching updates "Viewing as: …" in the header.
-5. **Registration (donors and requesters).** One registration form where the visitor first picks a role:
-   - **Donor:** first name, blood type, city and contact method.
-   - **Requester:** first name, city and contact method (no blood type or eligibility; the blood type belongs to each request in step 8).
-   - Both have validation, and the form reminds visitors to use made-up details because this is a demo.
-   - After registering, the switcher switches to the new profile ("Viewing as: …").
-   *Test:* register a donor and a requester; each appears in the switcher under its role and becomes the current user; empty or invalid fields are rejected; a requester is never asked for a blood type.
+4. **"Viewing as" line (done).** This started as a "View as" dropdown for the fake users. After step 5 it was replaced: the red header is empty until someone registers, then shows "Viewing as: …" for the registered profile (see Tech stack). The fake users are never shown.
+   *Test:* before registering the header shows only the title; after registering it shows "Viewing as: [name], [role], blood type …, [city]"; a refresh keeps it; "Reset demo data" empties it again.
+5. **Registration (donors and recipients) (done).** One registration form where the visitor first picks a role (**Donor** or **Recipient**). The yellow notice says "This is a demo, do not enter any personal information."
+   - **Fields (both roles):** full name (made up, 2–40 characters, letters with single spaces, hyphens or apostrophes), blood type (from the 8 types), city (from a fixed list, not free text) and contact method.
+   - **Contact is fake-only and appears only after a method is chosen:** *Phone* shows a fixed "+961" and takes exactly 8 digits starting with `00000` (saved as `+961 00 000 123`); *Email* must be a well-formed `@example.com` address.
+   - **Validation:** no empty fields, sensible lengths, friendly messages under each field (plus a short "Some fields need fixing" line near the button). All rules live in `js/validation.js`; the text lives in `js/i18n.js`.
+   - **After registering:** the form clears, the new profile becomes the current user and the header shows "Viewing as: …". Contact details are never shown anywhere. A new donor has no eligibility outcome yet and is not available.
+   - **Tests:** `tests.html` (56 automatic checks of both forms' rules, which never touch saved data) plus the manual list used before the commit.
 6. **Eligibility self-check.** Before coding, open the MoPH criteria PDF in a normal browser and confirm the date (October 2015?), the age range and the tattoo/piercing period, then update the source note and `lastChecked`. Also check the waiting period after major surgery, a blood transfusion and giving birth. Then create `eligibility-rules.js` (all rules, intervals, source, notice) and `eligibility.js`, and show the check during registration. Save only the outcome and last donation date. Donors can retake the check from their profile.
    *Tests, one per rule:*
    - **Age:** answer "No" → "Not eligible", with the ask-the-blood-bank wording.
@@ -165,8 +171,8 @@ Each step ends with a test. Don't start the next step until the current one work
     - An A+ request shows O+, O−, A+ and A− donors but not B or AB donors; an O− donor matches every request; an A+ donor does not match an O− request.
     - A **"not eligible"** donor with a matching type → not shown.
     - A **"wait"** donor → not shown; once their wait date passes → shown.
-11. **Accept + reveal contact.** A donor accepts a request, and only that request's requester then sees the donor's contact.
-    *Test:* before accepting, the contact is hidden for everyone; after, it's visible only to the requester.
+11. **Accept + reveal contact.** A donor accepts a request, and only the recipient who posted that request then sees the donor's contact.
+    *Test:* before accepting, the contact is hidden for everyone; after, it's visible only to that recipient.
 12. **Delete my data.** Removes the current user and everything linked to them, after a confirmation prompt.
     *Test:* delete a donor and they vanish from matches and acceptances, and their eligibility outcome and last donation date are gone from Local Storage.
 13. **(Optional) Arabic + right-to-left.** A language toggle; Arabic text in `i18n.js` and `eligibility-rules.js`; `dir="rtl"` flips the layout. **Only do this if steps 1–12 are done by about Jan 5.** Otherwise skip to step 14.
@@ -176,7 +182,7 @@ Each step ends with a test. Don't start the next step until the current one work
     - **Fonts:** one font family, with a clear size scale for page title, section headings, body text and small print.
     - **Spacing:** one spacing scale (e.g. 0.25 / 0.5 / 1 / 1.5 / 2 rem) used for all margins, padding and gaps.
     - **Card style:** one shared card look (background, border, rounded corners, padding) for request cards, matching donor cards, forms, the self-check, outcome screens and the demo data panel. Urgency badges and outcome labels share one badge style.
-    - **Consistent look across all pages and sections:** header, board, forms, self-check, outcome screens, profile, "View as" switcher and buttons all use the same colors, fonts, spacing and card style. Buttons have one main style and one secondary style, plus a clearly different style for destructive actions ("Delete my data", "Reset demo data").
+    - **Consistent look across all pages and sections:** header, board, forms, self-check, outcome screens, profile, "Viewing as" line and buttons all use the same colors, fonts, spacing and card style. Buttons have one main style and one secondary style, plus a clearly different style for destructive actions ("Delete my data", "Reset demo data").
     - **More visible disclaimer:** keep the warning box near the top (added after step 3) and make sure it appears, styled the same way, on every page and screen, including the self-check and outcome screens.
     - **Demo banner stays clearly visible:** it stays at the very top of every page, with strong contrast, and is never hidden, shrunk or toned down by the new styles.
     - **Phone-sized layouts:** everything works at about 360px wide. The board columns and cards stack, forms and buttons fill the width, buttons and toggles are easy to tap, and nothing scrolls sideways.
@@ -186,7 +192,7 @@ Each step ends with a test. Don't start the next step until the current one work
     - empty and invalid fields in every form, including the self-check (unanswered questions, future dates)
     - expired requests (deadline passes while the page is open, and while it's closed)
     - refreshing mid-action, including halfway through the self-check (no answers should be saved)
-    - deleted data (delete a donor who accepted a request, or a requester with open requests)
+    - deleted data (delete a donor who accepted a request, or a recipient with open requests)
     - a donor whose wait date passes while the page is open
     - "Reset demo data" after all of the above
     - phone width (browser dev tools, then a real phone)
