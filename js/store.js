@@ -8,10 +8,21 @@
 import { createSeedData } from "./seed.js";
 
 const STORAGE_KEY = "bloodDonorBoard.data";
-const DATA_VERSION = 1; // bump this if the data shape changes, to reseed old data
+const DATA_VERSION = 3; // bump this if the data shape changes, to reseed old data
 
 // The data currently in use. Filled by loadData().
 let data = null;
+
+// A fresh copy of the fake data. The fake users are marked here (isSeed) so
+// the app never shows "Viewing as" one of them: only a registered profile can be.
+function freshSeed() {
+  const seed = createSeedData();
+  seed.version = DATA_VERSION;
+  for (const user of seed.users) {
+    user.isSeed = true;
+  }
+  return seed;
+}
 
 // Checks that stored data has the shape we expect.
 function looksValid(candidate) {
@@ -39,7 +50,7 @@ export function loadData() {
   if (looksValid(stored)) {
     data = stored;
   } else {
-    data = createSeedData();
+    data = freshSeed();
     saveData();
   }
   return data;
@@ -58,8 +69,9 @@ export function saveData() {
 
 // Throws away all current data and puts the original fake data back.
 export function resetDemoData() {
-  data = createSeedData();
+  data = freshSeed();
   saveData();
+  setCurrentUser(null); // registered profiles are gone, so nobody is "viewed as"
   return data;
 }
 
@@ -68,13 +80,25 @@ export function getData() {
   return data;
 }
 
-// --- Demo user switcher ("View as") ---
-// Only the chosen user's id is remembered, under its own key, so a refresh
-// keeps the same fake profile. It is not a login: there is no password.
+// Adds a new user (from registration) and saves. It gives the user the next
+// free id: "u9" if the highest existing id is "u8". Returns the saved user.
+export function addUser(fields) {
+  const highest = data.users.reduce((max, user) => Math.max(max, Number(user.id.slice(1)) || 0), 0);
+  const user = { id: `u${highest + 1}`, ...fields };
+  data.users.push(user);
+  saveData();
+  return user;
+}
+
+// --- "Viewing as" (the profile you registered) ---
+// Only the registered user's id is remembered, under its own key, so a refresh
+// keeps the same profile. It is not a login: there is no password.
+// The fake seed users (isSeed: true) are background data for the board and
+// matching; you can never view as one of them.
 const CURRENT_USER_KEY = "bloodDonorBoard.currentUserId";
 
-// The user we are viewing as, or null if none is chosen (or that user
-// no longer exists, e.g. after "Reset demo data").
+// The user we are viewing as, or null if nobody has registered yet (or that
+// user no longer exists, e.g. after "Reset demo data").
 export function getCurrentUser() {
   let id = null;
   try {
@@ -82,7 +106,7 @@ export function getCurrentUser() {
   } catch (error) {
     console.warn("Could not read the chosen demo user.", error);
   }
-  return data.users.find((user) => user.id === id) ?? null;
+  return data.users.find((user) => user.id === id && !user.isSeed) ?? null;
 }
 
 // Remembers which user we are viewing as. Pass null to choose nobody.

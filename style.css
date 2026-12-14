@@ -5,6 +5,11 @@
   box-sizing: border-box;
 }
 
+/* The HTML "hidden" attribute must always win over other display rules */
+[hidden] {
+  display: none !important;
+}
+
 body {
   margin: 0;
   font-family: system-ui, sans-serif;
@@ -34,48 +39,8 @@ body {
   font-size: 1.5rem;
 }
 
-/* Demo user switcher inside the red header */
-.user-switcher {
-  margin-block-start: 0.75rem;
-}
-
-.switcher-note {
-  margin-block: 0 0.5rem;
-  font-size: 0.9rem;
-}
-
-/* The two dropdowns sit side by side and wrap onto new lines on phones */
-.switcher-fields {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 0.5rem 1rem;
-}
-
-.switcher-fields label {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.switcher-fields select {
-  min-height: 2.25rem; /* easy to tap */
-  max-width: 100%;
-  padding-inline: 0.5rem;
-  font: inherit;
-  color: #1f2328;
-  background: #fff;
-  border: 1px solid #fff;
-  border-radius: 6px;
-}
-
-.switcher-fields select:disabled {
-  color: #59636e;
-  background: #eaeef2;
-}
-
 .viewing-as {
-  margin-block: 0.5rem 0;
+  margin-block: 0.75rem 0;
   font-weight: 600;
 }
 
@@ -184,4 +149,153 @@ main {
   .disclaimer {
     margin-inline: 1rem;
   }
+}
+
+/* --- Registration form --- */
+.register {
+  margin-block-start: 1rem;
+  padding: 1rem;
+  background: #fff;
+  border: 1px solid #d0d7de;
+  border-radius: 8px;
+}
+
+.register h2 {
+  margin-block-start: 0;
+}
+
+/* "Don't enter real information" notice: yellow like the demo banner */
+.form-notice {
+  padding-block: 0.5rem;
+  padding-inline: 0.75rem;
+  font-weight: 600;
+  color: #3d2e00;
+  background: #fff4c2;
+  border: 1px solid #e0b400;
+  border-inline-start: 6px solid #e0b400;
+  border-radius: 6px;
+}
+
+.register form {
+  max-width: 30rem;
+}
+
+.field {
+  margin-block: 0 1rem;
+  margin-inline: 0;
+  padding: 0;
+  border: none;
+}
+
+.field > label,
+.field > legend {
+  display: block;
+  margin-block-end: 0.25rem;
+  padding: 0;
+  font-weight: 600;
+}
+
+/* Radio buttons: label text sits next to the button, easy to tap */
+.choice {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.25rem;
+}
+
+.field input[type="text"],
+.field select {
+  display: block;
+  width: 100%;
+  min-height: 2.25rem;
+  padding-inline: 0.5rem;
+  font: inherit;
+  color: #1f2328;
+  background: #fff;
+  border: 1px solid #8c959f;
+  border-radius: 6px;
+}
+
+.field input[aria-invalid="true"],
+.field select[aria-invalid="true"] {
+  border: 2px solid #b3121f;
+}
+
+.field-hint {
+  margin-block: 0.25rem 0;
+  font-size: 0.9rem;
+  color: #59636e;
+}
+
+/* Errors always start with the word "Problem:", so color is never the only signal */
+.field-error {
+  margin-block: 0.25rem 0;
+  font-weight: 600;
+  color: #b3121f;
+}
+
+.field-error:empty {
+  display: none;
+}
+
+.primary-button {
+  min-height: 2.5rem;
+  padding-inline: 1.25rem;
+  font: inherit;
+  font-weight: 600;
+  color: #fff;
+  background: #b3121f;
+  border: none;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.primary-button:hover,
+.primary-button:focus-visible {
+  background: #8a0e18;
+}
+
+.form-success {
+  color: #1a7f37;
+  font-weight: 600;
+}
+
+/* On phones the button fills the width */
+@media (max-width: 600px) {
+  .primary-button {
+    width: 100%;
+  }
+}
+
+/* "+961" sits in front of the phone digits */
+.input-with-prefix {
+  display: flex;
+  align-items: stretch;
+}
+
+.input-prefix {
+  display: flex;
+  align-items: center;
+  padding-inline: 0.75rem;
+  font-weight: 600;
+  background: #eaeef2;
+  border: 1px solid #8c959f;
+  border-inline-end: none;
+  border-start-start-radius: 6px;
+  border-end-start-radius: 6px;
+}
+
+/* Without this, display:flex above would override the hidden attribute */
+.input-prefix[hidden] {
+  display: none;
+}
+
+.input-prefix:not([hidden]) + input {
+  border-start-start-radius: 0;
+  border-end-start-radius: 0;
+}
+
+.input-with-prefix input {
+  flex: 1;
+  min-width: 0;
 }

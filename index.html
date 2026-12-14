@@ -17,27 +17,9 @@
   <header class="site-header">
     <h1 data-i18n="appTitle"></h1>
 
-    <!-- Demo "sign-in": pick a role, then one of the fake profiles for it.
-         There are no real accounts or passwords. Filled in by js/app.js. -->
-    <div class="user-switcher">
-      <p class="switcher-note" data-i18n="switcherNote"></p>
-      <div class="switcher-fields">
-        <label>
-          <span data-i18n="roleLabel"></span>
-          <select id="role-select">
-            <option value="" data-i18n="rolePlaceholder"></option>
-            <option value="donor" data-i18n="roleDonor"></option>
-            <option value="requester" data-i18n="roleRequester"></option>
-          </select>
-        </label>
-        <label>
-          <span data-i18n="userLabel"></span>
-          <select id="user-select"></select>
-        </label>
-      </div>
-      <!-- role="status" makes screen readers announce the change -->
-      <p id="viewing-as" class="viewing-as" role="status"></p>
-    </div>
+    <!-- Empty (and hidden) until someone registers. There are no real accounts
+         or passwords: the profile you register is the one you are viewing as. -->
+    <p id="viewing-as" class="viewing-as" role="status" hidden></p>
   </header>
 
   <!-- Placed near the top so it's seen without scrolling -->
@@ -64,6 +46,74 @@
           <p class="board-empty" data-i18n="boardEmpty"></p>
         </section>
       </div>
+    </section>
+
+    <!-- Registration: one form for both roles. The blood type field only shows
+         for donors. "novalidate" turns off the browser's own checks so that
+         js/validation.js is the one place that decides what is valid. -->
+    <section class="register" aria-labelledby="register-title">
+      <h2 id="register-title" data-i18n="registerTitle"></h2>
+      <p class="form-notice" role="note" data-i18n="registerNotice"></p>
+
+      <form id="register-form" novalidate autocomplete="off">
+        <fieldset class="field">
+          <legend data-i18n="registerRoleLegend"></legend>
+          <label class="choice">
+            <input type="radio" name="role" value="donor" aria-describedby="error-role">
+            <span data-i18n="registerRoleDonor"></span>
+          </label>
+          <label class="choice">
+            <input type="radio" name="role" value="requester" aria-describedby="error-role">
+            <span data-i18n="registerRoleRequester"></span>
+          </label>
+          <p class="field-error" id="error-role"></p>
+        </fieldset>
+
+        <div class="field">
+          <label for="reg-first-name" data-i18n="firstNameLabel"></label>
+          <input type="text" id="reg-first-name" name="firstName" maxlength="40"
+                 autocomplete="off" aria-describedby="hint-first-name error-firstName">
+          <p class="field-hint" id="hint-first-name" data-i18n="firstNameHint"></p>
+          <p class="field-error" id="error-firstName"></p>
+        </div>
+
+        <!-- Donors only -->
+        <div class="field" id="blood-type-field" hidden>
+          <label for="reg-blood-type" data-i18n="bloodTypeLabel"></label>
+          <select id="reg-blood-type" name="bloodType" aria-describedby="error-bloodType"></select>
+          <p class="field-error" id="error-bloodType"></p>
+        </div>
+
+        <div class="field">
+          <label for="reg-city" data-i18n="cityLabel"></label>
+          <select id="reg-city" name="city" aria-describedby="error-city"></select>
+          <p class="field-error" id="error-city"></p>
+        </div>
+
+        <div class="field">
+          <label for="reg-contact-method" data-i18n="contactMethodLabel"></label>
+          <select id="reg-contact-method" name="contactMethod" aria-describedby="error-contactMethod"></select>
+          <p class="field-error" id="error-contactMethod"></p>
+        </div>
+
+        <!-- Hidden until a contact method is chosen -->
+        <div class="field" id="contact-value-field" hidden>
+          <label for="reg-contact-value" data-i18n="contactValueLabel"></label>
+          <!-- For a phone, "+961" is shown in front and only 8 digits are typed -->
+          <div class="input-with-prefix">
+            <span class="input-prefix" id="phone-prefix" hidden></span>
+            <input type="text" id="reg-contact-value" name="contactValue" maxlength="60"
+                   autocomplete="off" aria-describedby="hint-contact-value error-contactValue">
+          </div>
+          <p class="field-hint" id="hint-contact-value"></p>
+          <p class="field-error" id="error-contactValue"></p>
+        </div>
+
+        <p class="field-hint" data-i18n="contactHiddenNote"></p>
+        <p id="register-summary" class="field-error" role="alert"></p>
+        <button type="submit" class="primary-button" data-i18n="registerButton"></button>
+        <p id="register-message" class="form-success" role="status"></p>
+      </form>
     </section>
 
     <!-- Shows what is stored in this browser, and lets visitors restore the fake data -->

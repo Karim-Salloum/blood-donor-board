@@ -72,14 +72,14 @@ export function createSeedData() {
       available: false, eligibility: { outcome: "not-eligible" },
       lastDonated: "",
     },
-    // --- Requesters (no blood type or eligibility of their own) ---
+    // --- Recipients (stored with the role "requester"; no eligibility of their own) ---
     {
-      id: "u7", role: "requester", firstName: "Sara", bloodType: "", city: "Beirut",
+      id: "u7", role: "requester", firstName: "Sara", bloodType: "A+", city: "Beirut",
       contactMethod: "phone", contactValue: "+961 00 000 007",
       available: false, eligibility: null, lastDonated: "",
     },
     {
-      id: "u8", role: "requester", firstName: "Hadi", bloodType: "", city: "Tripoli",
+      id: "u8", role: "requester", firstName: "Hadi", bloodType: "B+", city: "Tripoli",
       contactMethod: "email", contactValue: "hadi@example.com",
       available: false, eligibility: null, lastDonated: "",
     },
