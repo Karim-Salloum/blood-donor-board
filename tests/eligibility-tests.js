@@ -39,8 +39,7 @@ export const tests = [
   ["Donation interval: the number comes from the rules file (12 weeks)",
     () => check({ lastDonation: "2026-10-14" }, { ...rules, wholeBloodIntervalWeeks: 12 }).eligibility.outcome === "wait"],
   ["Long-term condition rule: 'Yes' means ask the blood bank", () => asks({ longTermCondition: "yes" }, "can still donate")],
-  ["Medication rule: 'Yes' is not eligible, with the reason",
-    () => outcome({ medication: "yes" }) === "not-eligible" && check({ medication: "yes" }).reasons.join().includes("regular medication")],
+  ["Medication rule: 'Yes' means ask the blood bank", () => asks({ medication: "yes" }, "depends on the medicine")],
   ["Previously advised rule: 'Yes' means ask, may be temporary", () => asks({ advisedNotToDonate: "yes" }, "only temporary")],
 
   ["Combining: tattoo + recent donation waits until the later date",
@@ -55,6 +54,9 @@ export const tests = [
       const saved = check({ ...tattoo("2026-09"), longTermCondition: "yes" }).eligibility;
       return saved.outcome === "wait" && currentEligibility(saved, new Date(2027, 9, 1)).outcome === "ask-blood-bank";
     }],
+
+  ["Combining: a wait plus medication saves only the flag, not which rule",
+    () => JSON.stringify(check({ ...tattoo("2026-09"), medication: "yes" }).eligibility) === '{"outcome":"wait","waitUntil":"2027-10-01","askBloodBank":true}'],
 
   ["Wait expires: a date of yesterday counts as 'may donate'",
     () => currentEligibility({ outcome: "wait", waitUntil: "2026-12-15" }, TODAY).outcome === "may-donate"],
@@ -78,7 +80,7 @@ export const tests = [
     () => check({ ...tattoo("2026-09"), lastDonation: "2026-01-01" }).reasons.join().startsWith("You had a tattoo") &&
       check({ ...tattoo("2026-09"), lastDonation: "2026-01-01" }).reasons.length === 1],
   ["Reasons: every rule that can stop a donation has one",
-    () => check({ age: "under", weight: "no", medication: "yes" }).reasons.length === 3],
+    () => check({ age: "under", weight: "no", ...event("ongoing") }).reasons.length === 3],
 
   ["Checking: every yes/no question must be answered",
     () => Object.keys(validateAnswers({}, TODAY)).length === rules.questions.filter((q) => q.type !== "date").length],

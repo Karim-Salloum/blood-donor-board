@@ -4,7 +4,7 @@ A portfolio demo for LinkedIn: a board where blood donors register and recipient
 
 ## Rules (always follow)
 
-- **Fake data only.** Never add real names, phone numbers, emails or hospitals' private contacts. Seed data uses invented first names, `@example.com` emails and clearly fake phone numbers (e.g. `+961 00 000 001`). Never commit real personal information.
+- **Fake data only.** Never add real names, phone numbers, emails or hospitals' private contacts. All names are made up: the registration form asks for a made-up full name (first and family name), and the seed users have invented first names only. Seed data uses `@example.com` emails and clearly fake phone numbers (e.g. `+961 00 000 001`). Never commit real personal information.
 - **Demo banner and disclaimer on every page.** A visible banner says this is a demo with fake data, and the disclaimer says the app does not replace a hospital or blood bank (in an emergency, contact them directly). Both appear in every language the app supports.
 - **Contact details stay hidden** until a donor accepts a specific request. Only the recipient who posted that request can then see that donor's contact method.
 - **Users can delete their data.** "Delete my data" removes the user's profile and everything linked to them (their requests, their acceptances, their eligibility outcome and last donation date).
@@ -12,7 +12,8 @@ A portfolio demo for LinkedIn: a board where blood donors register and recipient
 - **Eligibility self-check rules** (see the section below):
   - Based on Lebanon's Ministry of Public Health (MoPH) donor criteria. The source and its verification status are noted in the rules file.
   - Questions about health are generic ("long-term condition", "regular medication"). Never ask for or list specific diagnoses or medicines.
-  - Store **only** the outcome (with its wait-until date, if any) and the last donation date. The answers are never saved, not even temporarily in localStorage. The stored outcome never says *why* (e.g. it never records that someone had a tattoo, surgery, a transfusion or a baby, or was advised not to donate).
+  - Store **only** the outcome (with its wait-until date, if any) and the last donation date. The answers are never saved, not even temporarily in localStorage. The stored outcome never says *why* (e.g. it never records that someone had a tattoo, surgery, a transfusion or a baby, takes medication, or was advised not to donate).
+    - One limited exception: a wait may also save `askBloodBank: true`. It records that an "ask a blood bank" rule applied (over 60, long-term condition, regular medication or previously advised), but not which one. Without it, the donor would become "may donate" when the wait ends, without ever being told to ask.
   - All eligibility rules and the donation interval live in **one editable file**, `js/eligibility-rules.js`. No eligibility logic, numbers or question text are hard-coded anywhere else.
   - The notice "This is only a self-check. The final decision belongs to the blood bank." is shown on the self-check and on every outcome.
   - Outcomes use neutral wording and never judge the person.
@@ -29,7 +30,7 @@ A portfolio demo for LinkedIn: a board where blood donors register and recipient
 - **No real sign-in.** The profile you register is the one you are "viewing as". The red header shows nothing until someone registers, then shows a "Viewing as: …" line for that profile. The fake seed users stay in storage as background data (marked `isSeed`) so the board and matching have content, but nobody can view as one. Only the chosen user's id is remembered (localStorage key `bloodDonorBoard.currentUserId`), and "Reset demo data" clears it along with any registered profiles.
   - **Profile switcher:** a visitor can register several profiles (for example a donor and a recipient) and switch between them with a "Switch profile" dropdown in the red header. It appears only with 2 or more registered profiles (or with 1 profile while nobody is being viewed) and lists **only the visitor's own registered profiles, never the fake users**. This is how one visitor sees both sides of the accept-and-reveal flow (step 11).
 - **Language:** English. Arabic with a right-to-left layout is an optional stretch goal (step 13). Even so, keep all interface text in `js/i18n.js` from the start (eligibility question text lives in `js/eligibility-rules.js`) and use CSS logical properties (`margin-inline-start`, etc.), so adding Arabic later is easy.
-- **Run locally:** `python -m http.server 8000` in this folder, then open http://localhost:8000 (modules don't work when the file is opened directly).
+- **Run locally:** `python -m http.server 8080` in this folder, then open http://localhost:8080 (modules don't work when the file is opened directly).
 - **Hosting:** GitHub Pages, published from the `main` branch (root folder).
   - Repository: https://github.com/Karim-Salloum/blood-donor-board
   - Live site: https://karim-salloum.github.io/blood-donor-board/
@@ -62,7 +63,7 @@ tests.html + tests/      – automatic tests for registration and the profile sw
   - Both donors and recipients have a `bloodType`. A request still has its own `bloodType`, because it may be for someone else.
   - Saved phone numbers look like `+961 00 000 123`; saved emails are lowercase `@example.com` addresses.
   - A newly registered donor has `eligibility: null` and `available: false` until the self-check (step 6). Recipients keep `eligibility: null`.
-  - `eligibility` = `{ outcome: "may-donate" | "wait" | "ask-blood-bank" | "not-eligible", waitUntil: date (only when outcome is "wait") }`
+  - `eligibility` = `{ outcome: "may-donate" | "wait" | "ask-blood-bank" | "not-eligible", waitUntil: date (only when outcome is "wait"), askBloodBank: true (only on a wait where an "ask" rule also applied) }`
 - **request**: `id, requesterId, bloodType, hospital, city, urgency (low|medium|high|critical), deadline, createdAt`
 - **acceptance**: `requestId, donorId, acceptedAt`
 
@@ -103,7 +104,7 @@ A short check during donor registration, based on Lebanon's MoPH donor criteria.
 | **Tattoo, piercing or acupuncture in the last 12 months** | "Have you had a tattoo, piercing or acupuncture in the last 12 months?" If yes: "In which month?" | Yes → **wait until** the end of that month + 12 months | **Yes**, 2015 criteria, checked by the user 2026-12-16. |
 | **8 weeks between whole blood donations** | "When did you last donate whole blood?" (optional date) | Less than 8 weeks ago → **wait until** that date + 8 weeks | **Yes**, LCBT 2015 criteria: "an interval of 8 weeks is required before the next whole blood, red cell or platelet donation." |
 | **Long-term conditions** | "Do you have a long-term health condition?" | Yes → **possibly eligible, must ask a blood bank** ("Please ask the blood bank. Many people with long-term conditions can still donate.") | General approach only; specific conditions are deliberately not listed. |
-| **Regular medication** | "Do you currently take any regular medication?" | Yes → **not eligible** | Project decision (user, 2026-12-16); specific medicines are deliberately not listed. |
+| **Regular medication** | "Do you currently take any regular medication?" | Yes → **possibly eligible, must ask a blood bank** ("Please ask the blood bank. It depends on the medicine, and they can tell you.") | Project decision (user, 2026-12-16); specific medicines are deliberately not listed. |
 | **Previously advised not to donate** | "Have you ever been told by a doctor or blood bank not to donate blood?" | Yes → **possibly eligible, must ask a blood bank** ("Please ask the blood bank. Some advice is only temporary.") | General approach; the reason is deliberately not asked. |
 | **Major surgery, blood transfusion, or pregnancy/delivery in the last 12 months** (one combined question) | "In the last 12 months, have you had major surgery, received a blood transfusion, been pregnant or given birth?" If yes: "In which month was the most recent one?" | Yes → **wait until** the end of that month + 12 months; "still ongoing" → **not eligible** through this self-check | **Yes**, 2015 criteria, checked by the user 2026-12-16. The question deliberately does not ask *which* it was. |
 
@@ -125,7 +126,7 @@ A short check during donor registration, based on Lebanon's MoPH donor criteria.
 3. Otherwise, if any rule says to ask, the outcome is **possibly eligible, must ask a blood bank** (`ask-blood-bank`).
 4. Otherwise, the outcome is **may donate**.
 
-A wait is shown as "Not eligible: wait until [date]". If a rule also says to ask, `askBloodBank: true` is saved with the wait so it still applies afterwards.
+A wait is shown as "Not eligible: wait until [date]". If a rule also says to ask, `askBloodBank: true` is saved with the wait, so the outcome becomes "possibly eligible, must ask a blood bank" (not "may donate") once the date passes. The trade-off: this stores slightly more than the wait itself, namely that one of the "ask" rules applied, but never which one or any answer. We accept that so the advice is not lost.
 
 - A **wait** outcome turns into **may donate** automatically once its date passes, with no re-check needed.
 - Only **may donate** donors can switch on "available now" and appear in matches.
@@ -153,18 +154,18 @@ Each step ends with a test. Don't start the next step until the current one work
      *Test:* register a donor and a recipient → the dropdown appears with exactly those two (no fake names) and the newest is selected; switching changes the "Viewing as" line and survives a refresh; with one registered profile there is no dropdown; "Reset demo data" removes the dropdown and the "Viewing as" line; `tests.html` passes (15 profile tests).
 6. **Eligibility self-check (done).** The age range and waiting periods were checked in the MoPH criteria PDF (October 2015, version 1). `eligibility-rules.js` holds all rules, intervals, source, notice and wording; `eligibility.js` runs them; the check is part of donor registration and can be retaken. Only the outcome and last donation date are saved.
    *Tests, one per rule:*
-   - **Age:** answer "No" → "Not eligible", with the ask-the-blood-bank wording.
+   - **Age (three choices):** "Under 18" → "Not eligible"; "18 to 60" → no effect; "Over 60" → "Possibly eligible, must ask a blood bank", with the physician's-discretion wording.
    - **Weight:** answer "No" → "Not eligible".
    - **Tattoo/piercing:** a tattoo 3 months ago → "Wait until" (that month + 12 months); a tattoo 13 months ago → no wait from this rule.
    - **Donation interval:** donated 2 weeks ago → "Wait until" donation date + 8 weeks; donated 9 weeks ago → no wait; no date entered → no wait.
-   - **Long-term condition:** answer "Yes" → "Not eligible" through the self-check, with the ask-the-blood-bank wording.
-   - **Regular medication:** answer "Yes" → same as above.
-   - **Previously advised not to donate:** answer "Yes" → "Not eligible" through the self-check, with the "some advice is only temporary" wording; answer "No" → no effect.
+   - **Long-term condition:** answer "Yes" → "Possibly eligible, must ask a blood bank", with the "can still donate" wording.
+   - **Regular medication:** answer "Yes" → "Possibly eligible, must ask a blood bank", with the "it depends on the medicine" wording.
+   - **Previously advised not to donate:** answer "Yes" → "Possibly eligible, must ask a blood bank", with the "some advice is only temporary" wording; answer "No" → no effect.
    - **Surgery / transfusion / birth:** an event 5 months ago → "Wait until" (that month + 12 months); an event 13 months ago → no wait from this rule; answering "Yes" without choosing a month → asked to pick a month.
-   - **Combining:** tattoo 3 months ago **and** donated 2 weeks ago → "Wait until" the later of the two dates; a surgery/transfusion/birth 5 months ago plus a tattoo 3 months ago → "Wait until" the later date; any "not eligible" answer plus a wait → "Not eligible".
+   - **Combining:** tattoo 3 months ago **and** donated 2 weeks ago → "Wait until" the later of the two dates; a surgery/transfusion/birth 5 months ago plus a tattoo 3 months ago → "Wait until" the later date; any "not eligible" answer plus a wait → "Not eligible"; a tattoo 3 months ago plus an "ask" answer → "Wait until", with a line saying to ask a blood bank after that date.
    - **All safe answers** → "May donate".
    - **Wait expires:** set a seed donor's wait date to yesterday → they show as "May donate".
-   - **Answers not stored:** after submitting, open dev tools → Application → Local Storage. Only the outcome, wait-until date and last donation date are there: no answers, no tattoo or surgery/transfusion/birth month, no reason.
+   - **Answers not stored:** after submitting, open dev tools → Application → Local Storage. Only the outcome, wait-until date, last donation date (and `askBloodBank`, only on a wait where an "ask" rule applied) are there: no answers, no tattoo or surgery/transfusion/birth month, no reason.
    - **Blood bank notice:** visible on the check and on every outcome screen.
    - **Generic questions:** read every question and confirm none names a specific diagnosis or medicine.
    - **One editable file:** change `wholeBloodIntervalWeeks` to 12 → the 9-weeks-ago donor now gets "Wait until"; change a question's text → the new text appears. Search the other files and confirm no rule, number or question text is hard-coded there. Then put the values back.
@@ -173,7 +174,7 @@ Each step ends with a test. Don't start the next step until the current one work
 6b. **Collapsible registration form (done).** The form is open until a profile exists. After registering it closes to a "Register another profile" button, which opens it again (and reads "Close" while open).
    *Test:* register → the form closes and the success message stays; the button opens and closes it; it stays closed after a refresh; "Reset demo data" opens it again.
 7. **"Available now" toggle** for the current donor. Only "may donate" donors can switch it on.
-   *Test:* toggle it, refresh, and the state is kept; a "wait" donor sees the toggle disabled with "You can donate again from [date]"; a "not eligible" donor sees it disabled with the ask-the-blood-bank wording.
+   *Test:* toggle it, refresh, and the state is kept; a "wait" donor sees the toggle disabled with "You can donate again from [date]"; a "possibly eligible, must ask a blood bank" donor sees it disabled with the ask-the-blood-bank wording; a "not eligible" donor sees it disabled.
 8. **Post a request.** A form for blood type, hospital, city, urgency and deadline. The board has two columns (added in step 1): each request goes into the positive column (O+, A+, B+, AB+) or the negative column (O−, A−, B−, AB−) by its blood type.
    *Test:* the request appears on the board in the column for its blood type, and a past deadline is rejected.
 9. **Auto-expiry.** Remove expired requests on load and every minute.

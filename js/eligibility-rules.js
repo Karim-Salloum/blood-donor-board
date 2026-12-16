@@ -33,7 +33,7 @@ export const eligibilityRules = {
       recentEvent: "Verified 2026-12-16 by the project author in the October 2015 criteria (version 1): 12 months after major surgery, blood transfusion, or pregnancy/delivery.",
       lastDonation: "Verified 2026-12-11: LCBT 2015 criteria, 8 weeks before the next whole blood donation.",
       longTermCondition: "General approach only, not a specific rule from the source.",
-      medication: "Project decision: regular medication is not eligible. Not a specific rule from the source.",
+      medication: "Project decision: regular medication means ask a blood bank. Not a specific rule from the source.",
       advisedNotToDonate: "General approach only, not a specific rule from the source.",
     },
   },
@@ -89,9 +89,9 @@ export const eligibilityRules = {
       advice: "Please ask the blood bank. Many people with long-term conditions can still donate.",
     },
     {
-      id: "medication", type: "yesNo", failAnswer: "yes", result: "not-eligible",
+      id: "medication", type: "yesNo", failAnswer: "yes", result: "ask-blood-bank",
       text: "Do you currently take any regular medication?",
-      reason: "You take regular medication.",
+      advice: "Please ask the blood bank. It depends on the medicine, and they can tell you.",
     },
     {
       id: "advisedNotToDonate", type: "yesNo", failAnswer: "yes", result: "ask-blood-bank",
