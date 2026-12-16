@@ -68,6 +68,8 @@ const translations = {
     contactHiddenNote:
       "Your contact stays hidden. It is only shown to a recipient after you accept their request.",
     registerButton: "Register",
+    registerAnotherButton: "Register another profile",
+    closeRegisterButton: "Close",
     registerDone: "Registered! You are now viewing as {name}.",
     errSummary: "Some fields need fixing. Please check the messages below.",
     errRoleRequired: "Please choose whether you are a donor or a recipient.",

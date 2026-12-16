@@ -170,6 +170,8 @@ Each step ends with a test. Don't start the next step until the current one work
    - **One editable file:** change `wholeBloodIntervalWeeks` to 12 → the 9-weeks-ago donor now gets "Wait until"; change a question's text → the new text appears. Search the other files and confirm no rule, number or question text is hard-coded there. Then put the values back.
    - **Source noted:** `eligibility-rules.js` contains the document title, code, date, URLs, `lastChecked` and the verified/unverified note for each rule.
    - **Future dates** (for the last donation, the tattoo month or the surgery/transfusion/birth month) → rejected with a clear message.
+6b. **Collapsible registration form (done).** The form is open until a profile exists. After registering it closes to a "Register another profile" button, which opens it again (and reads "Close" while open).
+   *Test:* register → the form closes and the success message stays; the button opens and closes it; it stays closed after a refresh; "Reset demo data" opens it again.
 7. **"Available now" toggle** for the current donor. Only "may donate" donors can switch it on.
    *Test:* toggle it, refresh, and the state is kept; a "wait" donor sees the toggle disabled with "You can donate again from [date]"; a "not eligible" donor sees it disabled with the ask-the-blood-bank wording.
 8. **Post a request.** A form for blood type, hospital, city, urgency and deadline. The board has two columns (added in step 1): each request goes into the positive column (O+, A+, B+, AB+) or the negative column (O−, A−, B−, AB−) by its blood type.

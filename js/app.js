@@ -265,6 +265,19 @@ function showRegisterErrors(form, errors, checkErrors) {
   (firstField === "role" ? firstInput[0] : firstInput).focus();
 }
 
+// The form is open until a profile exists. After that it is closed behind a
+// button, so the page stays short, and can be reopened to add another profile.
+function showRegisterForm(open) {
+  const hasProfile = myProfiles(getData().users).length > 0;
+  const toggle = document.getElementById("register-toggle");
+  const expanded = open || !hasProfile;
+
+  document.getElementById("register-body").hidden = !expanded;
+  toggle.hidden = !hasProfile;
+  toggle.textContent = t(expanded ? "closeRegisterButton" : "registerAnotherButton");
+  toggle.setAttribute("aria-expanded", String(expanded));
+}
+
 // Updates the messages already on screen as the visitor fixes each field.
 function refreshRegisterErrors(form) {
   const input = readRegisterForm(form);
@@ -334,6 +347,13 @@ function setUpRegisterForm() {
   form.addEventListener("input", () => refreshRegisterErrors(form));
   form.addEventListener("change", () => refreshRegisterErrors(form));
 
+  const toggle = document.getElementById("register-toggle");
+  toggle.addEventListener("click", () => {
+    message.textContent = "";
+    showRegisterForm(document.getElementById("register-body").hidden);
+  });
+  showRegisterForm(false);
+
   form.addEventListener("submit", (event) => {
     event.preventDefault(); // don't reload the page
     message.textContent = "";
@@ -361,7 +381,13 @@ function setUpRegisterForm() {
     renderDataSummary();
     renderViewingAs();
     message.textContent = t("registerDone", { name: user.firstName });
-    showEligibility(check); // hidden for recipients
+    showRegisterForm(false);
+    if (isDonor) {
+      showEligibility(check);
+    } else {
+      renderEligibility(); // hides the donor panel
+      toggle.focus(); // the form that had focus is now closed
+    }
   });
 }
 
@@ -400,6 +426,8 @@ function setUpResetButton() {
     renderDataSummary();
     renderViewingAs(); // the registered profile is gone after a reset
     renderEligibility();
+    showRegisterForm(false); // no profiles left, so this opens it
+    document.getElementById("register-message").textContent = "";
     message.textContent = t("resetDone");
   });
 }

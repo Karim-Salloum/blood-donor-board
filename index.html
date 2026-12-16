@@ -77,6 +77,13 @@
          js/validation.js is the one place that decides what is valid. -->
     <section class="register" aria-labelledby="register-title">
       <h2 id="register-title" data-i18n="registerTitle"></h2>
+      <p id="register-message" class="form-success" role="status"></p>
+
+      <!-- Only shown once a profile exists: opens and closes the form -->
+      <button type="button" id="register-toggle" class="secondary-button"
+              aria-controls="register-body" hidden></button>
+
+      <div id="register-body">
       <p class="form-notice" role="note" data-i18n="registerNotice"></p>
 
       <form id="register-form" novalidate autocomplete="off">
@@ -139,8 +146,8 @@
         <p class="field-hint" data-i18n="contactHiddenNote"></p>
         <p id="register-summary" class="field-error" role="alert"></p>
         <button type="submit" class="primary-button" data-i18n="registerButton"></button>
-        <p id="register-message" class="form-success" role="status"></p>
       </form>
+      </div>
     </section>
 
     <!-- Shows what is stored in this browser, and lets visitors restore the fake data -->
