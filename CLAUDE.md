@@ -46,6 +46,7 @@ js/validation.js         – registration form rules and building the new user (
 js/eligibility-rules.js  – ALL eligibility rules, the donation interval, the source
                            note and the blood bank notice (the only file to edit)
 js/eligibility.js        – runs the self-check using the rules file (no rules of its own)
+js/self-check-form.js    – draws the self-check questions and reads the answers
 js/i18n.js               – interface text (English; Arabic if step 13 is done)
 js/seed.js               – fake demo users and requests
 js/profiles.js           – which profiles the visitor can switch between (pure functions)
@@ -86,23 +87,23 @@ A short check during donor registration, based on Lebanon's MoPH donor criteria.
 
 #### Source (record this in `eligibility-rules.js`)
 
-- **Main source:** Lebanese Committee of Blood Transfusion (LCBT), MoPH, *Criteria for Blood Donors*, document LCBT-COLL 001 (October 2015 per the user; date not yet confirmed against the document itself).
+- **Main source:** Lebanese Committee of Blood Transfusion (LCBT), MoPH, *Criteria for Blood Donors*, document LCBT-COLL 001 (October 2015, version 1).
   https://www.moph.gov.lb/userfiles/files/Quality%26Safety/BloodTransfusion/DonorCriteriaEn%5B4%5D%5B3%5D.pdf
 - **Supporting:** MoPH donor brochure, https://www.moph.gov.lb/userfiles/files/Quality&Safety/BloodTransfusion/BrochureGeneral_en.pdf, and the LCBT donor questionnaire (Feb 2018), https://www.moph.gov.lb/userfiles/files/Quality%26Safety/BloodTransfusion/questionary%20english%20vfinale%20022018.pdf
-- **Checked for newer versions on 2026-12-11:** a web search found nothing newer than the 2015 criteria and the 2018 questionnaire. The MoPH site blocks automated reading, so the full documents could not be opened. Each rule's status is in the table below.
+- **Checked for newer versions on 2026-12-11:** a web search found nothing newer than the 2015 criteria and the 2018 questionnaire. The MoPH site blocks automated reading. On 2026-12-16 the user checked the age range and both 12-month waits in the 2015 PDF. Each rule's status is in the table below.
 
 #### Rules
 
-| Rule | Question (generic) | Outcome | Verified on 2026-12-11? |
+| Rule | Question (generic) | Outcome | Verified? |
 |---|---|---|---|
-| **Age 18–60** | "Are you between 18 and 60 years old?" | No → **not eligible** ("Donors outside 18–60 should ask the blood bank directly") | **Partly.** The LCBT 2015 criteria set 18 as the minimum and 18–60 for all donation types; first-time donors over 60 are at the physician's discretion. The MoPH brochure says 18–65. The app uses 60 as requested. |
+| **Age 18–60** | "Are you between 18 and 60 years old?" | No → **not eligible** ("Donors outside 18–60 should ask the blood bank directly") | **Yes**, 2015 criteria, checked by the user 2026-12-16. The MoPH brochure says 18–65. |
 | **Weight ≥ 50 kg** | "Do you weigh at least 50 kg?" | No → **not eligible** | **Yes**, MoPH brochure. |
-| **Tattoo or piercing in the last 12 months** | "Have you had a tattoo or piercing in the last 12 months?" If yes: "In which month?" | Yes → **wait until** that month + 12 months | **Not verified.** The 12-month period could not be found in the readable parts of the MoPH documents. (WHO's general guidance is 6 months; countries use 4–12 months.) Confirm in the PDF before relying on it. |
+| **Tattoo, piercing or acupuncture in the last 12 months** | "Have you had a tattoo, piercing or acupuncture in the last 12 months?" If yes: "In which month?" | Yes → **wait until** the end of that month + 12 months | **Yes**, 2015 criteria, checked by the user 2026-12-16. |
 | **8 weeks between whole blood donations** | "When did you last donate whole blood?" (optional date) | Less than 8 weeks ago → **wait until** that date + 8 weeks | **Yes**, LCBT 2015 criteria: "an interval of 8 weeks is required before the next whole blood, red cell or platelet donation." |
 | **Long-term conditions** | "Do you have a long-term health condition?" | Yes → **not eligible** through this self-check ("Please ask the blood bank. Many people with long-term conditions can still donate.") | General approach only; specific conditions are deliberately not listed. |
 | **Regular medication** | "Do you currently take any regular medication?" | Yes → **not eligible** through this self-check (same wording as above) | General approach only; specific medicines are deliberately not listed. |
 | **Previously advised not to donate** | "Have you ever been told by a doctor or blood bank not to donate blood?" | Yes → **not eligible** through this self-check ("Please ask the blood bank. Some advice is only temporary.") | General approach; the reason is deliberately not asked. |
-| **Major surgery, blood transfusion or giving birth in the last 12 months** (one combined question) | "In the last 12 months, have you had major surgery, received a blood transfusion, or given birth?" If yes: "In which month was the most recent one?" | Yes → **wait until** that month + 12 months | **Not verified.** Could not be confirmed in the readable parts of the MoPH documents (an unofficial Lebanese guide lists 12 months after a transfusion and 6 months after surgery). Confirm in the PDF. The question deliberately does not ask *which* of the three it was. |
+| **Major surgery, blood transfusion, or pregnancy/delivery in the last 12 months** (one combined question) | "In the last 12 months, have you had major surgery, received a blood transfusion, been pregnant or given birth?" If yes: "In which month was the most recent one?" | Yes → **wait until** the end of that month + 12 months; "still ongoing" → **not eligible** through this self-check | **Yes**, 2015 criteria, checked by the user 2026-12-16. The question deliberately does not ask *which* it was. |
 
 #### Settings in `eligibility-rules.js`
 
@@ -111,7 +112,7 @@ A short check during donor registration, based on Lebanon's MoPH donor criteria.
 - `tattooPiercingWaitMonths: 12`
 - `recentMedicalEventWaitMonths: 12` (major surgery, blood transfusion or giving birth)
 - `wholeBloodIntervalWeeks: 8`
-- `source`: title, document code, date, URLs, `lastChecked: "2026-12-11"` and a per-rule verified/unverified note
+- `source`: title, document code, date, URLs, `lastChecked: "2026-12-16"` and a per-rule verified/unverified note
 - `bloodBankNotice`: "This is only a self-check. The final decision belongs to the blood bank."
 - The question text and which answer leads to which outcome.
 
@@ -145,7 +146,7 @@ Each step ends with a test. Don't start the next step until the current one work
    - **Tests:** `tests.html` (56 automatic checks of both forms' rules, which never touch saved data) plus the manual list used before the commit.
    - **Step 5b: profile switcher (done).** A visitor can register more than one profile, and a "Switch profile" dropdown in the red header lists only those profiles (never the fake users), next to the "Viewing as: …" line. It is hidden until there are 2 or more registered profiles (or 1 profile while nobody is being viewed, so there is always a way back). Picking a profile changes "Viewing as: …" and is remembered after a refresh. The rules live in `js/profiles.js`.
      *Test:* register a donor and a recipient → the dropdown appears with exactly those two (no fake names) and the newest is selected; switching changes the "Viewing as" line and survives a refresh; with one registered profile there is no dropdown; "Reset demo data" removes the dropdown and the "Viewing as" line; `tests.html` passes (15 profile tests).
-6. **Eligibility self-check.** Before coding, open the MoPH criteria PDF in a normal browser and confirm the date (October 2015?), the age range and the tattoo/piercing period, then update the source note and `lastChecked`. Also check the waiting period after major surgery, a blood transfusion and giving birth. Then create `eligibility-rules.js` (all rules, intervals, source, notice) and `eligibility.js`, and show the check during registration. Save only the outcome and last donation date. Donors can retake the check from their profile.
+6. **Eligibility self-check (done).** The age range and waiting periods were checked in the MoPH criteria PDF (October 2015, version 1). `eligibility-rules.js` holds all rules, intervals, source, notice and wording; `eligibility.js` runs them; the check is part of donor registration and can be retaken. Only the outcome and last donation date are saved.
    *Tests, one per rule:*
    - **Age:** answer "No" → "Not eligible", with the ask-the-blood-bank wording.
    - **Weight:** answer "No" → "Not eligible".

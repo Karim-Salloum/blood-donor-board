@@ -29,6 +29,15 @@ const translations = {
       "Reset demo data? Everything saved in this browser will be replaced with the original fake data.",
     resetDone: "Demo data has been reset.",
 
+    // Self-check (the questions and outcomes are in eligibility-rules.js)
+    answerYes: "Yes",
+    answerNo: "No",
+    eligibilityTitle: "Your self-check result",
+    takeButton: "Take the self-check",
+    retakeButton: "Retake the self-check",
+    saveCheckButton: "Save result",
+    cancelButton: "Cancel",
+
     // Registration form
     registerTitle: "Register",
     registerNotice:

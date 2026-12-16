@@ -2,10 +2,13 @@
 // and wires up the buttons. Later steps will add more wiring here.
 
 import { t, getLanguage } from "./i18n.js";
-import { loadData, getData, resetDemoData, getCurrentUser, setCurrentUser, addUser } from "./store.js";
+import { loadData, getData, resetDemoData, getCurrentUser, setCurrentUser, addUser, updateUser } from "./store.js";
 import { BLOOD_TYPES } from "./matching.js";
 import { myProfiles, shouldShowProfileSwitcher } from "./profiles.js";
 import { CITIES, PHONE_DIGITS, validateRegistration, buildUser } from "./validation.js";
+import { eligibilityRules } from "./eligibility-rules.js";
+import { validateAnswers, evaluate, currentEligibility, savedFields } from "./eligibility.js";
+import { createSelfCheck } from "./self-check-form.js";
 
 // Blood types are stored as "O-", but shown with a real minus sign: "O−".
 function formatBloodType(bloodType) {
@@ -63,10 +66,98 @@ function setUpProfileSwitcher() {
   document.getElementById("profile-select").addEventListener("change", (event) => {
     setCurrentUser(event.target.value);
     renderViewingAs(); // updates the "Viewing as" line and the dropdown
+    renderEligibility();
+  });
+}
+
+// --- Self-check result (donors only) and "Retake" ---
+
+let retakeCheck; // the questions inside "Retake the self-check"
+
+function formatDay(day) {
+  const [year, month, date] = day.split("-").map(Number);
+  return new Date(year, month - 1, date).toLocaleDateString("en-GB", { dateStyle: "long" });
+}
+
+// Shows the current donor's result. `advice` is only passed right after a check:
+// it is never saved, so it is gone after a refresh.
+function renderEligibility(advice = []) {
+  const user = getCurrentUser();
+  const panel = document.getElementById("eligibility-panel");
+  panel.hidden = user?.role !== "donor";
+  closeRetake(); // answers never carry over to another profile
+  if (panel.hidden) {
+    return;
+  }
+
+  const { messages, bloodBankNotice } = eligibilityRules;
+  const eligibility = currentEligibility(user.eligibility);
+  const texts = {
+    "may-donate": messages.outcomeMayDonate,
+    wait: eligibility?.waitUntil && messages.outcomeWait.replace("{date}", formatDay(eligibility.waitUntil)),
+    "not-eligible": messages.outcomeNotEligible,
+  };
+  document.getElementById("eligibility-outcome").textContent =
+    eligibility ? texts[eligibility.outcome] : messages.notTaken;
+
+  const lines = advice.length === 0 && eligibility?.outcome === "not-eligible"
+    ? [messages.notEligibleGeneral]
+    : advice;
+  document.getElementById("eligibility-advice").replaceChildren(
+    ...lines.map((line) => Object.assign(document.createElement("p"), { textContent: line })),
+  );
+  document.getElementById("eligibility-notice").textContent = bloodBankNotice;
+  document.getElementById("retake-button").textContent = t(eligibility ? "retakeButton" : "takeButton");
+}
+
+function closeRetake() {
+  document.getElementById("retake-form").hidden = true;
+  document.getElementById("retake-button").hidden = false;
+  document.getElementById("retake-summary").textContent = "";
+  retakeCheck.reset();
+}
+
+// Brings the result into view and moves focus to it.
+function showEligibility(advice) {
+  renderEligibility(advice);
+  const panel = document.getElementById("eligibility-panel");
+  if (!panel.hidden) {
+    panel.focus();
+  }
+}
+
+function setUpRetake() {
+  const form = document.getElementById("retake-form");
+  const button = document.getElementById("retake-button");
+  retakeCheck = createSelfCheck(document.getElementById("retake-self-check"), "retake");
+
+  button.addEventListener("click", () => {
+    retakeCheck.reset(getCurrentUser().lastDonated);
+    form.hidden = false;
+    button.hidden = true;
+  });
+  document.getElementById("retake-cancel").addEventListener("click", closeRetake);
+
+  form.addEventListener("submit", (event) => {
+    event.preventDefault();
+    retakeCheck.clearErrors();
+    const answers = retakeCheck.read();
+    const firstProblem = retakeCheck.showErrors(validateAnswers(answers));
+    document.getElementById("retake-summary").textContent = firstProblem ? t("errSummary") : "";
+    if (firstProblem) {
+      firstProblem.focus();
+      return;
+    }
+    const user = getCurrentUser();
+    const result = evaluate(answers);
+    updateUser(user.id, savedFields(result, user.available));
+    showEligibility(result.advice); // also forgets the answers
   });
 }
 
 // --- Registration form (donors and recipients) ---
+
+let registerCheck; // the self-check shown to donors while registering
 
 // The order the fields appear in, used to move focus to the first problem.
 const FIELD_ORDER = ["role", "firstName", "bloodType", "city", "contactMethod", "contactValue"];
@@ -107,6 +198,8 @@ function readRegisterForm(form) {
 // Donors and recipients both give a blood type, so the field shows once a role is chosen.
 function updateBloodTypeField(form) {
   document.getElementById("blood-type-field").hidden = form.elements.role.value === "";
+  // Only donors take the self-check.
+  document.getElementById("register-self-check").hidden = form.elements.role.value !== "donor";
 }
 
 // The contact box depends on phone or email: phone shows "+961" in front and
@@ -133,10 +226,12 @@ function clearRegisterErrors(form) {
   for (const element of form.querySelectorAll("[aria-invalid]")) {
     element.removeAttribute("aria-invalid");
   }
+  registerCheck.clearErrors();
 }
 
 // Shows each friendly message under its field and moves focus to the first one.
-function showRegisterErrors(form, errors) {
+function showRegisterErrors(form, errors, checkErrors) {
+  const firstCheckProblem = registerCheck.showErrors(checkErrors);
   for (const [field, { key, values }] of Object.entries(errors)) {
     document.getElementById(`error-${field}`).textContent = t(key, values);
     if (field !== "role") {
@@ -145,6 +240,10 @@ function showRegisterErrors(form, errors) {
   }
   document.getElementById("register-summary").textContent = t("errSummary");
   const firstField = FIELD_ORDER.find((field) => field in errors);
+  if (!firstField) {
+    firstCheckProblem.focus(); // only the self-check has problems
+    return;
+  }
   const firstInput = form.elements[firstField];
   (firstField === "role" ? firstInput[0] : firstInput).focus();
 }
@@ -154,6 +253,7 @@ function setUpRegisterForm() {
   const message = document.getElementById("register-message");
 
   fillRegisterLists();
+  registerCheck = createSelfCheck(document.getElementById("register-self-check"), "reg");
   updateBloodTypeField(form);
   updateContactField(form);
 
@@ -164,7 +264,11 @@ function setUpRegisterForm() {
 
   // Browsers can restore old form values after a refresh or the Back button.
   // Re-sync the form with whatever was restored so nothing shows by mistake.
-  window.addEventListener("pageshow", () => {
+  window.addEventListener("pageshow", (event) => {
+    if (event.persisted) {
+      registerCheck.reset(); // Back button: don't bring old answers back
+      retakeCheck.reset();
+    }
     updateBloodTypeField(form);
     updateContactField(form);
   });
@@ -187,21 +291,28 @@ function setUpRegisterForm() {
     clearRegisterErrors(form);
 
     const result = validateRegistration(readRegisterForm(form));
-    if (!result.ok) {
-      showRegisterErrors(form, result.errors);
+    const isDonor = result.values.role === "donor";
+    const answers = isDonor ? registerCheck.read() : null;
+    const checkErrors = isDonor ? validateAnswers(answers) : {};
+    if (!result.ok || Object.keys(checkErrors).length > 0) {
+      showRegisterErrors(form, result.errors, checkErrors);
       return;
     }
 
-    // Save the new profile, then view as it. The success message shows the
-    // name only: the contact is never shown here.
-    const user = addUser(buildUser(result.values));
+    // Save the new profile, then view as it. A donor gets the self-check's
+    // outcome and last donation date; the answers themselves are not saved.
+    // The success message shows the name only: the contact is never shown here.
+    const check = isDonor ? evaluate(answers) : null;
+    const user = addUser({ ...buildUser(result.values), ...(check && savedFields(check)) });
     setCurrentUser(user.id);
     form.reset();
+    registerCheck.reset();
     updateBloodTypeField(form);
     updateContactField(form);
     renderDataSummary();
     renderViewingAs();
     message.textContent = t("registerDone", { name: user.firstName });
+    showEligibility(check?.advice); // hidden for recipients
   });
 }
 
@@ -239,6 +350,7 @@ function setUpResetButton() {
     resetDemoData();
     renderDataSummary();
     renderViewingAs(); // the registered profile is gone after a reset
+    renderEligibility();
     message.textContent = t("resetDone");
   });
 }
@@ -248,5 +360,7 @@ loadData();
 renderDataSummary();
 renderViewingAs();
 setUpProfileSwitcher();
+setUpRetake();
+renderEligibility();
 setUpRegisterForm();
 setUpResetButton();

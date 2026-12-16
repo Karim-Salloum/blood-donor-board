@@ -56,6 +56,22 @@
       </div>
     </section>
 
+    <!-- The current donor's self-check result (hidden for everyone else) -->
+    <section id="eligibility-panel" class="register" aria-labelledby="eligibility-title" tabindex="-1" hidden>
+      <h2 id="eligibility-title" data-i18n="eligibilityTitle"></h2>
+      <p><strong id="eligibility-outcome"></strong></p>
+      <div id="eligibility-advice"></div>
+      <p id="eligibility-notice" class="form-notice" role="note"></p>
+      <button type="button" id="retake-button" class="primary-button"></button>
+
+      <form id="retake-form" novalidate autocomplete="off" hidden>
+        <div id="retake-self-check"></div>
+        <p id="retake-summary" class="field-error" role="alert"></p>
+        <button type="submit" class="primary-button" data-i18n="saveCheckButton"></button>
+        <button type="button" id="retake-cancel" class="secondary-button" data-i18n="cancelButton"></button>
+      </form>
+    </section>
+
     <!-- Registration: one form for both roles. The blood type field only shows
          for donors. "novalidate" turns off the browser's own checks so that
          js/validation.js is the one place that decides what is valid. -->
@@ -116,6 +132,9 @@
           <p class="field-hint" id="hint-contact-value"></p>
           <p class="field-error" id="error-contactValue"></p>
         </div>
+
+        <!-- Donors only: filled in by js/self-check-form.js -->
+        <div id="register-self-check" hidden></div>
 
         <p class="field-hint" data-i18n="contactHiddenNote"></p>
         <p id="register-summary" class="field-error" role="alert"></p>

@@ -90,6 +90,16 @@ export function addUser(fields) {
   return user;
 }
 
+// Changes some fields of one user (used when a donor retakes the self-check).
+export function updateUser(id, changes) {
+  const user = data.users.find((candidate) => candidate.id === id);
+  if (user) {
+    Object.assign(user, changes);
+    saveData();
+  }
+  return user;
+}
+
 // --- "Viewing as" (the profile you registered) ---
 // Only the registered user's id is remembered, under its own key, so a refresh
 // keeps the same profile. It is not a login: there is no password.
