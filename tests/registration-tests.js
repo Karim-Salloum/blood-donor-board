@@ -9,11 +9,11 @@ import { t } from "../js/i18n.js";
 
 // Valid starting points. Each test changes one thing and checks the result.
 const goodDonor = {
-  role: "donor", firstName: "Sam", bloodType: "A+", city: "Beirut",
+  role: "donor", firstName: "Sam Smith", bloodType: "A+", city: "Beirut",
   contactMethod: "email", contactValue: "sam@example.com",
 };
 const goodRequester = {
-  role: "requester", firstName: "Dana", bloodType: "B+", city: "Tripoli",
+  role: "requester", firstName: "Dana Demo", bloodType: "B+", city: "Tripoli",
   contactMethod: "phone", contactValue: "00000123",
 };
 
@@ -39,7 +39,8 @@ export const tests = [
   ["Donor: spaces-only name is rejected", () => fails(with_(goodDonor, { firstName: "   " }), "firstName", "errNameRequired")],
   ["Donor: 1-letter name is too short", () => fails(with_(goodDonor, { firstName: "S" }), "firstName", "errNameLength")],
   ["Donor: 41-letter name is too long", () => fails(with_(goodDonor, { firstName: "A".repeat(41) }), "firstName", "errNameLength")],
-  ["Donor: 40-letter name is allowed", () => validateRegistration(with_(goodDonor, { firstName: "A".repeat(40) })).ok],
+  ["Donor: 40-letter name is allowed", () => validateRegistration(with_(goodDonor, { firstName: `${"A".repeat(20)} ${"B".repeat(19)}` })).ok],
+  ["Donor: a single word (no family name) is rejected", () => fails(with_(goodDonor, { firstName: "hg" }), "firstName", "errNameFull")],
   ["Donor: name with digits is rejected", () => fails(with_(goodDonor, { firstName: "Sam2" }), "firstName", "errNameLetters")],
   ["Donor: a full name (first and last, with a space) is accepted", () => validateRegistration(with_(goodDonor, { firstName: "Sam Smith" })).ok],
   ["Donor: a three-word name with a hyphen is accepted", () => validateRegistration(with_(goodDonor, { firstName: "Mary Jean-Paul D'Arcy" })).ok],
@@ -47,8 +48,8 @@ export const tests = [
   ["Donor: a name with digits in the second word is rejected", () => fails(with_(goodDonor, { firstName: "Sam Smith2" }), "firstName", "errNameLetters")],
   ["Donor: an email typed as the name is rejected", () => fails(with_(goodDonor, { firstName: "a@b.com" }), "firstName", "errNameLetters")],
   ["Donor: names like Jean-Paul and D'Arcy and Zeïna are allowed",
-    () => ["Jean-Paul", "D'Arcy", "Zeïna", "رامي"].every((firstName) => validateRegistration(with_(goodDonor, { firstName })).ok)],
-  ["Donor: name is trimmed", () => validateRegistration(with_(goodDonor, { firstName: "  Sam  " })).values.firstName === "Sam"],
+    () => ["Jean-Paul Smith", "Sam D'Arcy", "Zeïna Demo", "رامي تجربة"].every((firstName) => validateRegistration(with_(goodDonor, { firstName })).ok)],
+  ["Donor: name is trimmed", () => validateRegistration(with_(goodDonor, { firstName: "  Sam Smith  " })).values.firstName === "Sam Smith"],
   ["Donor: empty city is rejected", () => fails(with_(goodDonor, { city: "" }), "city", "errCityRequired")],
   ["Donor: a city not in the list is rejected", () => fails(with_(goodDonor, { city: "12 Main Street" }), "city", "errCityRequired")],
   ["Donor: no contact method is rejected", () => fails(with_(goodDonor, { contactMethod: "" }), "contactMethod", "errContactMethodRequired")],

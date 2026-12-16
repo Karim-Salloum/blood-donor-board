@@ -16,6 +16,7 @@ A portfolio demo for LinkedIn: a board where blood donors register and recipient
   - All eligibility rules and the donation interval live in **one editable file**, `js/eligibility-rules.js`. No eligibility logic, numbers or question text are hard-coded anywhere else.
   - The notice "This is only a self-check. The final decision belongs to the blood bank." is shown on the self-check and on every outcome.
   - Outcomes use neutral wording and never judge the person.
+  - The reason for a result is shown on screen right after the check, and is never saved.
 - **Be honest about privacy in the README.** Everything is stored in the visitor's own browser (localStorage), and "hidden" means hidden in the interface, not encrypted. It is a demo, not a secure system and not medical advice.
 - **Work in small steps.** Build one plan step at a time, explain what changed in beginner-friendly terms, and give the user a way to test it before moving on.
 - **After each step passes my tests, commit with a clear message.**
@@ -47,6 +48,7 @@ js/eligibility-rules.js  – ALL eligibility rules, the donation interval, the s
                            note and the blood bank notice (the only file to edit)
 js/eligibility.js        – runs the self-check using the rules file (no rules of its own)
 js/self-check-form.js    – draws the self-check questions and reads the answers
+js/date-field.js         – the day / month / year date box with its calendar button
 js/i18n.js               – interface text (English; Arabic if step 13 is done)
 js/seed.js               – fake demo users and requests
 js/profiles.js           – which profiles the visitor can switch between (pure functions)
@@ -60,7 +62,7 @@ tests.html + tests/      – automatic tests for registration and the profile sw
   - Both donors and recipients have a `bloodType`. A request still has its own `bloodType`, because it may be for someone else.
   - Saved phone numbers look like `+961 00 000 123`; saved emails are lowercase `@example.com` addresses.
   - A newly registered donor has `eligibility: null` and `available: false` until the self-check (step 6). Recipients keep `eligibility: null`.
-  - `eligibility` = `{ outcome: "may-donate" | "wait" | "not-eligible", waitUntil: date (only when outcome is "wait") }`
+  - `eligibility` = `{ outcome: "may-donate" | "wait" | "ask-blood-bank" | "not-eligible", waitUntil: date (only when outcome is "wait") }`
 - **request**: `id, requesterId, bloodType, hospital, city, urgency (low|medium|high|critical), deadline, createdAt`
 - **acceptance**: `requestId, donorId, acceptedAt`
 
@@ -96,13 +98,13 @@ A short check during donor registration, based on Lebanon's MoPH donor criteria.
 
 | Rule | Question (generic) | Outcome | Verified? |
 |---|---|---|---|
-| **Age 18–60** | "Are you between 18 and 60 years old?" | No → **not eligible** ("Donors outside 18–60 should ask the blood bank directly") | **Yes**, 2015 criteria, checked by the user 2026-12-16. The MoPH brochure says 18–65. |
+| **Age 18–60** | "How old are you?" (under 18 / 18 to 60 / over 60) | Under 18 → **not eligible**; over 60 → **possibly eligible, must ask a blood bank** (a physician's discretion) | **Yes**, 2015 criteria, checked by the user 2026-12-16. The MoPH brochure says 18–65. |
 | **Weight ≥ 50 kg** | "Do you weigh at least 50 kg?" | No → **not eligible** | **Yes**, MoPH brochure. |
 | **Tattoo, piercing or acupuncture in the last 12 months** | "Have you had a tattoo, piercing or acupuncture in the last 12 months?" If yes: "In which month?" | Yes → **wait until** the end of that month + 12 months | **Yes**, 2015 criteria, checked by the user 2026-12-16. |
 | **8 weeks between whole blood donations** | "When did you last donate whole blood?" (optional date) | Less than 8 weeks ago → **wait until** that date + 8 weeks | **Yes**, LCBT 2015 criteria: "an interval of 8 weeks is required before the next whole blood, red cell or platelet donation." |
-| **Long-term conditions** | "Do you have a long-term health condition?" | Yes → **not eligible** through this self-check ("Please ask the blood bank. Many people with long-term conditions can still donate.") | General approach only; specific conditions are deliberately not listed. |
-| **Regular medication** | "Do you currently take any regular medication?" | Yes → **not eligible** through this self-check (same wording as above) | General approach only; specific medicines are deliberately not listed. |
-| **Previously advised not to donate** | "Have you ever been told by a doctor or blood bank not to donate blood?" | Yes → **not eligible** through this self-check ("Please ask the blood bank. Some advice is only temporary.") | General approach; the reason is deliberately not asked. |
+| **Long-term conditions** | "Do you have a long-term health condition?" | Yes → **possibly eligible, must ask a blood bank** ("Please ask the blood bank. Many people with long-term conditions can still donate.") | General approach only; specific conditions are deliberately not listed. |
+| **Regular medication** | "Do you currently take any regular medication?" | Yes → **not eligible** | Project decision (user, 2026-12-16); specific medicines are deliberately not listed. |
+| **Previously advised not to donate** | "Have you ever been told by a doctor or blood bank not to donate blood?" | Yes → **possibly eligible, must ask a blood bank** ("Please ask the blood bank. Some advice is only temporary.") | General approach; the reason is deliberately not asked. |
 | **Major surgery, blood transfusion, or pregnancy/delivery in the last 12 months** (one combined question) | "In the last 12 months, have you had major surgery, received a blood transfusion, been pregnant or given birth?" If yes: "In which month was the most recent one?" | Yes → **wait until** the end of that month + 12 months; "still ongoing" → **not eligible** through this self-check | **Yes**, 2015 criteria, checked by the user 2026-12-16. The question deliberately does not ask *which* it was. |
 
 #### Settings in `eligibility-rules.js`
@@ -118,9 +120,12 @@ A short check during donor registration, based on Lebanon's MoPH donor criteria.
 
 #### How outcomes combine
 
-1. If any rule gives **not eligible**, the outcome is **not eligible**.
+1. If any rule gives **not eligible**, the outcome is **not eligible** (shown as "Not eligible").
 2. Otherwise, if any rule gives **wait until**, the outcome is **wait until** the *latest* of those dates.
-3. Otherwise, the outcome is **may donate**.
+3. Otherwise, if any rule says to ask, the outcome is **possibly eligible, must ask a blood bank** (`ask-blood-bank`).
+4. Otherwise, the outcome is **may donate**.
+
+A wait is shown as "Not eligible: wait until [date]". If a rule also says to ask, `askBloodBank: true` is saved with the wait so it still applies afterwards.
 
 - A **wait** outcome turns into **may donate** automatically once its date passes, with no re-check needed.
 - Only **may donate** donors can switch on "available now" and appear in matches.
@@ -139,7 +144,7 @@ Each step ends with a test. Don't start the next step until the current one work
 4. **"Viewing as" line (done).** This started as a "View as" dropdown for the fake users. After step 5 it was replaced: the red header is empty until someone registers, then shows "Viewing as: …" for the registered profile (see Tech stack). The fake users are never shown. Switching between your own registered profiles was added right after step 5 (see "Step 5b").
    *Test:* before registering the header shows only the title; after registering it shows "Viewing as: [name], [role], blood type …, [city]"; a refresh keeps it; "Reset demo data" empties it again.
 5. **Registration (donors and recipients) (done).** One registration form where the visitor first picks a role (**Donor** or **Recipient**). The yellow notice says "This is a demo, do not enter any personal information."
-   - **Fields (both roles):** full name (made up, 2–40 characters, letters with single spaces, hyphens or apostrophes), blood type (from the 8 types), city (from a fixed list, not free text) and contact method.
+   - **Fields (both roles):** full name (made up, first and family name, 2–40 characters, letters with single spaces, hyphens or apostrophes), blood type (from the 8 types), city (from a fixed list, not free text) and contact method.
    - **Contact is fake-only and appears only after a method is chosen:** *Phone* shows a fixed "+961" and takes exactly 8 digits starting with `00000` (saved as `+961 00 000 123`); *Email* must be a well-formed `@example.com` address.
    - **Validation:** no empty fields, sensible lengths, friendly messages under each field (plus a short "Some fields need fixing" line near the button). All rules live in `js/validation.js`; the text lives in `js/i18n.js`.
    - **After registering:** the form clears, the new profile becomes the current user and the header shows "Viewing as: …". Contact details are never shown anywhere. A new donor has no eligibility outcome yet and is not available.

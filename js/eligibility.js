@@ -9,6 +9,9 @@ import { eligibilityRules } from "./eligibility-rules.js";
 
 export const ONGOING = "ongoing";
 
+// Anything older is treated as a typing mistake.
+export const EARLIEST_DAY = "1970-01-01";
+
 // --- Dates, written as "YYYY-MM-DD" and months as "YYYY-MM" ---
 
 function pad(number) {
@@ -41,14 +44,31 @@ function addWeeks(day, weeks) {
   return toDay(new Date(year, month - 1, date + weeks * 7));
 }
 
-// The months offered for a "wait" question: this month, then going back far
-// enough to include one that is already old enough not to cause a wait.
-export function monthChoices(question, today = new Date(), rules = eligibilityRules) {
-  const months = [];
-  for (let back = 0; back <= rules[question.waitSetting] + 1; back += 1) {
-    months.push(toMonth(new Date(today.getFullYear(), today.getMonth() - back, 1)));
+// The months offered for a "wait" question, January to December. Each name
+// means its most recent occurrence: in December 2026, "March" is March 2026.
+// (This works for waits of up to 12 months.)
+export function monthChoices(today = new Date()) {
+  return Array.from({ length: 12 }, (_, month) => {
+    const year = month > today.getMonth() ? today.getFullYear() - 1 : today.getFullYear();
+    return toMonth(new Date(year, month, 1));
+  });
+}
+
+// "25/09/2026" (or "25092026") -> "2026-09-25". Empty stays empty; anything
+// else is returned as typed, so validateAnswers() rejects it.
+export function parseDay(text) {
+  const typed = text.trim();
+  const match = typed.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/) ?? typed.match(/^(\d{2})(\d{2})(\d{4})$/);
+  if (!match) {
+    return typed;
   }
-  return months;
+  const [, day, month, year] = match;
+  return `${year}-${pad(Number(month))}-${pad(Number(day))}`;
+}
+
+// "2026-09-25" -> "25/09/2026"
+export function formatDayInput(day) {
+  return day ? day.split("-").reverse().join("/") : "";
 }
 
 // Fills {minAge} and friends in a text from the rules file.
@@ -65,7 +85,7 @@ export function validateAnswers(answers, today = new Date(), rules = eligibility
     const answer = answers[question.id] ?? "";
 
     if (question.type === "date") {
-      if (answer !== "" && !isRealDay(answer)) {
+      if (answer !== "" && (!isRealDay(answer) || answer < EARLIEST_DAY)) {
         errors[question.id] = messages.errDateInvalid;
       } else if (answer > toDay(today)) {
         errors[question.id] = messages.errDateFuture;
@@ -73,7 +93,8 @@ export function validateAnswers(answers, today = new Date(), rules = eligibility
       continue;
     }
 
-    if (answer !== "yes" && answer !== "no") {
+    const allowed = question.options?.map((option) => option.value) ?? ["yes", "no"];
+    if (!allowed.includes(answer)) {
       errors[question.id] = messages.errAnswerRequired;
     } else if (question.result === "wait" && answer === question.failAnswer) {
       const field = `${question.id}Month`;
@@ -92,14 +113,27 @@ export function validateAnswers(answers, today = new Date(), rules = eligibility
 }
 
 // Works out the outcome of answers that passed validateAnswers().
-// Returns { eligibility, lastDonated, advice }:
+// Returns { eligibility, lastDonated, reasons, advice }:
 //   eligibility and lastDonated are what gets saved;
-//   advice is only for showing on screen right after the check.
+//   reasons and advice are only for showing on screen right after the check.
 export function evaluate(answers, today = new Date(), rules = eligibilityRules) {
-  const advice = new Set(); // a Set drops repeated sentences
-  const waits = [];
-  let notEligible = false;
+  const blocks = []; // reasons for "not eligible"
+  const waits = []; // { until, reason }
+  const advice = new Set(); // for "ask the blood bank"; a Set drops repeats
+  const laterAdvice = []; // the only advice a "not eligible" result keeps
+  const fill = (text) => fillText(text, rules);
+  let askBloodBank = false;
   let lastDonated = "";
+
+  // `source` is a question, or one option of a "choice" question.
+  function apply(source) {
+    if (source.result === "not-eligible") {
+      blocks.push(fill(source.reason));
+    } else if (source.result === "ask-blood-bank") {
+      askBloodBank = true;
+      advice.add(fill(source.advice));
+    }
+  }
 
   for (const question of rules.questions) {
     const answer = answers[question.id] ?? "";
@@ -107,41 +141,44 @@ export function evaluate(answers, today = new Date(), rules = eligibilityRules) 
     if (question.type === "date") {
       if (answer !== "") {
         lastDonated = answer;
-        waits.push(addWeeks(answer, rules[question.intervalSetting]));
+        waits.push({ until: addWeeks(answer, rules[question.intervalSetting]), reason: fill(question.reason) });
       }
-      continue;
-    }
-
-    if (answer !== question.failAnswer) {
-      continue;
-    }
-    if (question.result === "not-eligible") {
-      notEligible = true;
-      advice.add(fillText(question.advice, rules));
-    } else if (answers[`${question.id}Month`] === ONGOING) {
-      notEligible = true;
-      advice.add(fillText(question.ongoingAdvice, rules));
-    } else {
-      waits.push(endOfMonthWait(answers[`${question.id}Month`], rules[question.waitSetting]));
+    } else if (question.type === "choice") {
+      apply(question.options.find((option) => option.value === answer) ?? {});
+    } else if (answer === question.failAnswer) {
+      if (question.result !== "wait") {
+        apply(question);
+      } else if (answers[`${question.id}Month`] === ONGOING) {
+        blocks.push(fill(question.ongoingReason));
+        laterAdvice.push(fill(question.ongoingAdvice));
+      } else {
+        const until = endOfMonthWait(answers[`${question.id}Month`], rules[question.waitSetting]);
+        waits.push({ until, reason: fill(question.reason) });
+      }
     }
   }
 
-  // Not eligible beats waiting; otherwise the latest wait date wins.
-  const latest = waits.sort().at(-1);
-  let eligibility = { outcome: "may-donate" };
-  if (notEligible) {
-    eligibility = { outcome: "not-eligible" };
-  } else if (latest && latest > toDay(today)) {
-    eligibility = { outcome: "wait", waitUntil: latest };
+  // Not eligible beats waiting (latest date wins), which beats asking the bank.
+  const active = waits.filter((wait) => wait.until > toDay(today));
+  if (blocks.length > 0) {
+    // Someone who is not eligible is never told to ask the blood bank.
+    return { eligibility: { outcome: "not-eligible" }, lastDonated, reasons: blocks, advice: laterAdvice };
   }
-  return { eligibility, lastDonated, advice: [...advice] };
+  let eligibility = { outcome: askBloodBank ? "ask-blood-bank" : "may-donate" };
+  if (active.length > 0) {
+    eligibility = { outcome: "wait", waitUntil: active.map((wait) => wait.until).sort().at(-1) };
+    if (askBloodBank) {
+      eligibility.askBloodBank = true; // still applies once the wait is over
+    }
+  }
+  return { eligibility, lastDonated, reasons: active.map((wait) => wait.reason), advice: [...advice] };
 }
 
 // The outcome as it stands today: a "wait" whose date has arrived becomes
-// "may donate" without a new check. Returns null if never checked.
+// "may donate" (or "ask the blood bank") without a new check. Returns null if never checked.
 export function currentEligibility(eligibility, today = new Date()) {
   if (eligibility?.outcome === "wait" && eligibility.waitUntil <= toDay(today)) {
-    return { outcome: "may-donate" };
+    return { outcome: eligibility.askBloodBank ? "ask-blood-bank" : "may-donate" };
   }
   return eligibility ?? null;
 }

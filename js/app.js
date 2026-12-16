@@ -79,9 +79,9 @@ function formatDay(day) {
   return new Date(year, month - 1, date).toLocaleDateString("en-GB", { dateStyle: "long" });
 }
 
-// Shows the current donor's result. `advice` is only passed right after a check:
-// it is never saved, so it is gone after a refresh.
-function renderEligibility(advice = []) {
+// Shows the current donor's result. `check` (the reasons and advice) is only
+// passed right after a check: it is never saved, so it is gone after a refresh.
+function renderEligibility(check) {
   const user = getCurrentUser();
   const panel = document.getElementById("eligibility-panel");
   panel.hidden = user?.role !== "donor";
@@ -93,6 +93,7 @@ function renderEligibility(advice = []) {
   const { messages, bloodBankNotice } = eligibilityRules;
   const eligibility = currentEligibility(user.eligibility);
   const texts = {
+    "ask-blood-bank": messages.outcomeAskBloodBank,
     "may-donate": messages.outcomeMayDonate,
     wait: eligibility?.waitUntil && messages.outcomeWait.replace("{date}", formatDay(eligibility.waitUntil)),
     "not-eligible": messages.outcomeNotEligible,
@@ -100,9 +101,16 @@ function renderEligibility(advice = []) {
   document.getElementById("eligibility-outcome").textContent =
     eligibility ? texts[eligibility.outcome] : messages.notTaken;
 
-  const lines = advice.length === 0 && eligibility?.outcome === "not-eligible"
-    ? [messages.notEligibleGeneral]
-    : advice;
+  // One "Reason:" message holding every reason from this check only.
+  const reasons = check?.reasons ?? [];
+  const lines = reasons.length > 0 ? [`${messages.reasonLabel} ${reasons.join(" ")}`] : [];
+  if (!check && ["not-eligible", "wait"].includes(eligibility?.outcome)) {
+    lines.push(messages.reasonNotSaved);
+  }
+  if (eligibility?.askBloodBank) {
+    lines.push(messages.askAfterWait);
+  }
+  lines.push(...(check?.advice ?? []));
   document.getElementById("eligibility-advice").replaceChildren(
     ...lines.map((line) => Object.assign(document.createElement("p"), { textContent: line })),
   );
@@ -118,8 +126,8 @@ function closeRetake() {
 }
 
 // Brings the result into view and moves focus to it.
-function showEligibility(advice) {
-  renderEligibility(advice);
+function showEligibility(check) {
+  renderEligibility(check);
   const panel = document.getElementById("eligibility-panel");
   if (!panel.hidden) {
     panel.focus();
@@ -132,11 +140,20 @@ function setUpRetake() {
   retakeCheck = createSelfCheck(document.getElementById("retake-self-check"), "retake");
 
   button.addEventListener("click", () => {
-    retakeCheck.reset(getCurrentUser().lastDonated);
+    retakeCheck.reset(); // a retake starts blank: nothing carries over
     form.hidden = false;
     button.hidden = true;
   });
   document.getElementById("retake-cancel").addEventListener("click", closeRetake);
+
+  // A message disappears as soon as its field is fixed.
+  const refresh = () => {
+    if (!retakeCheck.refreshErrors(validateAnswers(retakeCheck.read()))) {
+      document.getElementById("retake-summary").textContent = "";
+    }
+  };
+  form.addEventListener("input", refresh);
+  form.addEventListener("change", refresh);
 
   form.addEventListener("submit", (event) => {
     event.preventDefault();
@@ -151,7 +168,7 @@ function setUpRetake() {
     const user = getCurrentUser();
     const result = evaluate(answers);
     updateUser(user.id, savedFields(result, user.available));
-    showEligibility(result.advice); // also forgets the answers
+    showEligibility(result); // also forgets the answers
   });
 }
 
@@ -248,6 +265,34 @@ function showRegisterErrors(form, errors, checkErrors) {
   (firstField === "role" ? firstInput[0] : firstInput).focus();
 }
 
+// Updates the messages already on screen as the visitor fixes each field.
+function refreshRegisterErrors(form) {
+  const input = readRegisterForm(form);
+  const { errors } = validateRegistration(input);
+  let remaining = false;
+
+  for (const field of FIELD_ORDER) {
+    const line = document.getElementById(`error-${field}`);
+    if (line.textContent === "") {
+      continue;
+    }
+    if (field in errors) {
+      line.textContent = t(errors[field].key, errors[field].values);
+      remaining = true;
+    } else {
+      line.textContent = "";
+      if (field !== "role") {
+        form.elements[field].removeAttribute("aria-invalid");
+      }
+    }
+  }
+
+  const checkRemaining = registerCheck.refreshErrors(validateAnswers(registerCheck.read()));
+  if (!remaining && !(input.role === "donor" && checkRemaining)) {
+    document.getElementById("register-summary").textContent = "";
+  }
+}
+
 function setUpRegisterForm() {
   const form = document.getElementById("register-form");
   const message = document.getElementById("register-message");
@@ -285,6 +330,10 @@ function setUpRegisterForm() {
     }
   });
 
+  // Added after the listeners above, so it sees the form as they leave it.
+  form.addEventListener("input", () => refreshRegisterErrors(form));
+  form.addEventListener("change", () => refreshRegisterErrors(form));
+
   form.addEventListener("submit", (event) => {
     event.preventDefault(); // don't reload the page
     message.textContent = "";
@@ -312,7 +361,7 @@ function setUpRegisterForm() {
     renderDataSummary();
     renderViewingAs();
     message.textContent = t("registerDone", { name: user.firstName });
-    showEligibility(check?.advice); // hidden for recipients
+    showEligibility(check); // hidden for recipients
   });
 }
 

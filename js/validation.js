@@ -37,7 +37,7 @@ function formatPhone(digits) {
   return `+961 ${digits.slice(0, 2)} ${digits.slice(2, 5)} ${digits.slice(5)}`;
 }
 
-// A made-up full name: one or more words of letters, separated by single
+// A made-up full name (at least two words, checked below): words of letters, separated by single
 // spaces. Hyphens and apostrophes are allowed only between letters
 // (Jean-Paul, D'Arcy). \p{L} matches a letter in any language, so Arabic
 // names work later too. Digits, "@" and other symbols are rejected.
@@ -74,6 +74,8 @@ export function validateRegistration(input) {
     errors.firstName = error("errNameLength", { min: LIMITS.nameMin, max: LIMITS.nameMax });
   } else if (!FULL_NAME.test(firstName)) {
     errors.firstName = error("errNameLetters");
+  } else if (!firstName.includes(" ")) {
+    errors.firstName = error("errNameFull");
   }
 
   // Blood type: donors and recipients both give one. (Each blood request in

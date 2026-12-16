@@ -4,7 +4,8 @@
 
 import { t } from "./i18n.js";
 import { eligibilityRules } from "./eligibility-rules.js";
-import { ONGOING, fillText, monthChoices, toDay } from "./eligibility.js";
+import { ONGOING, fillText, monthChoices, parseDay, validateAnswers } from "./eligibility.js";
+import { createDateField } from "./date-field.js";
 
 // Makes an element, e.g. make("p", { className: "field-hint" }, "Hello").
 function make(tag, properties = {}, ...children) {
@@ -13,10 +14,10 @@ function make(tag, properties = {}, ...children) {
   return element;
 }
 
-// "2026-09" -> "September 2026"
+// "2026-09" -> "September"
 function monthLabel(month) {
   const [year, number] = month.split("-").map(Number);
-  return new Date(year, number - 1, 1).toLocaleDateString("en-GB", { month: "long", year: "numeric" });
+  return new Date(year, number - 1, 1).toLocaleDateString("en-GB", { month: "long" });
 }
 
 // Builds the questions inside `container`. `prefix` keeps the ids unique.
@@ -25,7 +26,7 @@ export function createSelfCheck(container, prefix) {
   const inputs = {}; // field name -> the input, select or first radio button
   const errorLines = {}; // field name -> the line for its error message
   const monthBoxes = []; // { question, box, select, radios }
-  let dateInput = null;
+  let dateField = null; // { name, box }
 
   container.replaceChildren(
     make("h3", {}, messages.heading),
@@ -46,22 +47,26 @@ export function createSelfCheck(container, prefix) {
     const id = `${prefix}-${question.id}`;
 
     if (question.type === "date") {
-      dateInput = make("input", { type: "date", id, name: question.id, max: toDay(new Date()) });
+      const labelId = `${id}-label`;
+      const box = createDateField({ id, labelId, calendarLabel: question.calendarLabel });
+      dateField = { name: question.id, box };
       container.append(
         make("div", { className: "field" },
-          make("label", { htmlFor: id }, fillText(question.text)),
-          dateInput,
-          errorLine(question.id, dateInput)),
+          make("label", { id: labelId, htmlFor: id }, fillText(question.text)),
+          box.element,
+          errorLine(question.id, box.firstInput)),
       );
       continue;
     }
 
-    const radios = ["yes", "no"].map((value) =>
+    const options = question.options ??
+      [{ value: "yes", label: t("answerYes") }, { value: "no", label: t("answerNo") }];
+    const radios = options.map(({ value }) =>
       make("input", { type: "radio", name: question.id, value }));
     const fieldset = make("fieldset", { className: "field" },
       make("legend", {}, fillText(question.text)),
-      ...radios.map((radio) =>
-        make("label", { className: "choice" }, radio, t(radio.value === "yes" ? "answerYes" : "answerNo"))));
+      ...radios.map((radio, index) =>
+        make("label", { className: "choice" }, radio, fillText(options[index].label))));
     fieldset.append(errorLine(question.id, radios[0]));
     container.append(fieldset);
 
@@ -70,11 +75,11 @@ export function createSelfCheck(container, prefix) {
       const name = `${question.id}Month`;
       const select = make("select", { id: `${id}-month`, name });
       select.append(new Option(messages.monthPlaceholder, ""));
+      for (const month of monthChoices()) {
+        select.append(new Option(monthLabel(month), month));
+      }
       if (question.ongoingLabel) {
         select.append(new Option(question.ongoingLabel, ONGOING));
-      }
-      for (const month of monthChoices(question)) {
-        select.append(new Option(monthLabel(month), month));
       }
       const box = make("div", { className: "field", hidden: true },
         make("label", { htmlFor: select.id }, question.monthText),
@@ -92,6 +97,30 @@ export function createSelfCheck(container, prefix) {
   }
   container.addEventListener("change", showMonthBoxes);
 
+  // The date warns as soon as it is wrong, without waiting for the submit
+  // button, and the warning stays until the date is real (or the box is empty).
+  function checkDate(finished) {
+    const { name, box } = dateField;
+    const message = validateAnswers(api.read())[name] ?? "";
+    const complete = /^\d{1,2}\/\d{1,2}\/\d{4}$/.test(box.getText());
+    if (!message) {
+      errorLines[name].textContent = "";
+      inputs[name].removeAttribute("aria-invalid");
+    } else if (finished || complete || errorLines[name].textContent) {
+      errorLines[name].textContent = message;
+      inputs[name].setAttribute("aria-invalid", "true");
+    }
+  }
+  if (dateField) {
+    const { element } = dateField.box;
+    element.addEventListener("input", () => checkDate(false));
+    element.addEventListener("focusout", (event) => {
+      if (!element.contains(event.relatedTarget)) {
+        checkDate(true); // left the box with a half-written date
+      }
+    });
+  }
+
   function clearErrors() {
     for (const name of Object.keys(errorLines)) {
       errorLines[name].textContent = "";
@@ -99,7 +128,7 @@ export function createSelfCheck(container, prefix) {
     }
   }
 
-  return {
+  const api = {
     clearErrors,
 
     // { age: "yes", ..., tattooMonth: "2026-09", lastDonation: "" }
@@ -111,9 +140,8 @@ export function createSelfCheck(container, prefix) {
       for (const { question, select } of monthBoxes) {
         answers[`${question.id}Month`] = select.value;
       }
-      // A half-typed date reads as "", so ask the browser whether it is broken.
-      if (dateInput) {
-        answers[dateInput.name] = dateInput.validity.badInput ? "incomplete" : dateInput.value;
+      if (dateField) {
+        answers[dateField.name] = parseDay(dateField.box.getText());
       }
       return answers;
     },
@@ -128,19 +156,36 @@ export function createSelfCheck(container, prefix) {
       return first ? inputs[first] : null;
     },
 
-    // Forgets every answer. `lastDonated` pre-fills the date for a retake.
-    reset(lastDonated = "") {
+    // Updates messages already on screen: each one disappears once its field
+    // is fine. Never adds new ones. Returns true while any message remains.
+    refreshErrors(errors) {
+      let remaining = false;
+      for (const [name, line] of Object.entries(errorLines)) {
+        if (line.textContent === "") {
+          continue;
+        }
+        line.textContent = errors[name] ?? "";
+        if (name in errors) {
+          remaining = true;
+        } else {
+          inputs[name].removeAttribute("aria-invalid");
+        }
+      }
+      return remaining;
+    },
+
+    // Forgets every answer.
+    reset() {
       for (const input of container.querySelectorAll("input[type=radio]")) {
         input.checked = false;
       }
       for (const { select } of monthBoxes) {
         select.value = "";
       }
-      if (dateInput) {
-        dateInput.value = lastDonated;
-      }
+      dateField?.box.setDay("");
       clearErrors();
       showMonthBoxes();
     },
   };
+  return api;
 }
