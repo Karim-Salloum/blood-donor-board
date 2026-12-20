@@ -14,18 +14,24 @@
 import { BLOOD_TYPES } from "./matching.js";
 import { ROLES, CONTACT_METHODS, CITIES, LIMITS } from "./validation.js";
 import { OUTCOMES } from "./eligibility.js";
+import { hospitalsIn, URGENCIES } from "./requests.js";
 
 const USER_FIELDS = [
   "id", "role", "firstName", "bloodType", "city", "contactMethod", "contactValue",
   "available", "eligibility", "lastDonated", "isSeed",
 ];
 const ELIGIBILITY_FIELDS = ["outcome", "waitUntil", "askBloodBank"];
+const REQUEST_FIELDS = ["id", "requesterId", "bloodType", "hospital", "city", "urgency", "deadline", "createdAt"];
+const ACCEPTANCE_FIELDS = ["requestId", "donorId", "acceptedAt"];
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const USER_ID = /^u\d+$/;
+const REQUEST_ID = /^r\d+$/;
+const TIMESTAMP = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(\.\d{1,3})?Z$/;
 
 const isObject = (value) => value !== null && typeof value === "object" && !Array.isArray(value);
 const isText = (value, max) => typeof value === "string" && value.length >= 1 && value.length <= max;
 const isDay = (value) => typeof value === "string" && DAY.test(value);
+const isTimestamp = (value) => typeof value === "string" && TIMESTAMP.test(value) && !Number.isNaN(Date.parse(value));
 
 // null (no self-check yet), or { outcome } plus, only where it belongs,
 // `waitUntil` (a wait) and `askBloodBank: true` (a wait).
@@ -66,18 +72,55 @@ export function isValidUser(user) {
   );
 }
 
-// Users are checked in full. Requests and acceptances are only checked to be
-// lists of objects for now: their fields get checked when steps 8 and 11 add them.
+// A request has exactly these fields, with allowed values only. `recipientIds`
+// are the ids of the recipients (role "requester") it may belong to.
+export function isValidRequest(request, recipientIds = new Set()) {
+  return (
+    isObject(request) &&
+    Object.keys(request).length === REQUEST_FIELDS.length &&
+    Object.keys(request).every((field) => REQUEST_FIELDS.includes(field)) &&
+    typeof request.id === "string" && REQUEST_ID.test(request.id) &&
+    typeof request.requesterId === "string" && recipientIds.has(request.requesterId) &&
+    BLOOD_TYPES.includes(request.bloodType) &&
+    CITIES.includes(request.city) &&
+    hospitalsIn(request.city).includes(request.hospital) && // a hospital in the request's own city
+    URGENCIES.includes(request.urgency) &&
+    isTimestamp(request.deadline) &&
+    isTimestamp(request.createdAt)
+  );
+}
+
+// An acceptance is { requestId, donorId, acceptedAt } and must point at a request
+// and a donor that exist. So an acceptance left behind after its request was
+// cancelled counts as damaged data.
+export function isValidAcceptance(acceptance, requestIds = new Set(), donorIds = new Set()) {
+  return (
+    isObject(acceptance) &&
+    Object.keys(acceptance).length === ACCEPTANCE_FIELDS.length &&
+    Object.keys(acceptance).every((field) => ACCEPTANCE_FIELDS.includes(field)) &&
+    typeof acceptance.requestId === "string" && requestIds.has(acceptance.requestId) &&
+    typeof acceptance.donorId === "string" && donorIds.has(acceptance.donorId) &&
+    isTimestamp(acceptance.acceptedAt)
+  );
+}
+
+// Users, requests and acceptances are all checked in full.
 export function isValidData(data) {
   if (!isObject(data) || !Array.isArray(data.users) || !Array.isArray(data.requests) || !Array.isArray(data.acceptances)) {
     return false;
   }
   const ids = new Set(data.users.map((user) => user?.id));
+  const recipientIds = new Set(data.users.filter((user) => user?.role === "requester").map((user) => user.id));
+  const requestIds = new Set(data.requests.map((request) => request?.id));
+  const donorIds = new Set(data.users.filter((user) => user?.role === "donor").map((user) => user.id));
+  const accepted = data.acceptances.map((acceptance) => `${acceptance?.requestId}/${acceptance?.donorId}`);
   return (
     data.users.every(isValidUser) &&
     ids.size === data.users.length && // no two users share an id
-    data.requests.every(isObject) &&
-    data.acceptances.every(isObject)
+    data.requests.every((request) => isValidRequest(request, recipientIds)) &&
+    requestIds.size === data.requests.length && // no two requests share an id
+    data.acceptances.every((acceptance) => isValidAcceptance(acceptance, requestIds, donorIds)) &&
+    new Set(accepted).size === accepted.length // a donor accepts a request only once
   );
 }
 

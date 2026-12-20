@@ -44,18 +44,21 @@
 
   <main>
     <section class="board" aria-labelledby="board-title">
-      <h2 id="board-title" data-i18n="boardTitle"></h2>
+      <h2 id="board-title" tabindex="-1" data-i18n="boardTitle"></h2>
 
       <!-- Two columns: requests for positive types and for negative types -->
       <div class="board-columns">
         <section class="board-column" aria-labelledby="positive-title">
           <h3 id="positive-title" data-i18n="positiveColumnTitle"></h3>
-          <p class="board-empty" data-i18n="boardEmpty"></p>
+          <!-- The request cards are drawn into these lists by js/board.js -->
+          <ul id="board-positive" class="request-list"></ul>
+          <p id="board-positive-empty" class="board-empty" data-i18n="boardEmpty"></p>
         </section>
 
         <section class="board-column" aria-labelledby="negative-title">
           <h3 id="negative-title" data-i18n="negativeColumnTitle"></h3>
-          <p class="board-empty" data-i18n="boardEmpty"></p>
+          <ul id="board-negative" class="request-list"></ul>
+          <p id="board-negative-empty" class="board-empty" data-i18n="boardEmpty"></p>
         </section>
       </div>
     </section>
@@ -87,6 +90,58 @@
       <p id="availability-status" role="status" hidden></p>
       <!-- Otherwise only this message shows, in plain text -->
       <p><strong id="availability-note"></strong></p>
+    </section>
+
+    <!-- Post a request: only shown to recipients. Every field is a fixed list or a
+         date/time, so there is nowhere to type a patient name or medical detail. -->
+    <section id="request-panel" class="register" aria-labelledby="request-title" hidden>
+      <h2 id="request-title" data-i18n="requestTitle"></h2>
+      <p id="request-message" class="form-success" role="status"></p>
+      <p class="form-notice" role="note" data-i18n="requestNotice"></p>
+
+      <form id="request-form" novalidate autocomplete="off">
+        <div class="field">
+          <label for="req-blood-type" data-i18n="requestBloodTypeLabel"></label>
+          <select id="req-blood-type" name="bloodType" aria-describedby="error-req-bloodType"></select>
+          <p class="field-error" id="error-req-bloodType"></p>
+        </div>
+
+        <div class="field">
+          <label for="req-city" data-i18n="cityLabel"></label>
+          <select id="req-city" name="city" aria-describedby="error-req-city"></select>
+          <p class="field-error" id="error-req-city"></p>
+        </div>
+
+        <!-- Only lists the hospitals in the chosen city -->
+        <div class="field">
+          <label for="req-hospital" data-i18n="hospitalLabel"></label>
+          <select id="req-hospital" name="hospital" aria-describedby="error-req-hospital" disabled></select>
+          <p class="field-error" id="error-req-hospital"></p>
+        </div>
+
+        <div class="field">
+          <label for="req-urgency" data-i18n="urgencyLabel"></label>
+          <select id="req-urgency" name="urgency" aria-describedby="error-req-urgency"></select>
+          <p class="field-error" id="error-req-urgency"></p>
+        </div>
+
+        <!-- The date box is made by js/date-field.js and put in the slot -->
+        <div class="field">
+          <label id="req-date-label" for="req-date" data-i18n="deadlineDateLabel"></label>
+          <div id="req-date-slot"></div>
+          <p class="field-hint" id="hint-req-deadline"></p>
+          <p class="field-error" id="error-req-deadlineDate"></p>
+        </div>
+
+        <div class="field">
+          <label for="req-time" data-i18n="deadlineTimeLabel"></label>
+          <input type="time" id="req-time" name="deadlineTime" aria-describedby="error-req-deadlineTime">
+          <p class="field-error" id="error-req-deadlineTime"></p>
+        </div>
+
+        <p id="request-summary" class="field-error" role="alert"></p>
+        <button type="submit" class="primary-button" data-i18n="postRequestButton"></button>
+      </form>
     </section>
 
     <!-- Registration: one form for both roles. The blood type field only shows

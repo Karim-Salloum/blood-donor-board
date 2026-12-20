@@ -5,3 +5,8 @@
 // The registration form and its validation use this list, so nobody can
 // register with a blood type that doesn't exist.
 export const BLOOD_TYPES = ["O-", "O+", "A-", "A+", "B-", "B+", "AB-", "AB+"];
+
+// Blood types are stored as "O-", but shown with a real minus sign: "O−".
+export function formatBloodType(bloodType) {
+  return bloodType.replace("-", "−");
+}

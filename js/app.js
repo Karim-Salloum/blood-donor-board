@@ -2,18 +2,16 @@
 // and wires up the buttons. Later steps will add more wiring here.
 
 import { t, getLanguage } from "./i18n.js";
-import { loadData, getData, resetDemoData, getCurrentUser, setCurrentUser, addUser, updateUser } from "./store.js";
-import { BLOOD_TYPES } from "./matching.js";
+import { loadData, getData, resetDemoData, getCurrentUser, setCurrentUser, addUser, updateUser, cancelRequest } from "./store.js";
+import { BLOOD_TYPES, formatBloodType } from "./matching.js";
+import { renderBoard } from "./board.js";
+import { createConfirmBox } from "./confirm-box.js";
+import { setUpRequestForm, renderRequestPanel } from "./request-form.js";
 import { myProfiles, shouldShowProfileSwitcher } from "./profiles.js";
 import { CITIES, PHONE_DIGITS, validateRegistration, buildUser } from "./validation.js";
 import { eligibilityRules } from "./eligibility-rules.js";
 import { validateAnswers, evaluate, currentEligibility, savedFields, availabilityControl, isAvailableNow } from "./eligibility.js";
 import { createSelfCheck } from "./self-check-form.js";
-
-// Blood types are stored as "O-", but shown with a real minus sign: "O−".
-function formatBloodType(bloodType) {
-  return bloodType.replace("-", "−");
-}
 
 // --- Green success messages ("Registered!", "Demo data has been reset.") ---
 
@@ -24,13 +22,33 @@ let noticeTimer;
 // after a few seconds so it doesn't stay on the page until a refresh.
 function showNotice(elementId, text) {
   clearTimeout(noticeTimer);
-  for (const id of ["register-message", "reset-message"]) {
+  for (const id of ["register-message", "reset-message", "request-message"]) {
     document.getElementById(id).textContent = "";
   }
   document.getElementById(elementId).textContent = text;
   noticeTimer = setTimeout(() => {
     document.getElementById(elementId).textContent = "";
   }, NOTICE_SECONDS * 1000);
+}
+
+// --- The board and cancelling a request ---
+
+// Draws the board for the profile being viewed: only the recipient who posted a
+// request gets a "Cancel request" button on it.
+function drawBoard() {
+  renderBoard(getData().requests, { user: getCurrentUser(), onCancel: cancelOwnRequest });
+}
+
+// Called only after the visitor pressed "Yes, cancel request" in the in-page question.
+function cancelOwnRequest(requestId) {
+  if (!cancelRequest(requestId, getCurrentUser())) {
+    drawBoard(); // not theirs, or already gone: just show the real board
+    return;
+  }
+  drawBoard();
+  renderDataSummary();
+  showNotice("request-message", t("requestCancelled"));
+  document.getElementById("board-title").focus(); // the card that had focus is gone
 }
 
 // --- "Viewing as" line in the header ---
@@ -50,6 +68,8 @@ function renderViewingAs() {
   line.textContent = text;
   line.hidden = text === "";
   renderProfileSwitcher(user);
+  renderRequestPanel(user); // only recipients see the "Post a request" form
+  drawBoard(); // and only the owner of a request sees its cancel button
 }
 
 // The "Switch profile" dropdown lists only the profiles this visitor registered.
@@ -473,21 +493,27 @@ function renderDataSummary() {
   });
 }
 
+// "Reset demo data" asks first with the shared in-page box (not a browser
+// popup). Escape, "Keep my data" or clicking outside the box all keep the data.
 function setUpResetButton() {
   const button = document.getElementById("reset-demo-button");
 
-  button.addEventListener("click", () => {
-    // confirm() shows the browser's OK/Cancel box; Cancel means do nothing.
-    if (!confirm(t("resetConfirm"))) {
-      return;
-    }
-    resetDemoData();
-    renderDataSummary();
-    renderViewingAs(); // the registered profile is gone after a reset
-    renderEligibility();
-    showRegisterForm(false); // no profiles left, so this opens it
-    showNotice("reset-message", t("resetDone"));
+  const box = createConfirmBox({
+    trigger: button,
+    message: t("resetConfirm"),
+    confirmLabel: t("resetConfirmYes"),
+    keepLabel: t("resetConfirmKeep"),
+    onConfirm() {
+      resetDemoData();
+      renderDataSummary();
+      renderViewingAs(); // the registered profile is gone after a reset
+      renderEligibility();
+      showRegisterForm(false); // no profiles left, so this opens it
+      showNotice("reset-message", t("resetDone"));
+      button.focus();
+    },
   });
+  button.after(box.element);
 }
 
 applyTranslations();
@@ -496,6 +522,14 @@ setUpResetButton(); // wired before anything is drawn, so it works even if drawi
 
 try {
   renderDataSummary();
+  setUpRequestForm({
+    getUser: getCurrentUser,
+    onPosted() {
+      drawBoard();
+      renderDataSummary();
+      showNotice("request-message", t("requestPosted"));
+    },
+  });
   renderViewingAs();
   setUpProfileSwitcher();
   setUpRetake();

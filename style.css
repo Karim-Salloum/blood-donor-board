@@ -110,6 +110,114 @@ main {
   color: #59636e;
 }
 
+/* Request cards. Urgency is always written in words in the badge; its
+   colour is only extra. */
+.request-list {
+  display: grid;
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.request-card {
+  padding: 0.75rem;
+  background: #fff;
+  border: 1px solid #d0d7de;
+  border-radius: 6px;
+}
+
+.request-title {
+  margin-block: 0 0.25rem;
+  font-size: 1.1rem;
+}
+
+.request-line {
+  margin-block: 0.15rem 0;
+}
+
+.badge {
+  display: inline-block;
+  margin-block: 0 0.25rem;
+  padding-block: 0.1rem;
+  padding-inline: 0.5rem;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: #1f2328;
+  background: #eaeef2;
+  border: 1px solid #8c959f;
+  border-radius: 999px;
+}
+
+/* Destructive actions: bold, dark red, and always worded as what they do.
+   "Cancel request" is outlined; "Yes, cancel request" is filled. */
+.danger-outline-button,
+.danger-button {
+  min-height: 2.5rem;
+  margin-block-start: 0.5rem;
+  padding-inline: 1.25rem;
+  font: inherit;
+  font-weight: 700;
+  border: 2px solid #8a0f1a;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.danger-outline-button {
+  color: #8a0f1a;
+  background: #fff;
+}
+
+.danger-button {
+  color: #fff;
+  background: #8a0f1a;
+}
+
+.danger-outline-button:hover,
+.danger-outline-button:focus-visible {
+  background: #fde8e8;
+}
+
+.danger-button:hover,
+.danger-button:focus-visible {
+  background: #5c0a10;
+  border-color: #5c0a10;
+}
+
+.confirm-box {
+  margin-block-start: 0.5rem;
+  padding: 0.75rem;
+  background: #fde8e8;
+  border: 1px solid #e5a3a8;
+  border-inline-start: 6px solid #8a0f1a;
+  border-radius: 6px;
+}
+
+.confirm-box[hidden] {
+  display: none;
+}
+
+.confirm-box .secondary-button {
+  margin-inline-start: 0.5rem;
+}
+
+.confirm-question {
+  margin-block: 0;
+  font-weight: 600;
+  color: #5c0a10;
+}
+
+.badge-high {
+  background: #fff1d6;
+  border-color: #9a6700;
+}
+
+.badge-critical {
+  color: #5c0a10;
+  background: #fde8e8;
+  border-color: #b3121f;
+}
+
 .demo-tools {
   margin-block-start: 1rem;
   padding: 1rem;
@@ -123,7 +231,7 @@ main {
   font-size: 1.15rem;
 }
 
-.demo-tools button {
+.demo-tools > button {
   padding-block: 0.4rem;
   padding-inline: 0.9rem;
   font: inherit;
@@ -134,8 +242,8 @@ main {
   cursor: pointer;
 }
 
-.demo-tools button:hover,
-.demo-tools button:focus-visible {
+.demo-tools > button:hover,
+.demo-tools > button:focus-visible {
   background: #1f2328;
 }
 
@@ -224,6 +332,7 @@ main {
 }
 
 .field input[type="text"],
+.field input[type="time"],
 .field select {
   display: block;
   width: 100%;
@@ -237,6 +346,7 @@ main {
 }
 
 .field input[aria-invalid="true"],
+.field input[type="time"][aria-invalid="true"],
 .field select[aria-invalid="true"] {
   border: 2px solid #b3121f;
 }

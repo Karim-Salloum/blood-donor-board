@@ -100,7 +100,7 @@ export const tests = [
 
   // --- Reading the saved text ---
   ["Reading: good saved text is read back unchanged",
-    () => JSON.stringify(parseStoredData(JSON.stringify(goodData()), VERSION)) === JSON.stringify(goodData())],
+    () => { const data = goodData(); return JSON.stringify(parseStoredData(JSON.stringify(data), VERSION)) === JSON.stringify(data); }],
   ["Reading: nothing saved gives null (the seed is used)", () => parseStoredData(null, VERSION) === null],
   ["Reading: empty text gives null", () => parseStoredData("", VERSION) === null],
   ["Reading: text that is not JSON gives null", () => parseStoredData("{not json", VERSION) === null],

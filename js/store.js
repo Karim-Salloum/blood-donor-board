@@ -7,6 +7,7 @@
 
 import { createSeedData } from "./seed.js";
 import { parseStoredData } from "./data-check.js";
+import { canCancel, withoutRequest } from "./requests.js";
 
 const STORAGE_KEY = "bloodDonorBoard.data";
 const DATA_VERSION = 3; // bump this if the data shape changes, to reseed old data
@@ -82,6 +83,31 @@ export function addUser(fields) {
   data.users.push(user);
   saveData();
   return user;
+}
+
+// Adds a new blood request and saves. It gets the next free id ("r4" if the
+// highest is "r3"). The caller supplies the requester's id. Returns the saved request.
+export function addRequest(fields) {
+  const highest = data.requests.reduce((max, request) => Math.max(max, Number(request.id.slice(1)) || 0), 0);
+  const request = { id: `r${highest + 1}`, ...fields };
+  data.requests.push(request);
+  saveData();
+  return request;
+}
+
+// Cancels a request: removes it and every acceptance linked to it, and saves.
+// Only the recipient who posted it may do this (`user` is who is asking).
+// Returns true if it was removed.
+export function cancelRequest(requestId, user) {
+  const request = data.requests.find((candidate) => candidate.id === requestId);
+  if (!request || !canCancel(request, user)) {
+    return false;
+  }
+  const { requests, acceptances } = withoutRequest(data, requestId);
+  data.requests = requests;
+  data.acceptances = acceptances;
+  saveData();
+  return true;
 }
 
 // Changes some fields of one user (used when a donor retakes the self-check).

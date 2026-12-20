@@ -37,7 +37,9 @@ const ICON = `<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor
 //   getText(): "" when empty, otherwise what was typed as "dd/mm/yyyy"
 //   setDay("2026-09-25") or setDay("") fills or empties the box
 // The box sends a normal "input" event when it changes.
-export function createDateField({ id, labelId, calendarLabel }) {
+// `min` and `max` ("YYYY-MM-DD") limit the calendar pop-up; by default it
+// offers every day up to today (the self-check's "last donation" date).
+export function createDateField({ id, labelId, calendarLabel, min = EARLIEST_DAY, max = toDay(new Date()) }) {
   const element = document.createElement("div");
   element.className = "date-box";
   element.dir = "ltr";
@@ -96,8 +98,8 @@ export function createDateField({ id, labelId, calendarLabel }) {
   button.innerHTML = ICON;
   const picker = document.createElement("input");
   picker.type = "date";
-  picker.min = EARLIEST_DAY;
-  picker.max = toDay(new Date());
+  picker.min = min;
+  picker.max = max;
   picker.setAttribute("aria-label", calendarLabel);
   button.append(picker);
   element.append(button);
