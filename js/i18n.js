@@ -28,6 +28,7 @@ const translations = {
     resetConfirm:
       "Reset demo data? Everything saved in this browser will be replaced with the original fake data.",
     resetDone: "Demo data has been reset.",
+    startupError: "Something went wrong while drawing the page. Press “Reset demo data”, then refresh the page.",
 
     // Self-check (the questions and outcomes are in eligibility-rules.js)
     dayLabel: "Day",

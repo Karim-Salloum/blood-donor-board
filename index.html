@@ -3,6 +3,10 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <!-- Only this site's own files may load or run. Even if a bug let injected
+       script into the page, the browser would refuse to run it. -->
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
   <title>Blood Donor Matching Board</title>
   <!-- Empty icon so the browser doesn't ask for a missing favicon.ico -->
   <link rel="icon" href="data:,">

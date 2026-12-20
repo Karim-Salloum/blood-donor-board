@@ -182,7 +182,7 @@ function closeRetake() {
   document.getElementById("retake-form").hidden = true;
   document.getElementById("retake-button").hidden = false;
   document.getElementById("retake-summary").textContent = "";
-  retakeCheck.reset();
+  retakeCheck?.reset(); // not made yet if the page failed to draw
 }
 
 // Brings the result into view and moves focus to it.
@@ -491,12 +491,18 @@ function setUpResetButton() {
 }
 
 applyTranslations();
-loadData();
-renderDataSummary();
-renderViewingAs();
-setUpProfileSwitcher();
-setUpRetake();
-setUpAvailability();
-renderEligibility();
-setUpRegisterForm();
-setUpResetButton();
+loadData(); // damaged saved data is replaced by the seed here
+setUpResetButton(); // wired before anything is drawn, so it works even if drawing fails
+
+try {
+  renderDataSummary();
+  renderViewingAs();
+  setUpProfileSwitcher();
+  setUpRetake();
+  setUpAvailability();
+  renderEligibility();
+  setUpRegisterForm();
+} catch (error) {
+  console.error("The page could not be drawn.", error);
+  document.getElementById("reset-message").textContent = t("startupError");
+}

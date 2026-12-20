@@ -6,6 +6,7 @@
 // JSON.stringify when saving and back into an object with JSON.parse when loading.
 
 import { createSeedData } from "./seed.js";
+import { parseStoredData } from "./data-check.js";
 
 const STORAGE_KEY = "bloodDonorBoard.data";
 const DATA_VERSION = 3; // bump this if the data shape changes, to reseed old data
@@ -24,34 +25,27 @@ function freshSeed() {
   return seed;
 }
 
-// Checks that stored data has the shape we expect.
-function looksValid(candidate) {
-  return (
-    candidate !== null &&
-    typeof candidate === "object" &&
-    candidate.version === DATA_VERSION &&
-    Array.isArray(candidate.users) &&
-    Array.isArray(candidate.requests) &&
-    Array.isArray(candidate.acceptances)
-  );
-}
-
 // Reads the data from localStorage. On the first visit (nothing stored yet),
-// or if the stored text is broken, it starts from the fake seed data.
+// or if the stored data is damaged or fails the checks in data-check.js, it
+// starts from the fake seed data instead.
 export function loadData() {
-  let stored = null;
+  let text = null;
   try {
-    const text = localStorage.getItem(STORAGE_KEY);
-    stored = text === null ? null : JSON.parse(text);
+    text = localStorage.getItem(STORAGE_KEY);
   } catch (error) {
-    console.warn("Stored demo data could not be read, so it was replaced with the seed.", error);
+    console.warn("Could not read the saved demo data.", error);
   }
 
-  if (looksValid(stored)) {
+  const stored = parseStoredData(text, DATA_VERSION);
+  if (stored) {
     data = stored;
   } else {
+    if (text !== null) {
+      console.warn("The saved demo data was damaged or out of date, so the original fake data was restored.");
+    }
     data = freshSeed();
     saveData();
+    setCurrentUser(null); // the remembered profile no longer exists
   }
   return data;
 }

@@ -27,8 +27,11 @@ All rules and question text are in `js/eligibility-rules.js`.
 - Everything is stored in your own browser (localStorage). There is no server.
 - The self-check answers are never saved. Only the outcome, its wait-until date and your last donation date are kept, with no reason. One exception: if you must wait and an "ask a blood bank" rule also applied, that fact is saved (not which rule), so you are still told to ask after the wait.
 - The reason for a result is shown once, right after the check, and is not saved.
-- A wait-until date can still hint at roughly when something happened.
+- A wait-until date can still hint at roughly when something happened. Waits for a tattoo, piercing, surgery, transfusion or birth end on the 1st of a month, while a wait after a donation ends 8 weeks after the saved last donation date. So someone reading the stored data can often tell which kind of wait it is, and the month of the event. Exact dates are kept so donors are not told to wait longer than needed.
+- Browsers keep each website address in one shared storage area. This demo is published under `karim-salloum.github.io`, so any other project published under that same address could read or change its stored data. All of it is fake, but the demo does not protect it from such a page.
+- The contact is forced to be fake (phone numbers starting `00000`, emails ending `@example.com`), but the name box accepts any letters, so a visitor could still type a real name. The label and the notice ask you not to; the app cannot check. Nothing you type leaves your browser.
 - "Hidden" means hidden in the interface, not encrypted: anyone using this browser can read the stored data. This is a demo, not a secure system.
+- When the page loads, saved data is checked field by field (allowed roles, blood types, cities, outcomes and so on, with no extra fields). If it was damaged or edited by hand, the original fake data is restored. The page also sets a Content-Security-Policy so only this site's own files can load or run.
 
 ## Run it locally
 

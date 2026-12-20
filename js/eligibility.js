@@ -9,6 +9,9 @@ import { eligibilityRules } from "./eligibility-rules.js";
 
 export const ONGOING = "ongoing";
 
+// The only outcomes that can be saved on a donor.
+export const OUTCOMES = ["may-donate", "wait", "ask-blood-bank", "not-eligible"];
+
 // Anything older is treated as a typing mistake.
 export const EARLIEST_DAY = "1970-01-01";
 
