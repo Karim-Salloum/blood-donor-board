@@ -7,12 +7,30 @@ import { BLOOD_TYPES } from "./matching.js";
 import { myProfiles, shouldShowProfileSwitcher } from "./profiles.js";
 import { CITIES, PHONE_DIGITS, validateRegistration, buildUser } from "./validation.js";
 import { eligibilityRules } from "./eligibility-rules.js";
-import { validateAnswers, evaluate, currentEligibility, savedFields } from "./eligibility.js";
+import { validateAnswers, evaluate, currentEligibility, savedFields, availabilityControl, isAvailableNow } from "./eligibility.js";
 import { createSelfCheck } from "./self-check-form.js";
 
 // Blood types are stored as "O-", but shown with a real minus sign: "O−".
 function formatBloodType(bloodType) {
   return bloodType.replace("-", "−");
+}
+
+// --- Green success messages ("Registered!", "Demo data has been reset.") ---
+
+const NOTICE_SECONDS = 6;
+let noticeTimer;
+
+// Shows a success message, replaces any other one, and removes it by itself
+// after a few seconds so it doesn't stay on the page until a refresh.
+function showNotice(elementId, text) {
+  clearTimeout(noticeTimer);
+  for (const id of ["register-message", "reset-message"]) {
+    document.getElementById(id).textContent = "";
+  }
+  document.getElementById(elementId).textContent = text;
+  noticeTimer = setTimeout(() => {
+    document.getElementById(elementId).textContent = "";
+  }, NOTICE_SECONDS * 1000);
 }
 
 // --- "Viewing as" line in the header ---
@@ -85,6 +103,7 @@ function renderEligibility(check) {
   const user = getCurrentUser();
   const panel = document.getElementById("eligibility-panel");
   panel.hidden = user?.role !== "donor";
+  renderAvailability(user);
   closeRetake(); // answers never carry over to another profile
   if (panel.hidden) {
     return;
@@ -116,6 +135,47 @@ function renderEligibility(check) {
   );
   document.getElementById("eligibility-notice").textContent = bloodBankNotice;
   document.getElementById("retake-button").textContent = t(eligibility ? "retakeButton" : "takeButton");
+}
+
+// --- "Available now" switch (donors only) ---
+
+// Shows the switch for the current donor: on or off, and disabled with a note
+// unless the outcome is "may donate". Recipients and nobody-viewed see nothing.
+function renderAvailability(user) {
+  const panel = document.getElementById("availability-panel");
+  const control = availabilityControl(user?.eligibility);
+  // Nothing to show for recipients, or for a donor who can't donate at all.
+  panel.hidden = user?.role !== "donor" || control.reason === "not-eligible";
+  if (panel.hidden) {
+    return;
+  }
+
+  const on = isAvailableNow(user);
+  // The switch only exists when it can be used; otherwise only a message shows.
+  document.getElementById("available-toggle").checked = on;
+  document.getElementById("available-choice").hidden = !control.enabled;
+  document.getElementById("availability-status").hidden = !control.enabled;
+
+  const values = control.waitUntil ? { date: formatDay(control.waitUntil) } : {};
+  const noteKeys = {
+    wait: "availabilityWait",
+    "ask-blood-bank": "availabilityAsk",
+    "not-taken": "availabilityNotTaken",
+  };
+  document.getElementById("availability-note").textContent = control.reason ? t(noteKeys[control.reason], values) : "";
+  document.getElementById("availability-status").textContent = t(on ? "availabilityOn" : "availabilityOff");
+}
+
+function setUpAvailability() {
+  document.getElementById("available-toggle").addEventListener("change", (event) => {
+    const user = getCurrentUser();
+    // Only "may donate" can switch on. This also guards against a stale page.
+    const allowed = user?.role === "donor" && availabilityControl(user.eligibility).enabled;
+    if (user?.role === "donor") {
+      updateUser(user.id, { available: allowed && event.target.checked });
+    }
+    renderAvailability(getCurrentUser());
+  });
 }
 
 function closeRetake() {
@@ -380,7 +440,7 @@ function setUpRegisterForm() {
     updateContactField(form);
     renderDataSummary();
     renderViewingAs();
-    message.textContent = t("registerDone", { name: user.firstName });
+    showNotice("register-message", t("registerDone", { name: user.firstName }));
     showRegisterForm(false);
     if (isDonor) {
       showEligibility(check);
@@ -415,7 +475,6 @@ function renderDataSummary() {
 
 function setUpResetButton() {
   const button = document.getElementById("reset-demo-button");
-  const message = document.getElementById("reset-message");
 
   button.addEventListener("click", () => {
     // confirm() shows the browser's OK/Cancel box; Cancel means do nothing.
@@ -427,8 +486,7 @@ function setUpResetButton() {
     renderViewingAs(); // the registered profile is gone after a reset
     renderEligibility();
     showRegisterForm(false); // no profiles left, so this opens it
-    document.getElementById("register-message").textContent = "";
-    message.textContent = t("resetDone");
+    showNotice("reset-message", t("resetDone"));
   });
 }
 
@@ -438,6 +496,7 @@ renderDataSummary();
 renderViewingAs();
 setUpProfileSwitcher();
 setUpRetake();
+setUpAvailability();
 renderEligibility();
 setUpRegisterForm();
 setUpResetButton();

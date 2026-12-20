@@ -44,6 +44,15 @@ const translations = {
     saveCheckButton: "Save result",
     cancelButton: "Cancel",
 
+    // "Available now" switch (donors only)
+    availabilityTitle: "Availability",
+    availabilityLabel: "Available now",
+    availabilityOn: "You are shown as available.",
+    availabilityOff: "You are not shown as available.",
+    availabilityWait: "You can donate again from {date}.",
+    availabilityAsk: "Possibly eligible: please ask a blood bank before you donate.",
+    availabilityNotTaken: "Take the self-check first.",
+
     // Registration form
     registerTitle: "Register",
     registerNotice:

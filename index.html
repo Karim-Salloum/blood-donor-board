@@ -72,6 +72,19 @@
       </form>
     </section>
 
+    <!-- "Available now" switch (hidden for recipients and when nobody is viewed) -->
+    <section id="availability-panel" class="register" aria-labelledby="availability-title" hidden>
+      <h2 id="availability-title" data-i18n="availabilityTitle"></h2>
+      <!-- The switch only appears when the donor may use it -->
+      <label id="available-choice" class="choice" hidden>
+        <input type="checkbox" id="available-toggle">
+        <span data-i18n="availabilityLabel"></span>
+      </label>
+      <p id="availability-status" role="status" hidden></p>
+      <!-- Otherwise only this message shows, in plain text -->
+      <p><strong id="availability-note"></strong></p>
+    </section>
+
     <!-- Registration: one form for both roles. The blood type field only shows
          for donors. "novalidate" turns off the browser's own checks so that
          js/validation.js is the one place that decides what is valid. -->

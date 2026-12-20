@@ -183,6 +183,27 @@ export function currentEligibility(eligibility, today = new Date()) {
   return eligibility ?? null;
 }
 
+// Can this donor switch "Available now" on? Only "may donate" can. The reason
+// comes from today's outcome alone (a wait that has ended counts as over), so
+// nothing extra is stored. Returns { enabled, reason, waitUntil? } where reason
+// is null, "wait", "ask-blood-bank", "not-eligible" or "not-taken".
+export function availabilityControl(eligibility, today = new Date()) {
+  const current = currentEligibility(eligibility, today);
+  if (!current) {
+    return { enabled: false, reason: "not-taken" };
+  }
+  if (current.outcome === "may-donate") {
+    return { enabled: true, reason: null };
+  }
+  return { enabled: false, reason: current.outcome, waitUntil: current.waitUntil };
+}
+
+// Is this donor really "available now"? The saved switch only counts while the
+// outcome still allows it, so an old "on" can never show someone who may not donate.
+export function isAvailableNow(user, today = new Date()) {
+  return user?.role === "donor" && user.available === true && availabilityControl(user.eligibility, today).enabled;
+}
+
 // The only fields a self-check changes on a user. A donor who may not donate
 // right now can't stay "available".
 export function savedFields(result, wasAvailable = false) {
