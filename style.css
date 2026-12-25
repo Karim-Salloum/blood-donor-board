@@ -1,5 +1,78 @@
-/* Layout uses "logical" properties (inline = left/right, block = top/bottom)
-   so the page flips correctly if Arabic (right-to-left) is added later. */
+/* Design pass (step 14). Every color, space, radius and font size comes from the
+   variables below, so the whole look can be changed in this one place.
+   Layout uses "logical" properties (inline = start/end of a line, block = top/
+   bottom) so the page flips correctly if Arabic (right-to-left) is added later.
+   Meaning (urgency, outcome, errors) is always written in words too: colour is
+   only extra. Text pairs meet WCAG AA contrast (4.5:1; 3:1 for borders). */
+
+:root {
+  /* Neutrals */
+  --color-ink: #1f2328;
+  --color-muted: #4d5761;
+  --color-bg: #f6f7f9;
+  --color-surface: #ffffff;
+  --color-surface-soft: #eaeef2;
+  --color-border: #d0d7de;
+  --color-border-strong: #8c959f;
+
+  /* Red: main action buttons only (and one thin line in the header) */
+  --color-primary: #b3121f;
+  --color-primary-dark: #8a0e18;
+  --color-on-primary: #ffffff;
+
+  /* Dark header */
+  --color-header: #1f2328;
+  --color-on-header: #ffffff;
+  --color-on-header-soft: #d8dee4;
+
+  /* Destructive actions: outlined, always worded as what they do */
+  --color-danger: #8a0f1a;
+  --color-danger-dark: #5c0a10;
+  --color-danger-bg: #fde8e8;
+  --color-danger-border: #e5a3a8;
+  --color-on-header-danger: #ffd7da;
+  --color-on-header-danger-border: #ff8d96;
+
+  /* Messages */
+  --color-success: #1a7f37;
+  --color-info: #0b5cad;
+  --color-info-ink: #0b3d75;
+  --color-info-bg: #eef6ff;
+  --color-info-border: #9ec5ee;
+  --color-warning-ink: #3d2e00;
+  --color-warning-bg: #fff4c2;
+  --color-warning-border: #e0b400;
+  --color-attention-bg: #fff1d6;
+  --color-attention-border: #9a6700;
+
+  /* Keyboard focus */
+  --color-focus: #0b5cad;
+  --color-focus-on-dark: #ffffff;
+
+  /* Spacing scale */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 0.75rem;
+  --space-4: 1rem;
+  --space-5: 1.5rem;
+  --space-6: 2rem;
+
+  /* Corners and shadows */
+  --radius-field: 6px;
+  --radius-card: 10px;
+  --radius-pill: 999px;
+  --shadow-card: 0 1px 2px rgb(31 35 40 / 0.08), 0 1px 3px rgb(31 35 40 / 0.06);
+
+  /* Type */
+  --font-body: system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font-size-small: 0.875rem;
+  --font-size-body: 1rem;
+  --font-size-card-title: 1.125rem;
+  --font-size-section: 1.375rem;
+  --font-size-page: 1.75rem;
+
+  --tap-size: 2.75rem; /* easy to tap: 44px */
+}
 
 * {
   box-sizing: border-box;
@@ -12,80 +85,149 @@
 
 body {
   margin: 0;
-  font-family: system-ui, sans-serif;
+  font-family: var(--font-body);
+  font-size: var(--font-size-body);
   line-height: 1.5;
-  color: #1f2328;
-  background: #f6f7f9;
+  color: var(--color-ink);
+  background: var(--color-bg);
+  overflow-wrap: anywhere; /* long names never push the page sideways */
 }
 
+h1,
+h2,
+h3,
+h4 {
+  line-height: 1.25;
+}
+
+/* --- Keyboard focus: one clear ring everywhere --- */
+:where(a, button, input, select, textarea, summary):focus-visible {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.site-header :focus-visible {
+  outline-color: var(--color-focus-on-dark);
+}
+
+/* The question box opens inside the dark header but has a light background */
+.site-header .confirm-box :focus-visible {
+  outline-color: var(--color-focus);
+}
+
+/* Headings and panels that the app moves focus to after an action */
+[tabindex="-1"]:focus {
+  outline: none;
+}
+
+[tabindex="-1"]:focus-visible {
+  outline: 2px dashed var(--color-info);
+  outline-offset: 4px;
+}
+
+/* --- Demo banner: always at the very top, strong contrast --- */
 .demo-banner {
-  padding-block: 0.5rem;
-  padding-inline: 1rem;
-  background: #fff4c2;
-  border-block-end: 2px solid #e0b400;
+  padding-block: var(--space-2);
+  padding-inline: var(--space-4);
+  color: var(--color-warning-ink);
+  background: var(--color-warning-bg);
+  border-block-end: 2px solid var(--color-warning-border);
   text-align: center;
-  font-weight: 600;
+  font-weight: 700;
 }
 
+/* --- Header: dark charcoal with a thin red line --- */
 .site-header {
-  padding-block: 1rem;
-  padding-inline: 1rem;
-  background: #b3121f;
-  color: #fff;
+  padding-block: var(--space-4);
+  padding-inline: var(--space-4);
+  color: var(--color-on-header);
+  background: var(--color-header);
+  border-block-end: 4px solid var(--color-primary);
 }
 
 .site-header h1 {
   margin: 0;
-  font-size: 1.5rem;
+  font-size: var(--font-size-page);
 }
 
 .viewing-as {
-  margin-block: 0.75rem 0;
+  margin-block: var(--space-3) 0;
   font-weight: 600;
 }
 
-/* "Switch profile" dropdown in the red header (only with 2+ own profiles) */
+/* "Switch profile" dropdown in the header (only with 2+ own profiles) */
 .profile-switcher {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 0.5rem;
-  margin-block-start: 0.5rem;
+  gap: var(--space-2);
+  margin-block-start: var(--space-2);
 }
 
 .profile-switcher select {
-  min-height: 2.25rem; /* easy to tap */
+  min-height: var(--tap-size);
   max-width: 100%;
-  padding-inline: 0.5rem;
+  padding-inline: var(--space-2);
   font: inherit;
-  color: #1f2328;
-  background: #fff;
-  border: 1px solid #fff;
-  border-radius: 6px;
+  color: var(--color-ink);
+  background: var(--color-surface);
+  border: 1px solid var(--color-surface);
+  border-radius: var(--radius-field);
+}
+
+.delete-area {
+  margin-block-start: var(--space-2);
+}
+
+/* In the dark header, "Delete my data" is an outlined button in a light red,
+   clearly different from the red filled main buttons. */
+.site-header .danger-outline-button {
+  color: var(--color-on-header-danger);
+  background: transparent;
+  border-color: var(--color-on-header-danger-border);
+}
+
+.site-header .danger-outline-button:hover {
+  color: var(--color-on-header);
+  background: var(--color-danger-dark);
 }
 
 main {
   max-width: 60rem;
   margin-inline: auto;
-  padding: 1rem;
+  padding: var(--space-3);
 }
 
-.board {
-  padding: 1rem;
-  background: #fff;
-  border: 1px solid #d0d7de;
-  border-radius: 8px;
+/* --- Cards: one shared look --- */
+.board,
+.register,
+.demo-tools {
+  padding: var(--space-4);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
 }
 
-.board h2 {
+.register,
+.demo-tools,
+.board + .board,
+.board + .register {
+  margin-block-start: var(--space-4);
+}
+
+.board h2,
+.register h2,
+.demo-tools h2 {
   margin-block-start: 0;
+  font-size: var(--font-size-section);
 }
 
 /* Two columns side by side; on narrow screens (phones) they stack. */
 .board-columns {
   display: grid;
   grid-template-columns: 1fr 1fr;
-  gap: 1rem;
+  gap: var(--space-4);
 }
 
 @media (max-width: 600px) {
@@ -95,136 +237,247 @@ main {
 }
 
 .board-column {
-  padding: 0.75rem;
-  background: #f6f7f9;
-  border: 1px solid #d0d7de;
-  border-radius: 6px;
+  padding: var(--space-3);
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-field);
 }
 
 .board-column h3 {
-  margin-block: 0 0.5rem;
-  font-size: 1.05rem;
+  margin-block: 0 var(--space-2);
+  font-size: var(--font-size-card-title);
 }
 
 .board-empty {
-  color: #59636e;
+  margin-block: 0;
+  color: var(--color-muted);
 }
 
-/* Request cards. Urgency is always written in words in the badge; its
-   colour is only extra. */
+/* Request cards. Urgency is always written in words in the badge; its colour is
+   only extra. */
 .request-list {
   display: grid;
-  gap: 0.75rem;
+  gap: var(--space-3);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
 .request-card {
-  padding: 0.75rem;
-  background: #fff;
-  border: 1px solid #d0d7de;
-  border-radius: 6px;
+  padding: var(--space-3);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius-field);
+  box-shadow: var(--shadow-card);
 }
 
 .request-title {
-  margin-block: 0 0.25rem;
-  font-size: 1.1rem;
+  margin-block: 0 var(--space-1);
+  font-size: var(--font-size-card-title);
 }
 
 .request-line {
-  margin-block: 0.15rem 0;
+  margin-block: var(--space-1) 0;
+}
+
+/* One badge look for urgency and outcomes */
+.badge,
+#eligibility-outcome {
+  display: inline-block;
+  padding-block: 0.1rem;
+  padding-inline: var(--space-2);
+  font-size: var(--font-size-small);
+  font-weight: 700;
+  color: var(--color-ink);
+  background: var(--color-surface-soft);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-pill);
 }
 
 .badge {
-  display: inline-block;
-  margin-block: 0 0.25rem;
-  padding-block: 0.1rem;
-  padding-inline: 0.5rem;
-  font-size: 0.9rem;
-  font-weight: 600;
-  color: #1f2328;
-  background: #eaeef2;
-  border: 1px solid #8c959f;
-  border-radius: 999px;
+  margin-block: 0 var(--space-1);
 }
 
-/* Destructive actions: bold, dark red, and always worded as what they do.
-   "Cancel request" is outlined; "Yes, cancel request" is filled. */
+.badge-medium {
+  color: var(--color-info-ink);
+  background: var(--color-info-bg);
+  border-color: var(--color-info);
+}
+
+.badge-high {
+  background: var(--color-attention-bg);
+  border-color: var(--color-attention-border);
+}
+
+.badge-critical {
+  color: var(--color-danger-dark);
+  background: var(--color-danger-bg);
+  border-color: var(--color-primary);
+}
+
+/* The donor's self-check result */
+#eligibility-outcome {
+  padding-block: var(--space-1);
+  padding-inline: var(--space-3);
+  font-size: var(--font-size-body);
+  color: var(--color-info-ink);
+  background: var(--color-info-bg);
+  border-color: var(--color-info);
+}
+
+/* --- Buttons: one main style (red), one secondary, one destructive (outlined) --- */
+.primary-button,
+.secondary-button,
+.danger-button,
 .danger-outline-button,
-.danger-button {
-  min-height: 2.5rem;
-  margin-block-start: 0.5rem;
-  padding-inline: 1.25rem;
+.demo-tools > button {
+  min-height: var(--tap-size);
+  padding-inline: var(--space-5);
   font: inherit;
   font-weight: 700;
-  border: 2px solid #8a0f1a;
-  border-radius: 6px;
+  border-radius: var(--radius-field);
   cursor: pointer;
 }
 
-.danger-outline-button {
-  color: #8a0f1a;
-  background: #fff;
+.primary-button {
+  color: var(--color-on-primary);
+  background: var(--color-primary);
+  border: 2px solid var(--color-primary);
 }
 
-.danger-button {
-  color: #fff;
-  background: #8a0f1a;
+.primary-button:hover {
+  background: var(--color-primary-dark);
+  border-color: var(--color-primary-dark);
+}
+
+.secondary-button {
+  margin-block-start: var(--space-2);
+  color: var(--color-ink);
+  background: var(--color-surface);
+  border: 2px solid var(--color-border-strong);
+}
+
+.secondary-button:hover {
+  background: var(--color-surface-soft);
+}
+
+/* Destructive actions are outlined and worded as what they do.
+   "Cancel request" is outlined; "Yes, cancel request" (inside the question) is filled. */
+.danger-outline-button,
+.demo-tools > button {
+  margin-block-start: var(--space-2);
+  color: var(--color-danger);
+  background: var(--color-surface);
+  border: 2px solid var(--color-danger);
 }
 
 .danger-outline-button:hover,
-.danger-outline-button:focus-visible {
-  background: #fde8e8;
+.demo-tools > button:hover {
+  background: var(--color-danger-bg);
 }
 
-.danger-button:hover,
-.danger-button:focus-visible {
-  background: #5c0a10;
-  border-color: #5c0a10;
+.danger-button {
+  margin-block-start: 0;
+  color: #fff;
+  background: var(--color-danger);
+  border: 2px solid var(--color-danger);
 }
 
+.danger-button:hover {
+  background: var(--color-danger-dark);
+  border-color: var(--color-danger-dark);
+}
+
+/* "Post a request": a big button that presses down a little. The movement is
+   only added for people who have not asked for reduced motion. */
+.post-button {
+  min-height: 3.25rem;
+  padding-inline: var(--space-6);
+  font-size: var(--font-size-card-title);
+  box-shadow: 0 4px 0 var(--color-primary-dark);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .post-button {
+    transition: transform 0.12s ease, box-shadow 0.12s ease;
+  }
+
+  .post-button:active {
+    box-shadow: 0 1px 0 var(--color-primary-dark);
+    transform: translateY(3px);
+  }
+}
+
+/* On phones the main buttons fill the width */
+@media (max-width: 600px) {
+  .primary-button,
+  .secondary-button,
+  .demo-tools > button {
+    width: 100%;
+  }
+}
+
+/* --- The in-page "Are you sure?" box, and notices --- */
 .confirm-box {
-  margin-block-start: 0.5rem;
-  padding: 0.75rem;
-  background: #fde8e8;
-  border: 1px solid #e5a3a8;
-  border-inline-start: 6px solid #8a0f1a;
-  border-radius: 6px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-block-start: var(--space-2);
+  padding: var(--space-3);
+  background: var(--color-danger-bg);
+  border: 1px solid var(--color-danger-border);
+  border-inline-start: 6px solid var(--color-danger);
+  border-radius: var(--radius-field);
+}
+
+.confirm-box .primary-button,
+.confirm-box .danger-button,
+.confirm-box .secondary-button {
+  flex: 1 1 10rem;
+  width: auto;
+  margin-block-start: 0;
+}
+
+.confirm-question {
+  flex-basis: 100%;
+  margin-block: 0;
+  font-weight: 600;
+  color: var(--color-danger-dark);
+}
+
+.confirm-box-calm {
+  background: var(--color-info-bg);
+  border-color: var(--color-info-border);
+  border-inline-start-color: var(--color-info);
+}
+
+.confirm-box-calm .confirm-question {
+  color: var(--color-info-ink);
 }
 
 /* Cancel notices for a donor: calm blue, like the "accept" question */
 .notices {
-  margin-block-end: 1rem;
+  margin-block-end: var(--space-4);
 }
 
 .notice {
-  margin-block-end: 0.5rem;
-  padding: 0.75rem;
-  background: #eef6ff;
-  border: 1px solid #9ec5ee;
-  border-inline-start: 6px solid #0b5cad;
-  border-radius: 6px;
+  margin-block-end: var(--space-2);
+  padding: var(--space-3);
+  background: var(--color-info-bg);
+  border: 1px solid var(--color-info-border);
+  border-inline-start: 6px solid var(--color-info);
+  border-radius: var(--radius-field);
 }
 
 .notice-text {
-  margin-block: 0 0.5rem;
+  margin-block: 0 var(--space-2);
   font-weight: 600;
-  color: #0b3d75;
+  color: var(--color-info-ink);
 }
 
-.confirm-box-calm {
-  background: #eef6ff;
-  border-color: #9ec5ee;
-  border-inline-start-color: #0b5cad;
-}
-
-.confirm-box-calm .confirm-question {
-  color: #0b3d75;
-}
-
-.accept-area {
-  margin-block-start: 0.5rem;
+.accept-area,
+.cancel-area {
+  margin-block-start: var(--space-2);
 }
 
 .accepted-line {
@@ -232,85 +485,31 @@ main {
 }
 
 .contact-line {
-  padding: 0.5rem;
-  background: #eef6ff;
-  border: 1px solid #9ec5ee;
-  border-radius: 6px;
-}
-
-.confirm-box[hidden] {
-  display: none;
-}
-
-.confirm-box .secondary-button {
-  margin-inline-start: 0.5rem;
-}
-
-.confirm-question {
-  margin-block: 0;
-  font-weight: 600;
-  color: #5c0a10;
-}
-
-.badge-high {
-  background: #fff1d6;
-  border-color: #9a6700;
-}
-
-.badge-critical {
-  color: #5c0a10;
-  background: #fde8e8;
-  border-color: #b3121f;
-}
-
-.demo-tools {
-  margin-block-start: 1rem;
-  padding: 1rem;
-  background: #fff;
-  border: 1px solid #d0d7de;
-  border-radius: 8px;
-}
-
-.demo-tools h2 {
-  margin-block-start: 0;
-  font-size: 1.15rem;
-}
-
-.demo-tools > button {
-  padding-block: 0.4rem;
-  padding-inline: 0.9rem;
-  font: inherit;
-  color: #fff;
-  background: #59636e;
-  border: none;
-  border-radius: 6px;
-  cursor: pointer;
-}
-
-.demo-tools > button:hover,
-.demo-tools > button:focus-visible {
-  background: #1f2328;
+  padding: var(--space-2);
+  background: var(--color-info-bg);
+  border: 1px solid var(--color-info-border);
+  border-radius: var(--radius-field);
 }
 
 .reset-message {
   margin-block-end: 0;
-  color: #1a7f37;
+  color: var(--color-success);
 }
 
 /* A warning box: light red background, thick red stripe on the starting side
    (left in English, right in Arabic), dark text that is easy to read. */
 .disclaimer {
   max-width: 60rem;
-  margin-block: 1rem 0;
+  margin-block: var(--space-4) 0;
   margin-inline: auto;
-  padding-block: 0.75rem;
-  padding-inline: 1rem;
-  font-size: 1rem;
-  color: #5c0a10;
-  background: #fde8e8;
-  border: 1px solid #e5a3a8;
-  border-inline-start: 6px solid #b3121f;
-  border-radius: 6px;
+  padding-block: var(--space-3);
+  padding-inline: var(--space-4);
+  font-size: var(--font-size-body);
+  color: var(--color-danger-dark);
+  background: var(--color-danger-bg);
+  border: 1px solid var(--color-danger-border);
+  border-inline-start: 6px solid var(--color-primary);
+  border-radius: var(--radius-field);
 }
 
 .disclaimer p {
@@ -320,33 +519,22 @@ main {
 /* Keep a little space from the screen edges on phones */
 @media (max-width: 62rem) {
   .disclaimer {
-    margin-inline: 1rem;
+    margin-inline: var(--space-3);
   }
 }
 
-/* --- Registration form --- */
-.register {
-  margin-block-start: 1rem;
-  padding: 1rem;
-  background: #fff;
-  border: 1px solid #d0d7de;
-  border-radius: 8px;
-}
-
-.register h2 {
-  margin-block-start: 0;
-}
+/* --- Forms --- */
 
 /* "Don't enter real information" notice: yellow like the demo banner */
 .form-notice {
-  padding-block: 0.5rem;
-  padding-inline: 0.75rem;
+  padding-block: var(--space-2);
+  padding-inline: var(--space-3);
   font-weight: 600;
-  color: #3d2e00;
-  background: #fff4c2;
-  border: 1px solid #e0b400;
-  border-inline-start: 6px solid #e0b400;
-  border-radius: 6px;
+  color: var(--color-warning-ink);
+  background: var(--color-warning-bg);
+  border: 1px solid var(--color-warning-border);
+  border-inline-start: 6px solid var(--color-warning-border);
+  border-radius: var(--radius-field);
 }
 
 .register form {
@@ -354,7 +542,7 @@ main {
 }
 
 .field {
-  margin-block: 0 1rem;
+  margin-block: 0 var(--space-4);
   margin-inline: 0;
   padding: 0;
   border: none;
@@ -363,17 +551,23 @@ main {
 .field > label,
 .field > legend {
   display: block;
-  margin-block-end: 0.25rem;
+  margin-block-end: var(--space-1);
   padding: 0;
   font-weight: 600;
 }
 
-/* Radio buttons: label text sits next to the button, easy to tap */
+/* Radio buttons and the "Available now" switch: label next to the control, easy to tap */
 .choice {
   display: flex;
   align-items: center;
-  gap: 0.5rem;
-  min-height: 2.25rem;
+  gap: var(--space-2);
+  min-height: var(--tap-size);
+}
+
+.choice input {
+  width: 1.25rem;
+  height: 1.25rem;
+  accent-color: var(--color-primary);
 }
 
 .field input[type="text"],
@@ -381,84 +575,63 @@ main {
 .field select {
   display: block;
   width: 100%;
-  min-height: 2.25rem;
-  padding-inline: 0.5rem;
+  min-height: var(--tap-size);
+  padding-inline: var(--space-2);
   font: inherit;
-  color: #1f2328;
-  background: #fff;
-  border: 1px solid #8c959f;
-  border-radius: 6px;
+  color: var(--color-ink);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-field);
 }
 
 .field input[aria-invalid="true"],
 .field input[type="time"][aria-invalid="true"],
 .field select[aria-invalid="true"] {
-  border: 2px solid #b3121f;
+  border: 2px solid var(--color-primary);
 }
 
 .field-hint {
-  margin-block: 0.25rem 0;
-  font-size: 0.9rem;
-  color: #59636e;
+  margin-block: var(--space-1) 0;
+  font-size: var(--font-size-small);
+  color: var(--color-muted);
 }
 
 /* Errors always start with the word "Problem:", so color is never the only signal */
 .field-error {
-  margin-block: 0.25rem 0;
+  margin-block: var(--space-1) 0;
   font-weight: 600;
-  color: #b3121f;
+  color: var(--color-primary);
 }
 
-.field-error:empty {
+.field-error:empty,
+.form-success:empty,
+.reset-message:empty {
   display: none;
 }
 
-.primary-button {
-  min-height: 2.5rem;
-  padding-inline: 1.25rem;
-  font: inherit;
-  font-weight: 600;
-  color: #fff;
-  background: #b3121f;
-  border: none;
-  border-radius: 6px;
-  cursor: pointer;
-}
-
-.primary-button:hover,
-.primary-button:focus-visible {
-  background: #8a0e18;
-}
-
 .form-success {
-  color: #1a7f37;
+  color: var(--color-success);
   font-weight: 600;
-}
-
-/* On phones the button fills the width */
-@media (max-width: 600px) {
-  .primary-button {
-    width: 100%;
-  }
 }
 
 /* The date box: day / month / year and a calendar button inside one border */
 .date-box {
   display: flex;
   align-items: center;
-  min-height: 2.5rem;
-  padding-inline-start: 0.5rem;
-  background: #fff;
-  border: 1px solid #8c959f;
-  border-radius: 6px;
+  min-height: var(--tap-size);
+  padding-inline-start: var(--space-2);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-field);
 }
 
 .date-box:focus-within {
-  outline: 2px solid #1f2328;
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
 }
 
 .date-box:has([aria-invalid="true"]) {
-  border: 2px solid #b3121f;
+  border: 2px solid var(--color-primary);
 }
 
 /* The three parts have no border of their own */
@@ -476,7 +649,7 @@ main {
 }
 
 .date-box input[type="text"]:focus {
-  background: #eaeef2;
+  background: var(--color-surface-soft);
 }
 
 .calendar-button {
@@ -485,7 +658,7 @@ main {
   align-items: center;
   justify-content: center;
   align-self: stretch;
-  min-width: 2.75rem; /* easy to tap */
+  min-width: var(--tap-size);
   margin-inline-start: auto; /* at the far end of the box */
   color: #000;
 }
@@ -499,24 +672,6 @@ main {
   cursor: pointer;
 }
 
-.secondary-button {
-  min-height: 2.5rem;
-  margin-block-start: 0.5rem;
-  padding-inline: 1.25rem;
-  font: inherit;
-  color: #1f2328;
-  background: #fff;
-  border: 1px solid #8c959f;
-  border-radius: 6px;
-  cursor: pointer;
-}
-
-@media (max-width: 600px) {
-  .secondary-button {
-    width: 100%;
-  }
-}
-
 /* "+961" sits in front of the phone digits */
 .input-with-prefix {
   display: flex;
@@ -526,13 +681,13 @@ main {
 .input-prefix {
   display: flex;
   align-items: center;
-  padding-inline: 0.75rem;
+  padding-inline: var(--space-3);
   font-weight: 600;
-  background: #eaeef2;
-  border: 1px solid #8c959f;
+  background: var(--color-surface-soft);
+  border: 1px solid var(--color-border-strong);
   border-inline-end: none;
-  border-start-start-radius: 6px;
-  border-end-start-radius: 6px;
+  border-start-start-radius: var(--radius-field);
+  border-end-start-radius: var(--radius-field);
 }
 
 /* Without this, display:flex above would override the hidden attribute */
@@ -548,4 +703,29 @@ main {
 .input-with-prefix input {
   flex: 1;
   min-width: 0;
+}
+
+/* Phones: a little less padding so cards use the width well */
+@media (max-width: 400px) {
+  main {
+    padding: var(--space-2);
+  }
+
+  .board,
+  .register,
+  .demo-tools {
+    padding: var(--space-3);
+  }
+}
+
+/* Anyone who asks for less motion gets none from the page's own styles
+   (the slide after accepting a request checks the same setting in js/scroll.js). */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition: none !important;
+    animation: none !important;
+    scroll-behavior: auto !important;
+  }
 }
