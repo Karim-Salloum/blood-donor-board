@@ -2,11 +2,12 @@
 // and wires up the buttons. Later steps will add more wiring here.
 
 import { t, getLanguage } from "./i18n.js";
-import { loadData, getData, resetDemoData, getCurrentUser, setCurrentUser, addUser, updateUser, cancelRequest, acceptRequest, removeExpiredRequests } from "./store.js";
+import { loadData, getData, resetDemoData, getCurrentUser, setCurrentUser, addUser, updateUser, cancelRequest, acceptRequest, deleteMyData, removeExpiredRequests } from "./store.js";
 import { checkExpiry, EXPIRY_CHECK_SECONDS } from "./requests.js";
 import { BLOOD_TYPES, formatBloodType, matchingDonors } from "./matching.js";
-import { acceptanceView } from "./acceptance.js";
-import { renderBoard } from "./board.js";
+import { acceptanceView, myAcceptedRequests } from "./acceptance.js";
+import { renderBoard, renderAccepted } from "./board.js";
+import { slideTo } from "./scroll.js";
 import { createConfirmBox } from "./confirm-box.js";
 import { setUpRequestForm, renderRequestPanel } from "./request-form.js";
 import { myProfiles, shouldShowProfileSwitcher } from "./profiles.js";
@@ -24,7 +25,7 @@ let noticeTimer;
 // after a few seconds so it doesn't stay on the page until a refresh.
 function showNotice(elementId, text) {
   clearTimeout(noticeTimer);
-  for (const id of ["register-message", "reset-message", "request-message", "accept-message"]) {
+  for (const id of ["register-message", "reset-message", "request-message", "accept-message", "delete-message"]) {
     document.getElementById(id).textContent = "";
   }
   document.getElementById(elementId).textContent = text;
@@ -41,11 +42,20 @@ function drawBoard() {
   if (removeExpiredRequests() > 0) { // reading the requests also clears expired ones
     renderDataSummary();
   }
-  renderBoard(getData().requests, {
-    user: getCurrentUser(),
+  const user = getCurrentUser();
+  const now = new Date();
+  // "Accepted requests" shows only the viewer's own: the ones this donor accepted,
+  // or this recipient's accepted ones. It is hidden when there are none.
+  const accepted = myAcceptedRequests(getData(), user, now);
+  const open = getData().requests.filter((request) => !accepted.includes(request));
+  const viewOf = (request) => acceptanceView(getData(), request, user, now);
+  renderAccepted(accepted, { user, onCancel: cancelOwnRequest, viewOf });
+  document.getElementById("accepted-section").hidden = accepted.length === 0;
+  renderBoard(open, {
+    user,
     onCancel: cancelOwnRequest,
     countMatches: (request) => matchingDonors(getData().users, request, new Date()).length,
-    viewOf: (request) => acceptanceView(getData(), request, getCurrentUser(), new Date()),
+    viewOf,
     onAccept: acceptOnBoard,
   });
 }
@@ -57,7 +67,11 @@ function acceptOnBoard(requestId) {
   renderDataSummary();
   document.getElementById("accept-message").className = result.ok ? "form-success" : "field-error";
   showNotice("accept-message", result.ok ? t("requestAccepted") : t(`acceptRefused_${result.reason}`));
-  document.getElementById("board-title").focus(); // the button that had focus is gone
+  // The button that had focus is gone: move focus to the "Accepted requests"
+  // heading without jumping, then slide up to it slowly.
+  const heading = document.getElementById("accepted-title");
+  heading.focus({ preventScroll: true });
+  slideTo(heading);
 }
 
 // Called only after the visitor pressed "Yes, cancel request" in the in-page question.
@@ -89,6 +103,7 @@ function renderViewingAs() {
   line.textContent = text;
   line.hidden = text === "";
   renderProfileSwitcher(user);
+  document.getElementById("delete-area").hidden = !user; // only a viewed profile can be deleted
   renderRequestPanel(user); // only recipients see the "Post a request" form
   drawBoard(); // and only the owner of a request sees its cancel button
 }
@@ -216,6 +231,7 @@ function setUpAvailability() {
       updateUser(user.id, { available: allowed && event.target.checked });
     }
     renderAvailability(getCurrentUser());
+    drawBoard(); // being available (or not) changes which requests show "Accept this request"
   });
 }
 
@@ -270,6 +286,7 @@ function setUpRetake() {
     const result = evaluate(answers);
     updateUser(user.id, savedFields(result, user.available));
     showEligibility(result); // also forgets the answers
+    drawBoard(); // a new outcome can change which requests the donor may accept
   });
 }
 
@@ -514,6 +531,33 @@ function renderDataSummary() {
   });
 }
 
+// "Delete my data" asks first with the shared in-page box. Only the profile being
+// viewed can be deleted. "Keep my data" (the default), Escape or a click outside
+// the box keep everything.
+function setUpDeleteButton() {
+  const button = document.getElementById("delete-my-data-button");
+
+  const box = createConfirmBox({
+    trigger: button,
+    message: t("deleteConfirm"),
+    confirmLabel: t("deleteConfirmYes"),
+    keepLabel: t("deleteConfirmKeep"),
+    onConfirm() {
+      const user = getCurrentUser();
+      const result = user ? deleteMyData(user.id) : { ok: false };
+      renderDataSummary();
+      renderViewingAs(); // switches to the next profile, or empties the header
+      renderEligibility();
+      showRegisterForm(false); // opens the form again if no profile is left
+      if (result.ok) {
+        showNotice("delete-message", result.nextUser ? t("deleteDoneNow", { name: result.nextUser.firstName }) : t("deleteDoneNone"));
+      }
+      document.getElementById("board-title").focus(); // the button that had focus may be hidden now
+    },
+  });
+  button.after(box.element);
+}
+
 // "Reset demo data" asks first with the shared in-page box (not a browser
 // popup). Escape, "Keep my data" or clicking outside the box all keep the data.
 function setUpResetButton() {
@@ -551,6 +595,7 @@ try {
       showNotice("request-message", t("requestPosted"));
     },
   });
+  setUpDeleteButton();
   renderViewingAs();
   setUpProfileSwitcher();
   setUpRetake();

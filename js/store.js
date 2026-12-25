@@ -9,6 +9,7 @@ import { createSeedData } from "./seed.js";
 import { parseStoredData } from "./data-check.js";
 import { canCancel, withoutRequest, withoutExpired } from "./requests.js";
 import { withAcceptance } from "./acceptance.js";
+import { withoutUser, profileAfterDelete } from "./profiles.js";
 
 const STORAGE_KEY = "bloodDonorBoard.data";
 const DATA_VERSION = 3; // bump this if the data shape changes, to reseed old data
@@ -138,6 +139,27 @@ export function acceptRequest(requestId, donor, now = new Date()) {
     saveData();
   }
   return { ok: result.ok, reason: result.reason };
+}
+
+// "Delete my data" (step 12): removes one registered profile and everything
+// linked to it in one go (see withoutUser in profiles.js), saves, and then
+// points "Viewing as" at the most recently registered remaining profile, or at
+// nobody. The remembered id is replaced or removed in the same step, so no
+// trace of the deleted id is left. Fake seed users can't be deleted.
+// Returns { ok: false } (and changes nothing), or { ok: true, nextUser } where
+// nextUser is the profile now being viewed, or null.
+export function deleteMyData(userId) {
+  const result = withoutUser(data, userId);
+  if (!result) {
+    return { ok: false, nextUser: null };
+  }
+  data.users = result.users;
+  data.requests = result.requests;
+  data.acceptances = result.acceptances;
+  saveData();
+  const nextUser = profileAfterDelete(data.users, userId);
+  setCurrentUser(nextUser ? nextUser.id : null);
+  return { ok: true, nextUser };
 }
 
 // Changes some fields of one user (used when a donor retakes the self-check).

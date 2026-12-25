@@ -32,6 +32,11 @@
       <span data-i18n="switchProfileLabel"></span>
       <select id="profile-select"></select>
     </label>
+
+    <!-- Only while a profile is being viewed. Asks first (js/confirm-box.js). -->
+    <div id="delete-area" class="delete-area" hidden>
+      <button type="button" id="delete-my-data-button" class="danger-outline-button" data-i18n="deleteMyDataButton"></button>
+    </div>
   </header>
 
   <!-- Placed near the top so it's seen without scrolling -->
@@ -43,9 +48,18 @@
   </div>
 
   <main>
+    <p id="delete-message" class="form-success" role="status"></p>
+    <!-- Requests a donor has accepted, above the open ones. The recipient who posted
+         one sees the donor's contact here. Drawn by js/board.js (renderAccepted). -->
+    <section id="accepted-section" class="board" aria-labelledby="accepted-title" hidden>
+      <h2 id="accepted-title" tabindex="-1" data-i18n="acceptedTitle"></h2>
+      <p id="accept-message" class="form-success" role="status"></p>
+      <ul id="board-accepted" class="request-list"></ul>
+      <p id="board-accepted-empty" class="board-empty" data-i18n="acceptedEmpty"></p>
+    </section>
+
     <section class="board" aria-labelledby="board-title">
       <h2 id="board-title" tabindex="-1" data-i18n="boardTitle"></h2>
-      <p id="accept-message" class="form-success" role="status"></p>
 
       <!-- Two columns: requests for positive types and for negative types -->
       <div class="board-columns">

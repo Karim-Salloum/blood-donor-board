@@ -108,14 +108,24 @@ export function createRequestCard(request, { canCancel: cancellable = false, onC
 // button and its match count. `countMatches(request)` returns that count and
 // `viewOf(request)` what the viewer may know about its acceptance.
 export function renderBoard(requests, { user = null, onCancel, countMatches, viewOf, onAccept } = {}) {
+  const cardFor = (request) => {
+    const own = canCancel(request, user);
+    return createRequestCard(request, { canCancel: own, onCancel, matchCount: own ? countMatches?.(request) : undefined, view: viewOf?.(request), onAccept });
+  };
   for (const column of ["positive", "negative"]) {
     const cards = sortRequests(requests.filter((request) => columnFor(request.bloodType) === column));
-    document.getElementById(`board-${column}`).replaceChildren(
-      ...cards.map((request) => {
-        const own = canCancel(request, user);
-        return createRequestCard(request, { canCancel: own, onCancel, matchCount: own ? countMatches?.(request) : undefined, view: viewOf?.(request), onAccept });
-      }),
-    );
+    document.getElementById(`board-${column}`).replaceChildren(...cards.map(cardFor));
     document.getElementById(`board-${column}-empty`).hidden = cards.length > 0;
   }
+}
+
+// Fills the "Accepted requests" list (above the open board) with requests that a
+// donor has accepted. Same cards as the board, so the same rules apply: only the
+// recipient who posted a request sees the donor's contact, and only they can cancel it.
+export function renderAccepted(requests, { user = null, onCancel, viewOf } = {}) {
+  const cards = sortRequests(requests).map((request) =>
+    createRequestCard(request, { canCancel: canCancel(request, user), onCancel, view: viewOf?.(request) }),
+  );
+  document.getElementById("board-accepted").replaceChildren(...cards);
+  document.getElementById("board-accepted-empty").hidden = cards.length > 0;
 }

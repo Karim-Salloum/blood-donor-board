@@ -2,9 +2,9 @@
 // They use made-up data, never touch localStorage, and draw only into temporary
 // board elements that are removed afterwards.
 
-import { checkAccept, withAcceptance, acceptanceView, acceptanceFor } from "../js/acceptance.js";
+import { checkAccept, withAcceptance, acceptanceView, acceptanceFor, myAcceptedRequests } from "../js/acceptance.js";
 import { withoutRequest, withoutExpired } from "../js/requests.js";
-import { renderBoard } from "../js/board.js";
+import { renderBoard, renderAccepted } from "../js/board.js";
 import { isValidData, parseStoredData } from "../js/data-check.js";
 import { createSeedData } from "../js/seed.js";
 
@@ -177,6 +177,38 @@ export const tests = [
     () => parseStoredData(JSON.stringify(dataWith([{ requestId: "r1", donorId: "u1", acceptedAt: NOW.toISOString(), contact: RAMI_PHONE }])), VERSION) === null],
   ["Corrupted: valid saved data with a real acceptance is accepted",
     () => parseStoredData(JSON.stringify(afterAccept()), VERSION) !== null],
+
+  // --- The "Accepted requests" section above the open board ---
+  ["Accepted section: it lists the accepted requests, shows no accept button, and hides the 'empty' line",
+    () => { const data = afterAccept(); const sara = user(data, "u7");
+      const list = Object.assign(document.createElement("ul"), { id: "board-accepted" });
+      const empty = Object.assign(document.createElement("p"), { id: "board-accepted-empty" });
+      document.body.append(list, empty);
+      try {
+        renderAccepted(data.requests.filter((item) => item.id === "r1"), { user: sara, viewOf: (request) => acceptanceView(data, request, sara, NOW) });
+        return list.children.length === 1 && empty.hidden === true && list.textContent.includes(RAMI_PHONE) && !list.textContent.includes("Accept this request");
+      } finally { list.remove(); empty.remove(); } }],
+  ["Accepted section: another viewer gets no contact there",
+    () => { const data = afterAccept(); const lina = user(data, "u2");
+      const list = Object.assign(document.createElement("ul"), { id: "board-accepted" });
+      const empty = Object.assign(document.createElement("p"), { id: "board-accepted-empty" });
+      document.body.append(list, empty);
+      try {
+        renderAccepted(data.requests.filter((item) => item.id === "r1"), { user: lina, viewOf: (request) => acceptanceView(data, request, lina, NOW) });
+        return !list.outerHTML.includes(RAMI_PHONE) && list.textContent.includes("Already accepted by a donor.");
+      } finally { list.remove(); empty.remove(); } }],
+  ["Accepted section: with nothing accepted the list is empty and the 'empty' line shows",
+    () => { const list = Object.assign(document.createElement("ul"), { id: "board-accepted" });
+      const empty = Object.assign(document.createElement("p"), { id: "board-accepted-empty", hidden: true });
+      document.body.append(list, empty);
+      try { renderAccepted([]); return list.children.length === 0 && empty.hidden === false; } finally { list.remove(); empty.remove(); } }],
+
+  ["Accepted section: the donor who accepted sees only their own accepted request",
+    () => { const data = afterAccept(); return myAcceptedRequests(data, user(data, "u1"), NOW).map((r) => r.id).join() === "r1"; }],
+  ["Accepted section: the recipient who posted it sees it",
+    () => { const data = afterAccept(); return myAcceptedRequests(data, user(data, "u7"), NOW).map((r) => r.id).join() === "r1"; }],
+  ["Accepted section: another donor, another recipient and nobody viewed see nothing there",
+    () => { const data = afterAccept(); return [user(data, "u2"), user(data, "u8"), null].every((viewer) => myAcceptedRequests(data, viewer, NOW).length === 0); }],
 
   // --- The seed ---
   ["Seed: it holds one already accepted request (r7, accepted by Rami)",

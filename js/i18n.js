@@ -19,6 +19,8 @@ const translations = {
     viewingAsRequester: "Viewing as: {name}, recipient, blood type {bloodType}, {city}",
     boardTitle: "Open requests",
     boardEmpty: "No requests yet.",
+    acceptedTitle: "Accepted requests",
+    acceptedEmpty: "No accepted requests yet.",
     positiveColumnTitle: "Positive blood types (O+, A+, B+, AB+)",
     negativeColumnTitle: "Negative blood types (O−, A−, B−, AB−)",
     demoToolsTitle: "Demo data",
@@ -30,6 +32,12 @@ const translations = {
     resetConfirmYes: "Yes, reset",
     resetConfirmKeep: "Keep my data",
     resetDone: "Demo data has been reset.",
+    deleteMyDataButton: "Delete my data",
+    deleteConfirm: "Delete your profile and everything linked to it? This can't be undone.",
+    deleteConfirmYes: "Yes, delete my data",
+    deleteConfirmKeep: "Keep my data",
+    deleteDoneNow: "Profile deleted. Now viewing {name}.",
+    deleteDoneNone: "Profile deleted.",
     startupError: "Something went wrong while drawing the page. Press “Reset demo data”, then refresh the page.",
 
     // Self-check (the questions and outcomes are in eligibility-rules.js)

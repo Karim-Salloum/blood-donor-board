@@ -6,6 +6,8 @@
 //
 // Pure functions only (no page or storage code), so tests.html can test them.
 
+import { withoutRequest } from "./requests.js";
+
 // The visitor's own profiles, in the order they were registered.
 export function myProfiles(users) {
   return users.filter((user) => !user.isSeed);
@@ -17,4 +19,38 @@ export function myProfiles(users) {
 export function shouldShowProfileSwitcher(users, currentUser) {
   const count = myProfiles(users).length;
   return count >= 2 || (count === 1 && !currentUser);
+}
+
+// --- "Delete my data" (step 12) ---
+
+// The profile to view after `deletedId` is gone: the most recently registered
+// remaining profile of the visitor, or null if there is none. Fake users are
+// never chosen (myProfiles leaves them out).
+export function profileAfterDelete(users, deletedId) {
+  const remaining = myProfiles(users).filter((user) => user.id !== deletedId);
+  return remaining.length > 0 ? remaining[remaining.length - 1] : null;
+}
+
+// The data without one registered profile and everything linked to it:
+//   - the profile itself (with its eligibility outcome and last donation date),
+//   - every request they posted, together with the acceptances on those requests
+//     (the same clean-up as cancelling a request: withoutRequest),
+//   - every acceptance where they are the donor. The request they accepted stays
+//     on the board, open again.
+// Returns a new object (the data passed in is not changed), or null when there
+// is nothing to delete: no such user, or a fake seed user, which can't be deleted.
+export function withoutUser(data, userId) {
+  const user = data.users.find((candidate) => candidate.id === userId);
+  if (!user || user.isSeed) {
+    return null;
+  }
+  let result = data;
+  for (const request of data.requests.filter((candidate) => candidate.requesterId === userId)) {
+    result = withoutRequest(result, request.id);
+  }
+  return {
+    ...result,
+    users: result.users.filter((candidate) => candidate.id !== userId),
+    acceptances: result.acceptances.filter((acceptance) => acceptance.donorId !== userId),
+  };
 }

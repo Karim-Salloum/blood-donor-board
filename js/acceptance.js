@@ -79,3 +79,14 @@ export function acceptanceView(data, request, viewer, now) {
   }
   return { state: "taken" };
 }
+
+// The requests that belong in this viewer's "Accepted requests" section: the
+// ones a donor accepted (if the viewer is that donor) and the accepted ones the
+// viewer posted (if the viewer is that recipient). Requests accepted by or for
+// somebody else are not here: they stay on the open board as "Already accepted".
+export function myAcceptedRequests(data, viewer, now) {
+  return data.requests.filter((request) => {
+    const state = acceptanceView(data, request, viewer, now).state;
+    return state === "mine" || state === "owner";
+  });
+}
