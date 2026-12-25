@@ -1,15 +1,17 @@
 // A small in-page "Are you sure?" box, used instead of the browser's confirm()
-// popup. Shared by "Cancel request" and "Reset demo data".
+// popup. Shared by "Cancel request", "Reset demo data", "Delete my data",
+// "Accept this request" and "Leave without posting".
 //
 // It sits right next to the button that opens it. While it is open the button
 // is hidden. "Keep it" is the safe default: it gets the focus when the box
 // opens. Pressing Escape, pressing "Keep it", or clicking anywhere outside the
 // box all close it WITHOUT doing anything. Only the destructive button calls
-// `onConfirm`.
+// `onConfirm`. With `hold: true` that button must be held for a second (js/hold.js).
 //
 // Text is set with textContent (never innerHTML).
 
 import { createIcon } from "./icons.js";
+import { ignoreRepeats, setUpHold } from "./hold.js";
 
 let boxCount = 0;
 
@@ -24,7 +26,7 @@ function makeButton(className, text) {
 // `trigger` is the button that opens the box. Put `element` in the page
 // (for example `trigger.after(box.element)`). Returns { element, open, close, isOpen }.
 // `shouldAsk()` may return false when there is nothing to lose: the trigger then acts at once.
-export function createConfirmBox({ trigger, message, confirmLabel, keepLabel, onConfirm, calm = false, shouldAsk = () => true }) {
+export function createConfirmBox({ trigger, message, confirmLabel, keepLabel, onConfirm, calm = false, hold = false, shouldAsk = () => true }) {
   boxCount += 1;
   const element = document.createElement("div");
   element.className = calm ? "confirm-box confirm-box-calm" : "confirm-box"; // calm: a question that isn't destructive
@@ -45,6 +47,30 @@ export function createConfirmBox({ trigger, message, confirmLabel, keepLabel, on
   element.append(question, confirmButton, keepButton);
 
   let opened = false;
+  let holding = null; // only with `hold: true`
+
+  function confirm() {
+    close({ refocus: false }); // the caller decides where the focus goes next
+    onConfirm();
+  }
+
+  if (hold) {
+    const hint = document.createElement("p");
+    hint.className = "hold-hint";
+    hint.id = `hold-hint-${boxCount}`;
+    const status = document.createElement("p");
+    status.className = "visually-hidden";
+    status.setAttribute("role", "status");
+    confirmButton.setAttribute("aria-describedby", hint.id);
+    confirmButton.after(hint, status);
+    holding = setUpHold(confirmButton, { hint, status, onConfirm: confirm });
+  } else {
+    confirmButton.addEventListener("click", confirm);
+  }
+
+  // Holding Enter must not open and close the box over and over.
+  ignoreRepeats(trigger);
+  ignoreRepeats(element);
 
   // Anything pressed outside the box means "keep". It does not take the focus
   // back, so the thing the visitor clicked on keeps it.
@@ -76,6 +102,7 @@ export function createConfirmBox({ trigger, message, confirmLabel, keepLabel, on
       return;
     }
     opened = false;
+    holding?.reset(); // Escape or a click outside also stops a hold
     element.hidden = true;
     trigger.hidden = false;
     document.removeEventListener("pointerdown", onOutsidePress, true);
@@ -93,10 +120,6 @@ export function createConfirmBox({ trigger, message, confirmLabel, keepLabel, on
     }
   });
   keepButton.addEventListener("click", () => close());
-  confirmButton.addEventListener("click", () => {
-    close({ refocus: false }); // the caller decides where the focus goes next
-    onConfirm();
-  });
 
   return { element, open, close, isOpen: () => opened };
 }

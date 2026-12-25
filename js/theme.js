@@ -1,0 +1,95 @@
+// Light and dark theme. The colours are in style.css (:root[data-theme="dark"]).
+//
+// The choice is a preference of this browser, not personal data. It has its own
+// localStorage key, so "Delete my data" and "Reset demo data" leave it alone.
+
+import { createIcon } from "./icons.js";
+import { canSpreadInk, spreadInk } from "./ink.js";
+
+export const THEME_KEY = "bloodDonorBoard.theme";
+const FADE_MS = 250;
+
+// --- Pure functions ---
+
+// The visitor's own choice wins. Without one (or with a damaged value) the theme
+// follows the device.
+export function chooseTheme(saved, prefersDark) {
+  if (saved === "light" || saved === "dark") {
+    return saved;
+  }
+  return prefersDark ? "dark" : "light";
+}
+
+export function otherTheme(theme) {
+  return theme === "dark" ? "light" : "dark";
+}
+
+// --- Saving ---
+
+export function readSavedTheme(storage = localStorage) {
+  try {
+    return storage.getItem(THEME_KEY);
+  } catch (error) {
+    return null;
+  }
+}
+
+function saveTheme(theme) {
+  try {
+    localStorage.setItem(THEME_KEY, theme);
+  } catch (error) {
+    console.warn("Could not save the theme in this browser.", error);
+  }
+}
+
+// --- The switch in the header ---
+
+export function setUpThemeToggle(button) {
+  const root = document.documentElement;
+  const device = window.matchMedia("(prefers-color-scheme: dark)");
+  const calm = window.matchMedia("(prefers-reduced-motion: reduce)");
+  let theme = chooseTheme(readSavedTheme(), device.matches);
+  let chosen = theme === readSavedTheme(); // also remembers the choice when storage is blocked
+  let timer = 0;
+  const knob = button.querySelector(".switch-knob");
+
+  function apply() {
+    root.dataset.theme = theme;
+    button.setAttribute("aria-checked", String(theme === "dark"));
+    knob.replaceChildren(createIcon(theme === "dark" ? "moon" : "sun"));
+  }
+
+  // For browsers without masks: the colours change at once and the content fades in.
+  function fade() {
+    root.classList.add("theme-fade");
+    clearTimeout(timer);
+    timer = setTimeout(() => root.classList.remove("theme-fade"), FADE_MS);
+  }
+
+  button.addEventListener("click", () => {
+    const oldTheme = theme;
+    theme = otherTheme(theme);
+    chosen = true;
+    saveTheme(theme); // saved first: nothing waits for the animation
+    if (calm.matches) {
+      apply();
+    } else if (canSpreadInk()) {
+      const box = knob.parentElement.getBoundingClientRect();
+      spreadInk({ x: box.left + box.width / 2, y: box.top + box.height / 2, oldTheme }); // copies the old look first
+      apply();
+    } else {
+      apply();
+      fade();
+    }
+  });
+
+  // Until the visitor chooses, follow the device when its setting changes.
+  device.addEventListener("change", () => {
+    if (!chosen) {
+      theme = chooseTheme(null, device.matches);
+      apply();
+    }
+  });
+
+  apply();
+}

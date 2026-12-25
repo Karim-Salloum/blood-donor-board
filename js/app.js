@@ -15,8 +15,10 @@ import { setUpRequestForm, renderRequestPanel, focusPostButton } from "./request
 import { myProfiles, shouldShowProfileSwitcher } from "./profiles.js";
 import { setUpRegisterForm } from "./register-form.js";
 import { writeProblem } from "./field-errors.js";
+import { setUpThemeToggle } from "./theme.js";
+import { prepareFade } from "./motion.js";
 import { eligibilityRules } from "./eligibility-rules.js";
-import { evaluate, currentEligibility, savedFields, availabilityControl, isAvailableNow } from "./eligibility.js";
+import { evaluate, currentEligibility, savedFields, switchState, pressSwitch } from "./eligibility.js";
 import { createSelfCheck } from "./self-check-form.js";
 
 // --- Green success messages ("Registered!", "Demo data has been reset.") ---
@@ -31,6 +33,7 @@ function showNotice(elementId, text) {
   for (const id of ["register-message", "reset-message", "request-message", "accept-message", "delete-message"]) {
     document.getElementById(id).textContent = "";
   }
+  prepareFade(document.getElementById(elementId));
   document.getElementById(elementId).textContent = text;
   noticeTimer = setTimeout(() => {
     document.getElementById(elementId).textContent = "";
@@ -96,6 +99,7 @@ function drawNotices() {
   const user = getCurrentUser();
   const container = document.getElementById("notices");
   container.setAttribute("aria-label", t("noticesLabel"));
+  prepareFade(container);
   renderNotices(container, user?.role === "donor" ? noticesFor(getData(), user.id) : [], dismissOwnNotice);
 }
 
@@ -220,40 +224,43 @@ function renderEligibility(check) {
 // --- "Available now" switch (donors only) ---
 
 // Shows the switch for the current donor: on or off, and disabled with a note
-// unless the outcome is "may donate". Recipients and nobody-viewed see nothing.
+// unless the outcome is "may donate" (see switchState in eligibility.js).
 function renderAvailability(user) {
   const panel = document.getElementById("availability-panel");
-  const control = availabilityControl(user?.eligibility);
-  // Nothing to show for recipients, or for a donor who can't donate at all.
-  panel.hidden = user?.role !== "donor" || control.reason === "not-eligible";
+  const { hidden, on, disabled, reason, waitUntil } = switchState(user);
+  panel.hidden = hidden;
   if (panel.hidden) {
     return;
   }
 
-  const on = isAvailableNow(user);
-  // The switch only exists when it can be used; otherwise only a message shows.
-  document.getElementById("available-toggle").checked = on;
-  document.getElementById("available-choice").hidden = !control.enabled;
-  document.getElementById("availability-status").hidden = !control.enabled;
+  // aria-disabled (not "disabled") keeps the switch reachable with Tab, so a
+  // screen reader also reads the reason: it is linked with aria-describedby.
+  const toggle = document.getElementById("available-toggle");
+  toggle.setAttribute("aria-checked", String(on));
+  toggle.setAttribute("aria-disabled", String(disabled));
 
-  const values = control.waitUntil ? { date: formatDay(control.waitUntil) } : {};
+  const values = waitUntil ? { date: formatDay(waitUntil) } : {};
   const noteKeys = {
     wait: "availabilityWait",
     "ask-blood-bank": "availabilityAsk",
     "not-taken": "availabilityNotTaken",
   };
-  document.getElementById("availability-note").textContent = control.reason ? t(noteKeys[control.reason], values) : "";
-  document.getElementById("availability-status").textContent = t(on ? "availabilityOn" : "availabilityOff");
+  document.getElementById("availability-note").textContent = reason ? t(noteKeys[reason], values) : "";
+  document.getElementById("availability-status").textContent = disabled ? "" : t(on ? "availabilityOn" : "availabilityOff");
 }
 
 function setUpAvailability() {
-  document.getElementById("available-toggle").addEventListener("change", (event) => {
+  // A button already answers to a click, Space and Enter.
+  document.getElementById("available-toggle").addEventListener("click", () => {
     const user = getCurrentUser();
-    // Only "may donate" can switch on. This also guards against a stale page.
-    const allowed = user?.role === "donor" && availabilityControl(user.eligibility).enabled;
-    if (user?.role === "donor") {
-      updateUser(user.id, { available: allowed && event.target.checked });
+    // Checked again here, because the page may be out of date.
+    const available = pressSwitch(user);
+    if (available === null) {
+      renderAvailability(user);
+      document.getElementById("availability-status").textContent = t("availabilityBlocked");
+      return;
     }
+    updateUser(user.id, { available });
     renderAvailability(getCurrentUser());
     drawBoard(); // being available (or not) changes which requests show "Accept this request"
   });
@@ -374,6 +381,7 @@ function setUpDeleteButton() {
     message: t("deleteConfirm"),
     confirmLabel: t("deleteConfirmYes"),
     keepLabel: t("deleteConfirmKeep"),
+    hold: true,
     onConfirm() {
       const user = getCurrentUser();
       const result = user ? deleteMyData(user.id) : { ok: false };
@@ -400,6 +408,7 @@ function setUpResetButton() {
     message: t("resetConfirm"),
     confirmLabel: t("resetConfirmYes"),
     keepLabel: t("resetConfirmKeep"),
+    hold: true,
     onConfirm() {
       resetDemoData();
       renderDataSummary();
@@ -415,6 +424,7 @@ function setUpResetButton() {
 }
 
 applyTranslations();
+setUpThemeToggle(document.getElementById("theme-toggle"));
 loadData(); // damaged saved data is replaced by the seed here
 setUpResetButton(); // wired before anything is drawn, so it works even if drawing fails
 

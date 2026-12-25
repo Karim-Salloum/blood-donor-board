@@ -62,6 +62,7 @@ function createCancelControls(request, onCancel) {
     message: t("cancelConfirmText"),
     confirmLabel: t("cancelConfirmYes"),
     keepLabel: t("cancelConfirmKeep"),
+    hold: true,
     onConfirm: () => onCancel?.(request.id),
   });
 

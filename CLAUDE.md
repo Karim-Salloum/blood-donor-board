@@ -7,7 +7,7 @@ A portfolio demo for LinkedIn: a board where blood donors register and recipient
 - **Fake data only.** Never add real names, phone numbers, emails or hospitals' private contacts. All names are made up: the registration form asks for a made-up full name (first and family name), and the seed users have invented first names only. Seed data uses `@example.com` emails and clearly fake phone numbers (e.g. `+961 00 000 001`). Never commit real personal information.
 - **Demo banner and disclaimer on every page.** A visible banner says this is a demo with fake data, and the disclaimer says the app does not replace a hospital or blood bank (in an emergency, contact them directly). Both appear in every language the app supports.
 - **Contact details stay hidden** until a donor accepts a specific request. Only the recipient who posted that request can then see that donor's contact method. Apart from that, contact is never shown to anyone else; the visitor's own typed value appears only on the review step, before saving, and is removed from the page when they leave that step.
-- **Users can delete their data.** "Delete my data" removes the user's profile and everything linked to them (their requests, their acceptances, their notices, their eligibility outcome and last donation date, and their name in anyone's cancel notice).
+- **Users can delete their data.** "Delete my data" removes the user's profile and everything linked to them (their requests, their acceptances, their notices, their eligibility outcome and last donation date, and their name in anyone's cancel notice). The light or dark theme (localStorage key `bloodDonorBoard.theme`) is a preference of the browser, not personal data, so neither this nor "Reset demo data" clears it.
 - **Requests expire automatically** after their deadline: hide them from the board and remove them from storage.
 - **Eligibility self-check rules** (see the section below):
   - Based on Lebanon's Ministry of Public Health (MoPH) donor criteria. The source and its verification status are noted in the rules file.
@@ -19,7 +19,7 @@ A portfolio demo for LinkedIn: a board where blood donors register and recipient
   - Outcomes use neutral wording and never judge the person.
   - The reason for a result is shown on screen right after the check, and is never saved.
 - **Be honest about privacy in the README.** Everything is stored in the visitor's own browser (localStorage), and "hidden" means hidden in the interface, not encrypted. It is a demo, not a secure system and not medical advice.
-- **No browser popups.** The app never uses `confirm()`, `alert()` or `prompt()`. Anything that needs an "Are you sure?" (Reset demo data, Cancel request, Delete my data, and Leave without posting when something was filled in) uses the one shared in-page box in `js/confirm-box.js`: the safe choice is the default and has the focus, Escape or clicking outside the box keeps everything, and only the destructive button (styled as one, and worded as what it does) acts.
+- **No browser popups.** The app never uses `confirm()`, `alert()` or `prompt()`. Anything that needs an "Are you sure?" (Reset demo data, Cancel request, Delete my data, and Leave without posting when something was filled in) uses the one shared in-page box in `js/confirm-box.js`: the safe choice is the default and has the focus, Escape or clicking outside the box keeps everything, and only the destructive button (styled as one, and worded as what it does) acts. For Reset, Cancel and Delete that button must be held for 1 second (`hold: true`, step 14c); "Leave without posting" is a normal click.
 - **Work in small steps.** Build one plan step at a time, explain what changed in beginner-friendly terms, and give the user a way to test it before moving on.
 - **After each step passes my tests, commit with a clear message.**
 - **Keep it simple.** No frameworks, no build tools and no npm packages unless the user agrees.
@@ -62,6 +62,11 @@ js/acceptance.js         – accepting a request and who may see the donor's con
 js/profiles.js           – which profiles the visitor can switch between, and what "Delete my data" removes (pure functions)
 js/notices.js            – cancel notices for donors: creating, removing and the 7-day limit (pure functions)
 js/notice-banner.js      – draws the notices as in-page banners with a "Got it" button
+js/theme.js              – light or dark theme: the rule, the saved choice and the header switch
+js/theme-start.js        – plain script in the page head: sets the theme before anything is drawn
+js/ink.js                – the ink blot of the theme switch: its shape (pure functions) and the copy of the old page
+js/motion.js             – may an animation run now? (reduced motion, or the ink is spreading)
+js/hold.js               – hold to confirm: timing, keyboard, and the countdown for reduced motion
 js/scroll.js             – slow smooth scroll used after accepting a request
 js/confirm-box.js        – the shared in-page "Are you sure?" box (Reset demo data, Cancel request, Delete my data)
 tests.html + tests/      – automatic tests for registration and the profile switcher (open /tests.html on the local server)
@@ -233,6 +238,12 @@ Each step ends with a test. Don't start the next step until the current one work
     - **Posting a request:** a recipient sees a big "Post blood request" button that opens the steps in the same place, and it gets the focus right after registering. "Leave without posting" asks first if something was filled in. Viewing another profile closes the form and clears the draft, so it can't be posted as the wrong person.
     - **Tests:** `tests/steps-tests.js`, `tests/inline-validation-tests.js` and `tests/form-flow-tests.js` (the last two use the real forms from `index.html` with a pretend save, see `tests/form-fixture.js`).
     *Test:* `tests.html` passes. Register a donor and a recipient step by step, go back and see the values kept, leave a field empty and see its message, post a request, and leave one halfway.
+14c. **Motion details and dark mode, milestone 1 (done).** No change to the saved data or to any eligibility rule.
+    - **Dark mode:** a second set of values for the color variables (`:root[data-theme="dark"]` in `style.css`). Text is at least 4.5:1, borders of controls and buttons at least 3:1. Main buttons use the red, because burgundy is only 1.8:1 on a dark card. The first load follows `prefers-color-scheme`; the header switch saves a choice. The live page changes at once; for 1 second a click-through copy of the old page lies on top and an ink blot (an SVG mask, `js/ink.js`) eats it away. View Transitions were not used, because Edge sends clicks to the page root while one runs. If the page changes meanwhile, the copy is refreshed in the next frame and the ink carries on. Other animations are skipped while it runs (`mayAnimate` in `js/motion.js`). Without mask support the content fades in; under reduced motion the change is instant.
+    - **"Available now" switch:** a `role="switch"` button. It is now shown but disabled (`aria-disabled`, with the reason) for a donor who must wait, must ask a blood bank or has not taken the self-check; a "not eligible" donor still doesn't see the section. The rules are `switchState` and `pressSwitch` in `js/eligibility.js`.
+    - **Hold to confirm:** 1 second with the mouse, a finger, Enter or Space. Letting go early changes nothing. Under reduced motion a 3, 2, 1 countdown replaces the filling bar. A click with no press before it (screen readers, voice control) confirms at once, because they often can't hold.
+    - The slide after accepting takes 600 ms.
+    - **Tests:** `tests/theme-tests.js`, `tests/ink-tests.js`, `tests/hold-tests.js` and the switch tests in `tests/availability-tests.js`.
 15. **Try-to-break-it testing pass.** Deliberately try to break everything and fix what breaks:
     - empty and invalid fields in every form, including the self-check (unanswered questions, future dates)
     - expired requests (deadline passes while the page is open, and while it's closed)

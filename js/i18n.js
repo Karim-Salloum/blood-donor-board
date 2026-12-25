@@ -10,6 +10,7 @@ const translations = {
     disclaimerLabel: "Important:",
     disclaimer:
       "This app does not replace a hospital or blood bank. In an emergency, contact them directly.",
+    themeLabel: "Dark mode",
     switchProfileLabel: "Switch profile:",
     chooseProfile: "Choose a profile",
     profileOption: "{name} ({role}, {bloodType}, {city})",
@@ -38,6 +39,10 @@ const translations = {
     deleteConfirmKeep: "Keep my data",
     deleteDoneNow: "Profile deleted. Now viewing {name}.",
     deleteDoneNone: "Profile deleted.",
+    holdHint: "Hold the button for 1 second to confirm.",
+    holdStarted: "Keep holding to confirm.",
+    holdCountdown: "Keep holding: {number}",
+    holdTooShort: "Keep holding to confirm. Nothing has changed yet.",
     noticesLabel: "Notices",
     noticeCancelled:
       "Request cancelled: {name} cancelled the request for {bloodType} blood at {hospital}, {city}. Thank you for offering to help.",
@@ -145,6 +150,7 @@ const translations = {
     availabilityLabel: "Available now",
     availabilityOn: "You are shown as available.",
     availabilityOff: "You are not shown as available.",
+    availabilityBlocked: "Not changed. See the reason below.",
     availabilityWait: "You can donate again from {date}.",
     availabilityAsk: "Possibly eligible: please ask a blood bank before you donate.",
     availabilityNotTaken: "Take the self-check first.",

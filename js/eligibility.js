@@ -207,6 +207,27 @@ export function isAvailableNow(user, today = new Date()) {
   return user?.role === "donor" && user.available === true && availabilityControl(user.eligibility, today).enabled;
 }
 
+// Everything the "Available now" switch shows for this profile. It is hidden for
+// recipients and for a donor who can't donate at all, and disabled (with a
+// reason) for every other donor who may not donate today.
+export function switchState(user, today = new Date()) {
+  const { enabled, reason, waitUntil } = availabilityControl(user?.eligibility, today);
+  return {
+    hidden: user?.role !== "donor" || reason === "not-eligible",
+    on: isAvailableNow(user, today),
+    disabled: !enabled,
+    reason,
+    waitUntil,
+  };
+}
+
+// What pressing the switch saves as `available`: true or false, or null when this
+// profile may not use it (then nothing changes).
+export function pressSwitch(user, today = new Date()) {
+  const { hidden, disabled, on } = switchState(user, today);
+  return hidden || disabled ? null : !on;
+}
+
 // The only fields a self-check changes on a user. A donor who may not donate
 // right now can't stay "available".
 export function savedFields(result, wasAvailable = false) {

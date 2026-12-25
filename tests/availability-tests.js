@@ -1,7 +1,7 @@
 // Automatic tests for the "Available now" switch rules (availabilityControl and
 // isAvailableNow in js/eligibility.js). "Today" is fixed. Nothing is saved.
 
-import { availabilityControl, isAvailableNow } from "../js/eligibility.js";
+import { availabilityControl, isAvailableNow, switchState, pressSwitch } from "../js/eligibility.js";
 import { t } from "../js/i18n.js";
 
 const TODAY = new Date(2026, 11, 16); // 16 December 2026
@@ -38,13 +38,33 @@ export const tests = [
   ["Available now: a recipient is never available", () => isAvailableNow({ role: "requester", eligibility: null, available: true }, TODAY) === false],
   ["Available now: nobody viewed is never available", () => isAvailableNow(null, TODAY) === false],
 
+  ["Switch: hidden for a recipient, for nobody and for a not-eligible donor",
+    () => [{ role: "requester", eligibility: null }, null, donor(notEligible, false)].every((user) => switchState(user, TODAY).hidden)],
+  ["Switch: a donor in a wait period sees it, off and disabled, with the date", () => {
+    const state = switchState(donor(waitLater, true), TODAY);
+    return !state.hidden && state.disabled && !state.on && state.reason === "wait" && state.waitUntil === "2027-01-10";
+  }],
+  ["Switch: shown but disabled for 'ask a blood bank' and for no self-check yet",
+    () => [ask, waitOverAsk, null].every((eligibility) => { const state = switchState(donor(eligibility, false), TODAY); return !state.hidden && state.disabled; })],
+  ["Switch: a may-donate donor can use it, on or off", () => {
+    const states = [true, false].map((available) => switchState(donor(mayDonate, available), TODAY));
+    return states.every((state) => !state.disabled && !state.hidden) && states[0].on && !states[1].on;
+  }],
+  ["Switch: pressing it turns off to on and on to off",
+    () => pressSwitch(donor(mayDonate, false), TODAY) === true && pressSwitch(donor(mayDonate, true), TODAY) === false],
+  ["Switch: pressing it changes nothing in a wait, for 'ask', not eligible, or no self-check",
+    () => [waitLater, ask, notEligible, null].every((eligibility) => pressSwitch(donor(eligibility, false), TODAY) === null)],
+  ["Switch: pressing it works again on the day the wait is over", () => pressSwitch(donor(waitOver, false), TODAY) === true],
+  ["Switch: a recipient or nobody can't press it",
+    () => pressSwitch({ role: "requester", eligibility: mayDonate, available: false }, TODAY) === null && pressSwitch(null, TODAY) === null],
+
   ["Availability: the switch text exists in i18n.js",
     () => ["availabilityTitle", "availabilityLabel", "availabilityOn", "availabilityOff", "availabilityWait",
       "availabilityAsk", "availabilityNotTaken"].every((key) => t(key) !== key)],
   ["Availability: the wait note says 'You can donate again from [date]'",
     () => t("availabilityWait", { date: "10 January 2027" }) === "You can donate again from 10 January 2027."],
   ["Availability: the ask note tells the donor to ask a blood bank", () => t("availabilityAsk").includes("ask a blood bank")],
-  ["Availability: no note is about a switch (it is hidden when it can't be used)",
+  ["Availability: no note mentions the switch itself (only why it can't be used)",
     () => ["availabilityWait", "availabilityAsk", "availabilityNotTaken"].every((key) => !t(key).toLowerCase().includes("switch"))],
   ["Availability: only the ask note mentions asking a blood bank",
     () => !t("availabilityWait").includes("ask") && !t("availabilityNotTaken").includes("ask a blood bank")],

@@ -1,13 +1,17 @@
 /* Visual foundation (steps 14 and 14a). Every colour, space, radius, font size
-   and icon shape comes from the variables below, so the whole look (a dark theme,
-   say) can be changed in this one place.
+   and icon shape comes from the variables below. The dark theme only gives the
+   colour variables other values, right after them.
    Layout uses "logical" properties (inline = start/end of a line, block = top/
    bottom) so the page flips correctly if Arabic (right-to-left) is added later.
    Meaning (urgency, outcome, errors) is always written in words, often with an
    icon too: colour is only extra. Text pairs meet WCAG AA contrast (4.5:1;
    3:1 for the borders of controls). */
 
-:root {
+/* js/theme-start.js and js/theme.js set data-theme to "light" or "dark"    (and js/ink.js on its copy of the page) */
+:root,
+[data-theme] {
+  color-scheme: light; /* also for the browser's own parts, such as the calendar */
+
   /* Page, cards and text */
   --color-bg: #f9fafb;
   --color-surface: #ffffff;
@@ -22,17 +26,24 @@
   --color-primary: #8f1d2c;
   --color-primary-hover: #7a1825;
   --color-primary-active: #64131e;
+  --color-primary-edge: #8f1d2c; /* edges of main buttons, step bar, radio buttons */
+  --color-primary-edge-hover: #7a1825;
+  --color-primary-edge-active: #64131e;
   --color-on-primary: #ffffff;
+  --color-heading: #8f1d2c; /* headings, and lines and icons in that colour */
+  --color-header: #8f1d2c;
 
   /* Blood red: urgency and highlights. The "text" shade is a little darker so it
      stays readable on blush. */
   --color-accent: #c83e4d;
   --color-accent-text: #c23746;
+  --color-critical: #c23746; /* filled "Critical" badge */
   --color-on-accent: #ffffff;
 
   /* Destructive actions and problems */
   --color-danger: #8f1d2c;
   --color-danger-soft: #f8e8e9;
+  --color-hold-fill: #efbfc4; /* fills a button while it is held */
 
   /* Green: success and accepted only */
   --color-success: #43866a; /* borders and icons */
@@ -65,7 +76,9 @@
   --radius-field: 8px;
   --radius-card: 14px;
   --radius-pill: 999px;
-  --shadow-card: 0 1px 2px rgb(38 50 56 / 0.08), 0 2px 8px rgb(38 50 56 / 0.06);
+  --color-shadow: rgb(38 50 56 / 0.08);
+  --color-shadow-soft: rgb(38 50 56 / 0.06);
+  --shadow-card: 0 1px 2px var(--color-shadow), 0 2px 8px var(--color-shadow-soft);
 
   /* Type: system fonts only */
   --font-body: system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
@@ -82,6 +95,48 @@
   --icon-alert: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill-rule='evenodd' d='M12 3 1 21h22L12 3zm-1 7h2v5h-2v-5zm0 6h2v2h-2v-2z'/%3E%3C/svg%3E");
   --icon-info: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill-rule='evenodd' d='M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-1 8h2v7h-2v-7zm0-3h2v2h-2V7z'/%3E%3C/svg%3E");
   --icon-check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill-rule='evenodd' d='M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-1.5 14.5L6 12l1.5-1.5 3 3 6-6L18 9l-7.5 7.5z'/%3E%3C/svg%3E");
+}
+
+/* The same six colours for dark surroundings. Main buttons use the red, because
+   burgundy is too close to a dark card (1.8:1). Their edge is lighter than their
+   fill, so the button's shape stays clear (3:1) while hovered or pressed. */
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --color-bg: #12181b;
+  --color-surface: #1c2529;
+  --color-surface-soft: #3a2126;
+  --color-neutral-soft: #2b373d;
+  --color-text: #f9fafb;
+  --color-text-muted: #b0bec5;
+  --color-border: #37474f;
+  --color-border-strong: #82939c;
+
+  --color-primary: #c83e4d;
+  --color-primary-hover: #b93544;
+  --color-primary-active: #a92d3b;
+  --color-primary-edge: #e0606e;
+  --color-primary-edge-hover: #e0606e;
+  --color-primary-edge-active: #e0606e;
+  --color-heading: #f0a6ae;
+  --color-header: #6b1521;
+
+  --color-accent: #e0606e;
+  --color-accent-text: #f0a6ae;
+  --color-critical: #c83e4d;
+
+  --color-danger: #f29aa4;
+  --color-danger-soft: #3a2126;
+  --color-hold-fill: #6b1521;
+
+  --color-success: #5aa584;
+  --color-success-text: #8fd0b3;
+  --color-success-soft: #1b3229;
+
+  --color-shadow: rgb(0 0 0 / 0.4);
+  --color-shadow-soft: rgb(0 0 0 / 0.3);
+
+  --color-focus: #f9fafb;
 }
 
 * {
@@ -132,7 +187,7 @@ p {
 .badge-critical::before,
 .step-list .step-done::before,
 #eligibility-outcome[data-outcome="may-donate"]::before,
-#available-choice:has(:checked) ~ #availability-status::before {
+#available-choice:has([aria-checked="true"]) ~ #availability-status::before {
   content: "";
   display: inline-block;
   width: 1.15em;
@@ -182,7 +237,7 @@ p {
 }
 
 [tabindex="-1"]:focus-visible {
-  outline: 2px dashed var(--color-primary);
+  outline: 2px dashed var(--color-heading);
   outline-offset: 4px;
 }
 
@@ -200,12 +255,32 @@ p {
   font-weight: 700;
 }
 
+/* Read out by screen readers only */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: 0;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 /* --- Header: burgundy --- */
 .site-header {
   padding-block: var(--space-4);
   padding-inline: var(--space-4);
   color: var(--color-on-header);
-  background: var(--color-primary);
+  background: var(--color-header);
+}
+
+/* The title, and the theme button at the far end (below it on narrow phones) */
+.header-top {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
 }
 
 .site-header h1 {
@@ -234,7 +309,7 @@ p {
   font: inherit;
   color: var(--color-text);
   background: var(--color-surface);
-  border: 1px solid var(--color-surface);
+  border: 1px solid var(--color-on-header);
   border-radius: var(--radius-field);
 }
 
@@ -274,7 +349,7 @@ main {
 .demo-tools h2 {
   margin-block: 0 var(--space-3);
   font-size: var(--font-size-section);
-  color: var(--color-primary);
+  color: var(--color-heading);
 }
 
 /* Two columns side by side; on narrow screens (phones) they stack. */
@@ -332,7 +407,7 @@ main {
 .request-title {
   margin-block: 0 var(--space-2);
   font-size: var(--font-size-card-title);
-  color: var(--color-primary);
+  color: var(--color-heading);
 }
 
 .request-line {
@@ -370,8 +445,8 @@ main {
 
 .badge-critical {
   color: var(--color-on-accent);
-  background: var(--color-accent-text);
-  border-color: var(--color-accent-text);
+  background: var(--color-critical);
+  border-color: var(--color-critical);
 }
 
 /* The donor's self-check result: neutral, and green only for "may donate" */
@@ -413,17 +488,17 @@ main {
   margin-inline-end: var(--space-2);
   color: var(--color-on-primary);
   background: var(--color-primary);
-  border-color: var(--color-primary);
+  border-color: var(--color-primary-edge);
 }
 
 .primary-button:hover {
   background: var(--color-primary-hover);
-  border-color: var(--color-primary-hover);
+  border-color: var(--color-primary-edge-hover);
 }
 
 .primary-button:active {
   background: var(--color-primary-active);
-  border-color: var(--color-primary-active);
+  border-color: var(--color-primary-edge-active);
 }
 
 .secondary-button {
@@ -513,7 +588,7 @@ main {
   padding: var(--space-4);
   color: var(--color-text);
   background: var(--color-surface-soft);
-  border: 1px solid var(--color-primary);
+  border: 1px solid var(--color-heading);
   border-radius: var(--radius-card);
 }
 
@@ -545,6 +620,31 @@ main {
   margin-block-end: var(--space-2);
 }
 
+/* A button that must be held (js/hold.js). The filling bar is behind its text. */
+.hold-button {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.hold-button:active,
+.hold-button.is-holding {
+  color: var(--color-danger);
+  background: var(--color-danger-soft);
+}
+
+.confirm-box .hold-button {
+  margin-block-end: 0;
+}
+
+.hold-hint {
+  margin-block: 0 var(--space-2);
+  font-size: var(--font-size-small);
+}
+
 /* --- Cancel notices for donors --- */
 .notices {
   margin-block-end: var(--space-4);
@@ -563,7 +663,7 @@ main {
 }
 
 .notice > .icon {
-  color: var(--color-primary);
+  color: var(--color-heading);
   margin-block-start: 0.125rem;
 }
 
@@ -610,7 +710,7 @@ main {
   font-weight: 600;
 }
 
-#available-choice:has(:checked) ~ #availability-status {
+#available-choice:has([aria-checked="true"]) ~ #availability-status {
   color: var(--color-success-text);
   font-weight: 600;
 }
@@ -635,13 +735,13 @@ main {
   margin-inline: auto;
   padding: var(--space-4);
   background: var(--color-surface-soft);
-  border: 1px solid var(--color-primary);
+  border: 1px solid var(--color-heading);
   border-radius: var(--radius-card);
 }
 
 .disclaimer > .icon,
 .disclaimer strong {
-  color: var(--color-primary);
+  color: var(--color-heading);
 }
 
 .disclaimer p {
@@ -722,7 +822,7 @@ main {
 .step-list .step-done,
 .step-list .step-current {
   color: var(--color-text);
-  border-color: var(--color-primary);
+  border-color: var(--color-primary-edge);
 }
 
 .step-list .step-current {
@@ -779,7 +879,7 @@ main {
   font-weight: 600;
 }
 
-/* Radio buttons and the "Available now" switch: label next to the control, easy to tap */
+/* Radio buttons: label next to the control, easy to tap */
 .choice {
   display: flex;
   align-items: center;
@@ -792,7 +892,7 @@ main {
   flex: none;
   width: 1.25rem;
   height: 1.25rem;
-  accent-color: var(--color-primary);
+  accent-color: var(--color-primary-edge);
 }
 
 .field input[type="text"],
@@ -898,6 +998,137 @@ main {
   cursor: pointer;
 }
 
+/* --- The "Available now" switch --- */
+.switch {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-3);
+  min-height: var(--tap-size);
+  padding: 0;
+  padding-inline-end: var(--space-2);
+  font: inherit;
+  font-weight: 600;
+  color: var(--color-text);
+  background: transparent;
+  border: none;
+  border-radius: var(--radius-field);
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.switch-track {
+  position: relative;
+  flex: none;
+  width: 3.25rem;
+  height: 1.875rem;
+  background: var(--color-neutral-soft);
+  border: 2px solid var(--color-border-strong);
+  border-radius: var(--radius-pill);
+}
+
+/* Placed by its two edges. They move at different speeds (see Motion below), so
+   the knob stretches on the way and is round again when both have arrived. */
+.switch-knob {
+  position: absolute;
+  inset-block: 0.1875rem;
+  inset-inline: 0.1875rem 1.5625rem;
+  background: var(--color-border-strong);
+  border-radius: var(--radius-pill);
+}
+
+.switch[aria-checked="true"] .switch-track {
+  background: var(--color-success);
+  border-color: var(--color-success);
+}
+
+.switch[aria-checked="true"] .switch-knob {
+  inset-inline: 1.5625rem 0.1875rem;
+  background: var(--color-surface);
+}
+
+/* Can't be used now: dashed edge and hollow knob, so it is not colour alone */
+.switch[aria-disabled="true"] {
+  color: var(--color-text-muted);
+  cursor: not-allowed;
+}
+
+.switch[aria-disabled="true"] .switch-track {
+  background: transparent;
+  border-style: dashed;
+}
+
+.switch[aria-disabled="true"] .switch-knob {
+  background: transparent;
+  border: 2px solid var(--color-border-strong);
+}
+
+/* The theme switch, on the burgundy header, with a sun or a moon on its knob */
+.theme-toggle,
+.theme-toggle[aria-checked="true"] {
+  font-size: var(--font-size-small);
+  color: var(--color-on-header);
+}
+
+.theme-toggle .switch-track,
+.theme-toggle[aria-checked="true"] .switch-track {
+  background: var(--color-on-header-hover);
+  border-color: var(--color-on-header);
+}
+
+.theme-toggle .switch-knob,
+.theme-toggle[aria-checked="true"] .switch-knob {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-header);
+  background: var(--color-on-header);
+}
+
+.theme-toggle .switch-knob .icon {
+  width: 1rem;
+  height: 1rem;
+}
+
+.theme-toggle:hover .switch-track {
+  background: var(--color-on-header-active);
+}
+
+/* --- The ink blot (js/ink.js) ---
+   A copy of the old page on top of the live one. Clicks go through it. */
+.ink,
+.ink-view {
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.ink-view {
+  -webkit-mask: url("#ink-mask");
+  mask: url("#ink-mask");
+}
+
+.ink-page {
+  display: flow-root;
+  min-height: 100%;
+  color: var(--color-text);
+  background: var(--color-bg);
+  transform: translateY(var(--ink-scroll));
+  will-change: transform;
+}
+
+.ink-page *,
+.ink-page *::before {
+  animation: none !important;
+  transition: none !important;
+}
+
+/* A copied bar would jump to full at once, so it only shows on the live page */
+.ink-page .hold-button::before {
+  display: none;
+}
+
 /* "+961" sits in front of the phone digits */
 .input-with-prefix {
   display: flex;
@@ -966,11 +1197,58 @@ main {
     transition: border-color 150ms ease;
   }
 
+  /* The knob's front edge leaves first and the back edge catches up */
+  .switch-track {
+    transition: background-color 250ms ease, border-color 250ms ease;
+  }
+
+  .switch-knob {
+    transition: inset-inline-start 250ms cubic-bezier(0.2, 0.8, 0.3, 1),
+      inset-inline-end 250ms cubic-bezier(0.7, 0, 0.8, 0.4), background-color 250ms ease;
+  }
+
+  .switch[aria-checked="true"] .switch-knob {
+    transition: inset-inline-start 250ms cubic-bezier(0.7, 0, 0.8, 0.4),
+      inset-inline-end 250ms cubic-bezier(0.2, 0.8, 0.3, 1), background-color 250ms ease;
+  }
+
+  /* Fills while held, drains back quickly when released */
+  .hold-button::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    z-index: -1;
+    background: var(--color-hold-fill);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 200ms ease-out;
+  }
+
+  [dir="rtl"] .hold-button::before {
+    transform-origin: right;
+  }
+
+  .hold-button.is-holding::before {
+    transform: scaleX(1);
+    transition: transform var(--hold-time) linear;
+  }
+
+  /* Changing the theme (js/theme.js) */
+  :root.theme-fade body {
+    animation: fade-in 250ms ease-out;
+  }
+
   /* Banners and messages fade in */
   .notice,
   .form-success,
   .reset-message {
     animation: fade-in 200ms ease-out;
+  }
+
+  /* Set by js/motion.js, for example while the ink is spreading */
+  .no-fade,
+  .no-fade .notice {
+    animation: none;
   }
 
   @keyframes fade-in {

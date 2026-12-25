@@ -7,10 +7,13 @@
        script into the page, the browser would refuse to run it. -->
   <meta http-equiv="Content-Security-Policy"
         content="default-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+  <meta name="color-scheme" content="light dark">
   <title>Blood Donor Matching Board</title>
   <!-- Empty icon so the browser doesn't ask for a missing favicon.ico -->
   <link rel="icon" href="data:,">
   <link rel="stylesheet" href="style.css">
+  <!-- Not a module: it picks light or dark before anything is drawn -->
+  <script src="js/theme-start.js"></script>
   <!-- type="module" lets our JS files import from each other -->
   <script type="module" src="js/app.js"></script>
 </head>
@@ -22,7 +25,14 @@
   </div>
 
   <header class="site-header">
-    <h1 data-i18n="appTitle"></h1>
+    <div class="header-top">
+      <h1 data-i18n="appTitle"></h1>
+      <!-- js/theme.js puts a sun or a moon on the knob -->
+      <button type="button" id="theme-toggle" class="switch theme-toggle" role="switch" aria-checked="false">
+        <span class="switch-track" aria-hidden="true"><span class="switch-knob"></span></span>
+        <span data-i18n="themeLabel"></span>
+      </button>
+    </div>
 
     <!-- Empty (and hidden) until someone registers. There are no real accounts
          or passwords: the profile you register is the one you are viewing as. -->
@@ -107,13 +117,15 @@
     <!-- "Available now" switch (hidden for recipients and when nobody is viewed) -->
     <section id="availability-panel" class="register" aria-labelledby="availability-title" hidden>
       <h2 id="availability-title" data-i18n="availabilityTitle"></h2>
-      <!-- The switch only appears when the donor may use it -->
-      <label id="available-choice" class="choice" hidden>
-        <input type="checkbox" id="available-toggle">
-        <span data-i18n="availabilityLabel"></span>
-      </label>
-      <p id="availability-status" role="status" hidden></p>
-      <!-- Otherwise only this message shows, in plain text -->
+      <div id="available-choice">
+        <button type="button" id="available-toggle" class="switch" role="switch"
+                aria-checked="false" aria-describedby="availability-note">
+          <span class="switch-track" aria-hidden="true"><span class="switch-knob"></span></span>
+          <span data-i18n="availabilityLabel"></span>
+        </button>
+      </div>
+      <p id="availability-status" role="status"></p>
+      <!-- Why the switch can't be used, in plain text -->
       <p><strong id="availability-note"></strong></p>
     </section>
 

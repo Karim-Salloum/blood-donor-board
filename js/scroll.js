@@ -1,16 +1,18 @@
-// Slides the page smoothly to an element, slowly enough to follow with your eyes.
+// Slides the page smoothly to an element, still slowly enough to follow with your eyes.
 // Nothing here knows about requests. It stops at once if the visitor scrolls or
 // presses a key themselves, and it jumps (no animation) for people whose device
-// asks for reduced motion.
+// asks for reduced motion, or while the ink of the theme switch is spreading.
 
-const SLIDE_MILLISECONDS = 1400;
+import { canAnimate } from "./motion.js";
+
+const SLIDE_MILLISECONDS = 600;
 
 let stopCurrent = null;
 
 export function slideTo(element, { offset = 8 } = {}) {
   stopCurrent?.();
   const target = Math.max(0, element.getBoundingClientRect().top + window.scrollY - offset);
-  if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+  if (!canAnimate()) {
     window.scrollTo(0, target);
     return;
   }
