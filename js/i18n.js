@@ -38,6 +38,11 @@ const translations = {
     deleteConfirmKeep: "Keep my data",
     deleteDoneNow: "Profile deleted. Now viewing {name}.",
     deleteDoneNone: "Profile deleted.",
+    noticesLabel: "Notices",
+    noticeCancelled:
+      "Request cancelled: {name} cancelled the request for {bloodType} blood at {hospital}, {city}. Thank you for offering to help.",
+    noticeGeneric: "A request you accepted was cancelled. Thank you for offering to help.",
+    noticeGotIt: "Got it",
     startupError: "Something went wrong while drawing the page. Press “Reset demo data”, then refresh the page.",
 
     // Self-check (the questions and outcomes are in eligibility-rules.js)

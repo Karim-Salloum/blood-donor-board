@@ -6,7 +6,7 @@ import { isExpired, canExpire, withoutExpired, withoutRequest, checkExpiry, EXPI
 import { isValidData, parseStoredData } from "../js/data-check.js";
 import { createSeedData } from "../js/seed.js";
 
-const VERSION = 3;
+const VERSION = 4;
 const NOW = new Date("2026-12-20T12:00:00.000Z");
 const at = (offsetMs) => new Date(NOW.getTime() + offsetMs).toISOString();
 

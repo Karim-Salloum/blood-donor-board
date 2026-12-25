@@ -8,11 +8,12 @@
 import { createSeedData } from "./seed.js";
 import { parseStoredData } from "./data-check.js";
 import { canCancel, withoutRequest, withoutExpired } from "./requests.js";
+import { withCancelNotice, withGenericNotices, withoutNameInNotices, withoutNotice, withoutDonorNotices, withoutOldNotices } from "./notices.js";
 import { withAcceptance } from "./acceptance.js";
 import { withoutUser, profileAfterDelete } from "./profiles.js";
 
 const STORAGE_KEY = "bloodDonorBoard.data";
-const DATA_VERSION = 3; // bump this if the data shape changes, to reseed old data
+const DATA_VERSION = 4; // bump this if the data shape changes (and add an upgrade in data-check.js, or old data is reseeded)
 
 // The data currently in use. Filled by loadData().
 let data = null;
@@ -42,6 +43,9 @@ export function loadData() {
   const stored = parseStoredData(text, DATA_VERSION);
   if (stored) {
     data = stored;
+    if (JSON.stringify(stored) !== text) {
+      saveData(); // older saved data was upgraded (e.g. version 3 got its notices list)
+    }
   } else {
     if (text !== null) {
       console.warn("The saved demo data was damaged or out of date, so the original fake data was restored.");
@@ -51,7 +55,32 @@ export function loadData() {
     setCurrentUser(null); // the remembered profile no longer exists
   }
   removeExpiredRequests(); // requests whose deadline passed while the page was closed
+  removeOldNotices(); // notices the donor never dismissed within a week
   return data;
+}
+
+// Removes notices that are 7 days old or older, and saves only if something was
+// removed. Returns how many were removed.
+export function removeOldNotices(now = new Date()) {
+  const before = data.notices.length;
+  data.notices = withoutOldNotices(data, now).notices;
+  const removed = before - data.notices.length;
+  if (removed > 0) {
+    saveData();
+  }
+  return removed;
+}
+
+// "Got it": removes one notice, but only if it belongs to the donor being viewed.
+// Returns true if it was removed.
+export function dismissNotice(noticeId, user) {
+  const notice = data.notices.find((candidate) => candidate.id === noticeId);
+  if (!notice || user?.role !== "donor" || notice.donorId !== user.id) {
+    return false;
+  }
+  data.notices = withoutNotice(data, noticeId).notices;
+  saveData();
+  return true;
 }
 
 // Removes requests whose deadline has passed (and their acceptances), from the
@@ -117,14 +146,16 @@ export function addRequest(fields) {
 // Cancels a request: removes it and every acceptance linked to it, and saves.
 // Only the recipient who posted it may do this (`user` is who is asking).
 // Returns true if it was removed.
-export function cancelRequest(requestId, user) {
+export function cancelRequest(requestId, user, now = new Date()) {
   const request = data.requests.find((candidate) => candidate.id === requestId);
   if (!request || !canCancel(request, user)) {
     return false;
   }
-  const { requests, acceptances } = withoutRequest(data, requestId);
+  // The donor who accepted it (if any) gets a notice, made before the acceptance is removed.
+  const { requests, acceptances, notices } = withoutRequest(withCancelNotice(data, requestId, now), requestId);
   data.requests = requests;
   data.acceptances = acceptances;
+  data.notices = notices;
   saveData();
   return true;
 }
@@ -148,14 +179,15 @@ export function acceptRequest(requestId, donor, now = new Date()) {
 // trace of the deleted id is left. Fake seed users can't be deleted.
 // Returns { ok: false } (and changes nothing), or { ok: true, nextUser } where
 // nextUser is the profile now being viewed, or null.
-export function deleteMyData(userId) {
-  const result = withoutUser(data, userId);
+export function deleteMyData(userId, now = new Date()) {
+  const result = withoutUser(data, userId, now);
   if (!result) {
     return { ok: false, nextUser: null };
   }
   data.users = result.users;
   data.requests = result.requests;
   data.acceptances = result.acceptances;
+  data.notices = result.notices;
   saveData();
   const nextUser = profileAfterDelete(data.users, userId);
   setCurrentUser(nextUser ? nextUser.id : null);

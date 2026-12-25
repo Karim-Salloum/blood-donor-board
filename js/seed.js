@@ -136,5 +136,5 @@ export function createSeedData() {
     { requestId: "r7", donorId: "u1", acceptedAt: new Date(now.getTime() - 60 * 60 * 1000).toISOString() },
   ];
 
-  return { version: 1, users, requests, acceptances };
+  return { version: 1, users, requests, acceptances, notices: [] };
 }

@@ -7,7 +7,7 @@ A portfolio demo for LinkedIn: a board where blood donors register and recipient
 - **Fake data only.** Never add real names, phone numbers, emails or hospitals' private contacts. All names are made up: the registration form asks for a made-up full name (first and family name), and the seed users have invented first names only. Seed data uses `@example.com` emails and clearly fake phone numbers (e.g. `+961 00 000 001`). Never commit real personal information.
 - **Demo banner and disclaimer on every page.** A visible banner says this is a demo with fake data, and the disclaimer says the app does not replace a hospital or blood bank (in an emergency, contact them directly). Both appear in every language the app supports.
 - **Contact details stay hidden** until a donor accepts a specific request. Only the recipient who posted that request can then see that donor's contact method.
-- **Users can delete their data.** "Delete my data" removes the user's profile and everything linked to them (their requests, their acceptances, their eligibility outcome and last donation date).
+- **Users can delete their data.** "Delete my data" removes the user's profile and everything linked to them (their requests, their acceptances, their notices, their eligibility outcome and last donation date, and their name in anyone's cancel notice).
 - **Requests expire automatically** after their deadline: hide them from the board and remove them from storage.
 - **Eligibility self-check rules** (see the section below):
   - Based on Lebanon's Ministry of Public Health (MoPH) donor criteria. The source and its verification status are noted in the rules file.
@@ -54,7 +54,10 @@ js/date-field.js         – the day / month / year date box with its calendar b
 js/i18n.js               – interface text (English; Arabic if step 13 is done)
 js/seed.js               – fake demo users and requests
 js/acceptance.js         – accepting a request and who may see the donor's contact (pure functions)
-js/profiles.js           – which profiles the visitor can switch between (pure functions)
+js/profiles.js           – which profiles the visitor can switch between, and what "Delete my data" removes (pure functions)
+js/notices.js            – cancel notices for donors: creating, removing and the 7-day limit (pure functions)
+js/notice-banner.js      – draws the notices as in-page banners with a "Got it" button
+js/scroll.js             – slow smooth scroll used after accepting a request
 js/confirm-box.js        – the shared in-page "Are you sure?" box (Reset demo data, Cancel request, Delete my data)
 tests.html + tests/      – automatic tests for registration and the profile switcher (open /tests.html on the local server)
 ```
@@ -69,6 +72,7 @@ tests.html + tests/      – automatic tests for registration and the profile sw
   - `eligibility` = `{ outcome: "may-donate" | "wait" | "ask-blood-bank" | "not-eligible", waitUntil: date (only when outcome is "wait"), askBloodBank: true (only on a wait where an "ask" rule also applied) }`
 - **request**: `id, requesterId, bloodType, hospital, city, urgency (low|medium|high|critical), deadline, createdAt`
 - **acceptance**: `requestId, donorId, acceptedAt`
+- **notice** (step 11b): `id, donorId, kind ("cancelled"|"generic"), createdAt`, plus `requesterName, bloodType, hospital, city` on a `cancelled` one only. It is removed after 7 days at the latest.
 
 The self-check answers (including any tattoo, piercing, surgery, transfusion or birth month) are **not** part of the data model on purpose.
 
@@ -226,17 +230,18 @@ Each step ends with a test. Don't start the next step until the current one work
 16. **Polish + README.** Small fixes left over from the design pass, keyboard and screen-reader basics, and a README with screenshots, the compatibility chart, how the eligibility self-check works (with the MoPH source and the privacy design), the privacy note and the live link.
     *Test:* it works well on a phone, and the README explains the project to a recruiter.
 
-## Planned: step 11b (cancel notices, not started)
+## Step 11b: cancel notices (done)
 
-A donor who accepted a request is told in the page when the recipient cancels it. Agreed defaults, to be built in a fresh session after step 12 is committed:
+A donor who accepted a request is told in the page when it is cancelled. Built after step 12.
 
-- **In-page banner, never a browser popup.** It shows when the donor opens the site or switches to that donor profile, e.g. "Request cancelled: Dana Demo cancelled the request for B+ blood at Cedar Demo Hospital, Beirut. Thank you for offering to help." with a "Got it" button that removes it for good. Several notices stack, each with its own "Got it".
-- **Only the donor who had accepted that request** is notified.
-- **A notice stores only** the donor's id, the recipient's made-up name, blood type, hospital, city and the time of cancelling: no contact details and no reason.
-- **Only "Cancel request" creates one.** Deadline expiry does not. A recipient using "Delete my data" does not either, because the notice would keep their name in saved data and break "no trace".
-- **A notice is cleared** by "Got it", by the donor's "Delete my data", and by "Reset demo data".
-- **Data shape:** a new `notices` list in the saved data, so `DATA_VERSION` goes from 3 to 4 (old saved data is replaced by the seed once). `data-check.js` checks each notice field by field and requires it to point at an existing donor.
-- **Files:** a new pure `js/notices.js` with tests, a small change in `cancelRequest` in `store.js`, the banner in `app.js` and `index.html`, text in `i18n.js`, and notes in CLAUDE.md and the README privacy section.
+- **In-page banner, never a browser popup** (`js/notice-banner.js`, drawn at the top of the page for the donor being viewed). It shows on load and when switching to that donor profile, e.g. "Request cancelled: Dana Demo cancelled the request for B+ blood at Cedar Demo Hospital, Beirut. Thank you for offering to help." Each notice has its own "Got it" button.
+- **Only the donor who had accepted that request** is notified. Nobody else.
+- **Two shapes of notice** (saved in `notices`, see the data model): a full one when the recipient presses "Cancel request", and a generic one ("A request you accepted was cancelled. Thank you for offering to help.", with no name, hospital, blood type or city) when a recipient uses "Delete my data" and had accepted requests. A notice never holds contact details or a reason.
+- **Expiry never notifies.** A request reaching its deadline just disappears.
+- **A notice is cleared** by "Got it", by the donor's "Delete my data", by "Reset demo data", and automatically after 7 days (`withoutOldNotices(data, now)` in `js/notices.js`, which takes `now` like request expiry; it runs on load and in the 60-second check). A donor who never returns therefore never leaves a recipient's name in storage for more than 7 days.
+- **When a recipient deletes their profile**, any full notice that names them (matched by their made-up name) is turned into a generic one in the same step, so their name does not stay behind. If two recipients share a name, both lose their detail, which is the safe direction.
+- **Data version 4.** Saved version 3 data is upgraded, not reseeded: it keeps its profiles, requests and acceptances and gets `notices: []` (`upgradeSavedData` in `js/data-check.js`). `data-check.js` checks each notice field by field and requires it to point at an existing donor.
+- **Files:** `js/notices.js` (pure rules), `js/notice-banner.js` (drawing), `store.js` (`cancelRequest`, `deleteMyData`, `dismissNotice`, `removeOldNotices`), `js/profiles.js` (`withoutUser`), tests in `tests/notice-tests.js`.
 
 ## Later (not planned yet)
 

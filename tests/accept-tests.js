@@ -8,7 +8,7 @@ import { renderBoard, renderAccepted } from "../js/board.js";
 import { isValidData, parseStoredData } from "../js/data-check.js";
 import { createSeedData } from "../js/seed.js";
 
-const VERSION = 3;
+const VERSION = 4;
 const NOW = new Date();
 
 // Seed data (with r4 already expired) and no acceptances, unless given.

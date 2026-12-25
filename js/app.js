@@ -2,12 +2,14 @@
 // and wires up the buttons. Later steps will add more wiring here.
 
 import { t, getLanguage } from "./i18n.js";
-import { loadData, getData, resetDemoData, getCurrentUser, setCurrentUser, addUser, updateUser, cancelRequest, acceptRequest, deleteMyData, removeExpiredRequests } from "./store.js";
+import { loadData, getData, resetDemoData, getCurrentUser, setCurrentUser, addUser, updateUser, cancelRequest, acceptRequest, deleteMyData, removeExpiredRequests, removeOldNotices, dismissNotice } from "./store.js";
 import { checkExpiry, EXPIRY_CHECK_SECONDS } from "./requests.js";
 import { BLOOD_TYPES, formatBloodType, matchingDonors } from "./matching.js";
 import { acceptanceView, myAcceptedRequests } from "./acceptance.js";
 import { renderBoard, renderAccepted } from "./board.js";
 import { slideTo } from "./scroll.js";
+import { renderNotices } from "./notice-banner.js";
+import { noticesFor } from "./notices.js";
 import { createConfirmBox } from "./confirm-box.js";
 import { setUpRequestForm, renderRequestPanel } from "./request-form.js";
 import { myProfiles, shouldShowProfileSwitcher } from "./profiles.js";
@@ -86,6 +88,25 @@ function cancelOwnRequest(requestId) {
   document.getElementById("board-title").focus(); // the card that had focus is gone
 }
 
+// --- Cancel notices (donors only) ---
+
+// Shows the notices of the donor being viewed (nothing for anybody else).
+function drawNotices() {
+  const user = getCurrentUser();
+  const container = document.getElementById("notices");
+  container.setAttribute("aria-label", t("noticesLabel"));
+  renderNotices(container, user?.role === "donor" ? noticesFor(getData(), user.id) : [], dismissOwnNotice);
+}
+
+// Called when the donor presses "Got it": the notice (and the name in it) is removed from saved data.
+function dismissOwnNotice(noticeId) {
+  dismissNotice(noticeId, getCurrentUser());
+  drawNotices();
+  // The button that had focus is gone: focus the notices, or the board when none are left.
+  const notices = document.getElementById("notices");
+  (notices.hidden ? document.getElementById("board-title") : notices).focus({ preventScroll: true });
+}
+
 // --- "Viewing as" line in the header ---
 
 // Shows "Viewing as: …" for the current user (no contact details here).
@@ -106,6 +127,7 @@ function renderViewingAs() {
   document.getElementById("delete-area").hidden = !user; // only a viewed profile can be deleted
   renderRequestPanel(user); // only recipients see the "Post a request" form
   drawBoard(); // and only the owner of a request sees its cancel button
+  drawNotices(); // and only a donor sees the notices about their cancelled requests
 }
 
 // The "Switch profile" dropdown lists only the profiles this visitor registered.
@@ -604,10 +626,15 @@ try {
   setUpRegisterForm();
   // Every minute: redraw the board only if a request actually expired, so a
   // form being typed in or an open question box is left alone otherwise.
-  const expiryCheck = () => checkExpiry(removeExpiredRequests, () => {
-    drawBoard();
-    renderDataSummary();
-  });
+  const expiryCheck = () => {
+    checkExpiry(removeExpiredRequests, () => {
+      drawBoard();
+      renderDataSummary();
+    });
+    if (removeOldNotices() > 0) { // notices left unread for a week
+      drawNotices();
+    }
+  };
   setInterval(expiryCheck, EXPIRY_CHECK_SECONDS * 1000);
   // Browsers slow down or pause timers in a hidden tab or while the computer
   // sleeps, so also check the moment the visitor comes back to this tab.

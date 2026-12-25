@@ -32,7 +32,7 @@ const withoutField = (field) => {
 };
 function dataWith(change) {
   const data = createSeedData();
-  data.version = 3;
+  data.version = 4;
   for (const user of data.users) {
     user.isSeed = true;
   }

@@ -19,7 +19,7 @@
 
   <main>
     <h1>Tests</h1>
-    <p>These tests check the registration forms, the profile switcher, the eligibility self-check, the "Available now" switch, the check of saved data, the blood requests cancelling a request, automatic expiry of requests, matching donors to requests, accepting a request and who sees the contact, "Delete my data", and the "Are you sure?" box with made-up input. They don't change your saved demo data.</p>
+    <p>These tests check the registration forms, the profile switcher, the eligibility self-check, the "Available now" switch, the check of saved data, the blood requests cancelling a request, automatic expiry of requests, matching donors to requests, accepting a request and who sees the contact, "Delete my data", cancel notices for donors, and the "Are you sure?" box with made-up input. They don't change your saved demo data.</p>
     <p class="test-summary" id="summary" role="status">Running…</p>
     <ul class="test-list" id="results"></ul>
     <p><a href="index.html">Back to the app</a></p>
@@ -39,12 +39,13 @@
     import { runTests as runConfirmBoxTests } from "./tests/confirm-box-tests.js";
     import { runTests as runAcceptTests } from "./tests/accept-tests.js";
     import { runTests as runDeleteTests } from "./tests/delete-tests.js";
+    import { runTests as runNoticeTests } from "./tests/notice-tests.js";
 
     document.getElementById("banner").textContent = t("demoBanner");
     document.getElementById("disclaimer-label").textContent = t("disclaimerLabel");
     document.getElementById("disclaimer").textContent = t("disclaimer");
 
-    const results = [...runRegistrationTests(), ...runProfileTests(), ...runEligibilityTests(), ...runAvailabilityTests(), ...runStorageTests(), ...runRequestTests(), ...runCancelTests(), ...runExpiryTests(), ...runMatchingTests(), ...runConfirmBoxTests(), ...runAcceptTests(), ...runDeleteTests()];
+    const results = [...runRegistrationTests(), ...runProfileTests(), ...runEligibilityTests(), ...runAvailabilityTests(), ...runStorageTests(), ...runRequestTests(), ...runCancelTests(), ...runExpiryTests(), ...runMatchingTests(), ...runConfirmBoxTests(), ...runAcceptTests(), ...runDeleteTests(), ...runNoticeTests()];
     const failed = results.filter((result) => !result.passed).length;
     document.getElementById("summary").textContent =
       failed === 0 ? `All ${results.length} tests passed.` : `${failed} of ${results.length} tests FAILED.`;

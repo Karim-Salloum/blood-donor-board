@@ -23,6 +23,10 @@ const USER_FIELDS = [
 const ELIGIBILITY_FIELDS = ["outcome", "waitUntil", "askBloodBank"];
 const REQUEST_FIELDS = ["id", "requesterId", "bloodType", "hospital", "city", "urgency", "deadline", "createdAt"];
 const ACCEPTANCE_FIELDS = ["requestId", "donorId", "acceptedAt"];
+const NOTICE_ID = /^n\d+$/;
+const NOTICE_KINDS = ["cancelled", "generic"];
+const FULL_NOTICE_FIELDS = ["id", "donorId", "kind", "requesterName", "bloodType", "hospital", "city", "createdAt"];
+const GENERIC_NOTICE_FIELDS = ["id", "donorId", "kind", "createdAt"];
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const USER_ID = /^u\d+$/;
 const REQUEST_ID = /^r\d+$/;
@@ -104,9 +108,35 @@ export function isValidAcceptance(acceptance, requestIds = new Set(), donorIds =
   );
 }
 
-// Users, requests and acceptances are all checked in full.
+// A notice is exactly the fields of its kind (see notices.js) and must point at a
+// donor that exists. A generic notice has no name and no request details.
+export function isValidNotice(notice, donorIds = new Set()) {
+  if (!isObject(notice) || !NOTICE_KINDS.includes(notice.kind)) {
+    return false;
+  }
+  const fields = notice.kind === "cancelled" ? FULL_NOTICE_FIELDS : GENERIC_NOTICE_FIELDS;
+  if (Object.keys(notice).length !== fields.length || !Object.keys(notice).every((field) => fields.includes(field))) {
+    return false;
+  }
+  const basics =
+    typeof notice.id === "string" && NOTICE_ID.test(notice.id) &&
+    typeof notice.donorId === "string" && donorIds.has(notice.donorId) &&
+    isTimestamp(notice.createdAt);
+  if (notice.kind === "generic") {
+    return basics;
+  }
+  return (
+    basics &&
+    isText(notice.requesterName, LIMITS.nameMax) &&
+    BLOOD_TYPES.includes(notice.bloodType) &&
+    CITIES.includes(notice.city) &&
+    hospitalsIn(notice.city).includes(notice.hospital)
+  );
+}
+
+// Users, requests, acceptances and notices are all checked in full.
 export function isValidData(data) {
-  if (!isObject(data) || !Array.isArray(data.users) || !Array.isArray(data.requests) || !Array.isArray(data.acceptances)) {
+  if (!isObject(data) || !Array.isArray(data.users) || !Array.isArray(data.requests) || !Array.isArray(data.acceptances) || !Array.isArray(data.notices)) {
     return false;
   }
   const ids = new Set(data.users.map((user) => user?.id));
@@ -120,8 +150,20 @@ export function isValidData(data) {
     data.requests.every((request) => isValidRequest(request, recipientIds)) &&
     requestIds.size === data.requests.length && // no two requests share an id
     data.acceptances.every((acceptance) => isValidAcceptance(acceptance, requestIds, donorIds)) &&
-    new Set(acceptedRequests).size === acceptedRequests.length // a request is accepted by one donor only
+    new Set(acceptedRequests).size === acceptedRequests.length && // a request is accepted by one donor only
+    data.notices.every((notice) => isValidNotice(notice, donorIds)) &&
+    new Set(data.notices.map((notice) => notice?.id)).size === data.notices.length // no two notices share an id
   );
+}
+
+// Data saved by an older version of the app is upgraded instead of thrown away,
+// so visitors keep their profiles and requests. Version 3 had no notices list:
+// it gets an empty one. Anything else is returned unchanged.
+export function upgradeSavedData(data, version) {
+  if (isObject(data) && version === 4 && data.version === 3 && !("notices" in data)) {
+    return { ...data, version: 4, notices: [] };
+  }
+  return data;
 }
 
 // Turns the saved text into data, or returns null if it is missing, not JSON,
@@ -136,5 +178,6 @@ export function parseStoredData(text, version) {
   } catch {
     return null;
   }
+  data = upgradeSavedData(data, version);
   return isObject(data) && data.version === version && isValidData(data) ? data : null;
 }

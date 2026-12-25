@@ -44,7 +44,7 @@ function makeData() {
     { requestId: "r3", donorId: "u9", acceptedAt: stamp },
     { requestId: "r9", donorId: "u11", acceptedAt: stamp },
   ];
-  return { version: 3, users, requests, acceptances };
+  return { version: 4, users, requests, acceptances, notices: [] };
 }
 
 const ids = (list, field = "id") => list.map((item) => item[field]).join(",");
@@ -132,7 +132,7 @@ export const tests = [
     () => withStorage(makeData(), "u9", () => {
       const result = deleteMyData("u9");
       const raw = localStorage.getItem(DATA_KEY);
-      return result.ok && !["Sam Smith", "+961 00 000 901", "2026-10-03", "2031-02-09", '"u9"'].some((piece) => raw.includes(piece)) && parseStoredData(raw, 3) !== null;
+      return result.ok && !["Sam Smith", "+961 00 000 901", "2026-10-03", "2031-02-09", '"u9"'].some((piece) => raw.includes(piece)) && parseStoredData(raw, 4) !== null;
     })],
   ["Store: deleting a recipient leaves no trace of their name or contact in the saved text",
     () => withStorage(makeData(), "u10", () => {
@@ -156,7 +156,7 @@ export const tests = [
       return result.ok === false && localStorage.getItem(DATA_KEY) === before && localStorage.getItem(USER_KEY) === "u9";
     })],
   ["Store: the data still passes the saved-data check after every deletion in a row",
-    () => withStorage(makeData(), "u9", () => ["u10", "u9", "u12", "u11"].every((id) => { deleteMyData(id); return parseStoredData(localStorage.getItem(DATA_KEY), 3) !== null; }))],
+    () => withStorage(makeData(), "u9", () => ["u10", "u9", "u12", "u11"].every((id) => { deleteMyData(id); return parseStoredData(localStorage.getItem(DATA_KEY), 4) !== null; }))],
   ["Store: after deleting the newest profile, the next registered profile gets a free id and no old link",
     () => withStorage(makeData(), "u12", () => { deleteMyData("u12"); return !getData().users.some((u) => u.id === "u12") && !getData().requests.some((r) => r.requesterId === "u12"); })],
 

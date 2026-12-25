@@ -27,7 +27,7 @@ const threeRequests = () => createSeedData().requests.filter((item) => ["r1", "r
 
 function dataWithAcceptances(acceptances = ACCEPTANCES) {
   const data = createSeedData();
-  data.version = 3;
+  data.version = 4;
   data.requests = threeRequests();
   for (const user of data.users) {
     user.isSeed = true;

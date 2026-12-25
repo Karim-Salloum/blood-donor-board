@@ -7,6 +7,7 @@
 // Pure functions only (no page or storage code), so tests.html can test them.
 
 import { withoutRequest } from "./requests.js";
+import { withGenericNotices, withoutNameInNotices, withoutDonorNotices } from "./notices.js";
 
 // The visitor's own profiles, in the order they were registered.
 export function myProfiles(users) {
@@ -36,18 +37,28 @@ export function profileAfterDelete(users, deletedId) {
 //   - every request they posted, together with the acceptances on those requests
 //     (the same clean-up as cancelling a request: withoutRequest),
 //   - every acceptance where they are the donor. The request they accepted stays
-//     on the board, open again.
+//     on the board, open again,
+//   - their notices (as a donor), and their name in anybody else's notices: those
+//     become generic ones. The donors whose accepted request disappears because
+//     this recipient was deleted get a generic notice ("A request you accepted was
+//     cancelled.") with no name and no request details.
 // Returns a new object (the data passed in is not changed), or null when there
 // is nothing to delete: no such user, or a fake seed user, which can't be deleted.
-export function withoutUser(data, userId) {
+export function withoutUser(data, userId, now = new Date()) {
   const user = data.users.find((candidate) => candidate.id === userId);
   if (!user || user.isSeed) {
     return null;
   }
-  let result = data;
-  for (const request of data.requests.filter((candidate) => candidate.requesterId === userId)) {
-    result = withoutRequest(result, request.id);
+  const requestIds = data.requests.filter((candidate) => candidate.requesterId === userId).map((candidate) => candidate.id);
+  // Notices are made while the acceptances still exist.
+  let result = withGenericNotices(data, requestIds, now);
+  if (user.role === "requester") {
+    result = withoutNameInNotices(result, user.firstName);
   }
+  for (const requestId of requestIds) {
+    result = withoutRequest(result, requestId);
+  }
+  result = withoutDonorNotices(result, userId);
   return {
     ...result,
     users: result.users.filter((candidate) => candidate.id !== userId),

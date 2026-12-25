@@ -6,7 +6,7 @@ import { isValidEligibility, isValidUser, isValidData, parseStoredData } from ".
 import { createSeedData } from "../js/seed.js";
 import { t } from "../js/i18n.js";
 
-const VERSION = 3;
+const VERSION = 4;
 
 // Data shaped like what the app saves: the fake seed users (marked isSeed)
 // plus one profile the visitor registered.
