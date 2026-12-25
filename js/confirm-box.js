@@ -9,6 +9,8 @@
 //
 // Text is set with textContent (never innerHTML).
 
+import { createIcon } from "./icons.js";
+
 let boxCount = 0;
 
 function makeButton(className, text) {
@@ -36,6 +38,9 @@ export function createConfirmBox({ trigger, message, confirmLabel, keepLabel, on
 
   const confirmButton = makeButton(calm ? "primary-button" : "danger-button", confirmLabel);
   const keepButton = makeButton("secondary-button", keepLabel);
+  if (!calm) {
+    confirmButton.prepend(createIcon("trash"));
+  }
   element.append(question, confirmButton, keepButton);
 
   let opened = false;

@@ -16,7 +16,10 @@
 </head>
 <body>
   <!-- The text inside these elements is filled in by js/app.js from js/i18n.js -->
-  <div class="demo-banner" data-i18n="demoBanner"></div>
+  <div class="demo-banner">
+    <svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path fill-rule="evenodd" d="M12 3 1 21h22L12 3zm-1 7h2v5h-2v-5zm0 6h2v2h-2v-2z"/></svg>
+    <span data-i18n="demoBanner"></span>
+  </div>
 
   <header class="site-header">
     <h1 data-i18n="appTitle"></h1>
@@ -35,12 +38,16 @@
 
     <!-- Only while a profile is being viewed. Asks first (js/confirm-box.js). -->
     <div id="delete-area" class="delete-area" hidden>
-      <button type="button" id="delete-my-data-button" class="danger-outline-button" data-i18n="deleteMyDataButton"></button>
+      <button type="button" id="delete-my-data-button" class="danger-outline-button">
+        <svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M9 3h6l1 2h4v2H4V5h4l1-2zM6 9h12l-1 12H7L6 9z"/></svg>
+        <span data-i18n="deleteMyDataButton"></span>
+      </button>
     </div>
   </header>
 
   <!-- Placed near the top so it's seen without scrolling -->
   <div class="disclaimer" role="note">
+    <svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path fill-rule="evenodd" d="M12 3 1 21h22L12 3zm-1 7h2v5h-2v-5zm0 6h2v2h-2v-2z"/></svg>
     <p>
       <strong data-i18n="disclaimerLabel"></strong>
       <span data-i18n="disclaimer"></span>
@@ -244,7 +251,10 @@
     <section class="demo-tools" aria-labelledby="demo-tools-title">
       <h2 id="demo-tools-title" data-i18n="demoToolsTitle"></h2>
       <p id="data-summary"></p>
-      <button type="button" id="reset-demo-button" data-i18n="resetDemoButton"></button>
+      <button type="button" id="reset-demo-button" class="danger-outline-button">
+        <svg class="icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><path d="M9 3h6l1 2h4v2H4V5h4l1-2zM6 9h12l-1 12H7L6 9z"/></svg>
+        <span data-i18n="resetDemoButton"></span>
+      </button>
       <p id="reset-message" class="reset-message" role="status"></p>
     </section>
   </main>

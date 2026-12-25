@@ -162,7 +162,7 @@ export const tests = [
 
   // --- Text ---
   ["Delete text: the button, question, answers and messages all come from i18n.js",
-    () => t("deleteMyDataButton") === "Delete my data" && t("deleteConfirmYes") === "Yes, delete my data" && t("deleteConfirmKeep") === "Keep my data" &&
+    () => t("deleteMyDataButton") === "Delete my data" && t("deleteConfirmYes") === "Delete my data" && t("deleteConfirmKeep") === "Keep my data" &&
       t("deleteConfirm").startsWith("Delete your profile") && t("deleteDoneNow", { name: "Sam Smith" }) === "Profile deleted. Now viewing Sam Smith." && t("deleteDoneNone") === "Profile deleted."],
 ];
 

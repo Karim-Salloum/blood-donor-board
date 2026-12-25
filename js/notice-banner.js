@@ -1,9 +1,10 @@
 // Draws the cancel notices (step 11b) for the donor being viewed, as in-page
-// banners (never a browser popup). Each has its own "Got it" button.
+// banners (never a browser popup). Each has its own "Dismiss notice" button.
 // Everything is set with textContent, so a name is always shown as plain text.
 
 import { t } from "./i18n.js";
 import { formatBloodType } from "./matching.js";
+import { createIcon } from "./icons.js";
 
 function noticeText(notice) {
   if (notice.kind === "cancelled") {
@@ -29,10 +30,10 @@ export function renderNotices(container, notices, onDismiss) {
       text.textContent = noticeText(notice);
       const button = document.createElement("button");
       button.type = "button";
-      button.className = "primary-button";
+      button.className = "secondary-button";
       button.textContent = t("noticeGotIt");
       button.addEventListener("click", () => onDismiss?.(notice.id));
-      banner.append(text, button);
+      banner.append(createIcon("info"), text, button);
       return banner;
     }),
   );

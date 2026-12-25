@@ -8,6 +8,7 @@ import { t } from "./i18n.js";
 import { formatBloodType } from "./matching.js";
 import { URGENCIES, columnFor, sortRequests, canCancel } from "./requests.js";
 import { createConfirmBox } from "./confirm-box.js";
+import { createIcon } from "./icons.js";
 
 // The "Accept this request" button and its in-page question (the shared box in
 // confirm-box.js). Only "Yes, accept request" calls onAccept.
@@ -51,6 +52,7 @@ function createCancelControls(request, onCancel) {
 
   const cancelButton = make("button", "danger-outline-button", t("cancelRequestButton"));
   cancelButton.type = "button";
+  cancelButton.prepend(createIcon("trash"));
   cancelButton.setAttribute("aria-label", t("cancelRequestAria", {
     bloodType: formatBloodType(String(request.bloodType)), hospital: String(request.hospital),
   }));

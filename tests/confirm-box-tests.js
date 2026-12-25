@@ -40,18 +40,18 @@ export const tests = [
   // --- The reset wording ---
   ["Reset box: the question reads 'Reset demo data? This removes every profile and request you added and restores the original fake data.'",
     () => t("resetConfirm") === "Reset demo data? This removes every profile and request you added and restores the original fake data."],
-  ["Reset box: the buttons read 'Yes, reset' and 'Keep my data'", () => t("resetConfirmYes") === "Yes, reset" && t("resetConfirmKeep") === "Keep my data"],
+  ["Reset box: the buttons read 'Reset demo data' and 'Keep my data'", () => t("resetConfirmYes") === "Reset demo data" && t("resetConfirmKeep") === "Keep my data"],
 
   // --- Opening ---
   ["Box: it is closed to begin with, and the button that opens it is showing",
     () => withBox(({ trigger, box }) => box.element.hidden === true && trigger.hidden === false && box.isOpen() === false)],
   ["Box: pressing the button opens it and hides that button",
     () => withBox(({ trigger, box }) => { trigger.click(); return box.element.hidden === false && trigger.hidden === true && box.isOpen(); })],
-  ["Box: it shows the question and exactly two buttons, 'Yes, reset' then 'Keep my data'",
+  ["Box: it shows the question and exactly two buttons, 'Reset demo data' then 'Keep my data'",
     () => withBox(({ trigger, box }) => {
       trigger.click();
       return box.element.textContent.startsWith(t("resetConfirm")) &&
-        [...box.element.querySelectorAll("button")].map((item) => item.textContent).join("|") === "Yes, reset|Keep my data";
+        [...box.element.querySelectorAll("button")].map((item) => item.textContent).join("|") === "Reset demo data|Keep my data";
     })],
   ["Box: 'Keep my data' is the default, so it has the focus when the box opens",
     () => withBox(({ trigger, box }) => { trigger.click(); return document.activeElement === button(box, "Keep my data"); })],
@@ -77,11 +77,11 @@ export const tests = [
   ["Keep: a click outside does not steal the focus from what was clicked",
     () => withBox(({ trigger, outside, box }) => { trigger.click(); outside.focus(); press(outside, "pointerdown"); return document.activeElement === outside; })],
   ["Keep: pressing inside the box (on its text or buttons) does not close it",
-    () => withBox(({ trigger, box }) => { trigger.click(); press(box.element.querySelector("p"), "pointerdown"); press(button(box, "Yes, reset"), "pointerdown"); return box.isOpen(); })],
+    () => withBox(({ trigger, box }) => { trigger.click(); press(box.element.querySelector("p"), "pointerdown"); press(button(box, "Reset demo data"), "pointerdown"); return box.isOpen(); })],
 
   // --- Confirming ---
-  ["Confirm: 'Yes, reset' runs the action exactly once and closes the box",
-    () => withBox(({ trigger, box, log }) => { trigger.click(); button(box, "Yes, reset").click(); return log.join() === "confirmed" && box.element.hidden && trigger.hidden === false; })],
+  ["Confirm: 'Reset demo data' runs the action exactly once and closes the box",
+    () => withBox(({ trigger, box, log }) => { trigger.click(); button(box, "Reset demo data").click(); return log.join() === "confirmed" && box.element.hidden && trigger.hidden === false; })],
   ["Confirm: the action never runs from opening, keeping, Escape or an outside click",
     () => withBox(({ trigger, outside, box, log }) => {
       trigger.click(); button(box, "Keep my data").click();
@@ -92,7 +92,7 @@ export const tests = [
   ["Confirm: it can be opened and kept again and again, then confirmed once",
     () => withBox(({ trigger, box, log }) => {
       for (let round = 0; round < 3; round += 1) { trigger.click(); button(box, "Keep my data").click(); }
-      trigger.click(); button(box, "Yes, reset").click();
+      trigger.click(); button(box, "Reset demo data").click();
       return log.length === 1;
     })],
 
@@ -108,8 +108,8 @@ export const tests = [
     () => withBox(({ trigger, box }) => { box.open(); box.open(); escape(); return box.element.hidden && trigger.hidden === false; })],
 
   // --- Style ---
-  ["Style: 'Yes, reset' is a destructive button and 'Keep my data' is not",
-    () => withBox(({ box }) => button(box, "Yes, reset").classList.contains("danger-button") && !button(box, "Keep my data").className.includes("danger"))],
+  ["Style: 'Reset demo data' is a destructive button and 'Keep my data' is not",
+    () => withBox(({ box }) => button(box, "Reset demo data").classList.contains("danger-button") && !button(box, "Keep my data").className.includes("danger"))],
 
   // --- Safe text ---
   ["Safe: the question and button text are plain text, never HTML",

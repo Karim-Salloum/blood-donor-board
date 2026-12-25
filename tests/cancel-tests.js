@@ -76,7 +76,7 @@ function withBoardElements(run) {
 const cancelButtonsOnBoard = (user) =>
   withBoardElements(() => {
     renderBoard(threeRequests(), { user });
-    // Each owned card has 3 buttons (Cancel request, and Yes / Keep it inside the question): count the first kind.
+    // Each owned card has 3 buttons (Cancel request, and Yes / Keep this request inside the question): count the first kind.
     return [...document.querySelectorAll("#board-positive button, #board-negative button")].filter((button) => button.textContent === "Cancel request").length;
   });
 
@@ -108,41 +108,41 @@ export const tests = [
       const box = card.querySelector(".confirm-box");
       return box.hidden === false && box.textContent.includes("Cancel this request? This can't be undone.");
     })],
-  ["Cancel question: it offers exactly 'Yes, cancel request' and 'Keep it'",
+  ["Cancel question: it offers exactly 'Cancel this request' and 'Keep this request'",
     () => onPage(ownerCard().card, () => {
       const card = document.body.lastElementChild;
       buttonText(card, "Cancel request").click();
-      return buttonsIn(card.querySelector(".confirm-box")).map((button) => button.textContent).join("|") === "Yes, cancel request|Keep it";
+      return buttonsIn(card.querySelector(".confirm-box")).map((button) => button.textContent).join("|") === "Cancel this request|Keep this request";
     })],
-  ["Cancel question: 'Keep it' has the focus when it opens (it is the default)",
+  ["Cancel question: 'Keep this request' has the focus when it opens (it is the default)",
     () => onPage(ownerCard().card, () => {
       const card = document.body.lastElementChild;
       buttonText(card, "Cancel request").click();
-      return document.activeElement === buttonText(card, "Keep it");
+      return document.activeElement === buttonText(card, "Keep this request");
     })],
   ["Cancel question: while it is open the plain 'Cancel request' button is hidden",
     () => { const { card } = ownerCard(); buttonText(card, "Cancel request").click(); return buttonText(card, "Cancel request").hidden === true; }],
 
-  // --- "Keep it" changes nothing ---
-  ["Keep it: nothing is cancelled and the question closes",
+  // --- "Keep this request" changes nothing ---
+  ["Keep this request: nothing is cancelled and the question closes",
     () => {
       const { card, cancelled } = ownerCard();
       return onPage(card, () => {
         buttonText(card, "Cancel request").click();
-        buttonText(card, "Keep it").click();
+        buttonText(card, "Keep this request").click();
         return cancelled.length === 0 && card.querySelector(".confirm-box").hidden === true && buttonText(card, "Cancel request").hidden === false;
       });
     }],
-  ["Keep it: the focus goes back to the 'Cancel request' button",
+  ["Keep this request: the focus goes back to the 'Cancel request' button",
     () => {
       const { card } = ownerCard();
       return onPage(card, () => {
         buttonText(card, "Cancel request").click();
-        buttonText(card, "Keep it").click();
+        buttonText(card, "Keep this request").click();
         return document.activeElement === buttonText(card, "Cancel request");
       });
     }],
-  ["Keep it: the Escape key does the same and cancels nothing",
+  ["Keep this request: the Escape key does the same and cancels nothing",
     () => {
       const { card, cancelled } = ownerCard();
       return onPage(card, () => {
@@ -151,36 +151,36 @@ export const tests = [
         return cancelled.length === 0 && card.querySelector(".confirm-box").hidden === true;
       });
     }],
-  ["Keep it: opening and closing the question several times still cancels nothing",
+  ["Keep this request: opening and closing the question several times still cancels nothing",
     () => {
       const { card, cancelled } = ownerCard();
       return onPage(card, () => {
         for (let round = 0; round < 3; round += 1) {
           buttonText(card, "Cancel request").click();
-          buttonText(card, "Keep it").click();
+          buttonText(card, "Keep this request").click();
         }
         return cancelled.length === 0;
       });
     }],
   ["Cancelling: pressing 'Cancel request' alone does not cancel anything",
     () => { const { card, cancelled } = ownerCard(); onPage(card, () => buttonText(card, "Cancel request").click()); return cancelled.length === 0; }],
-  ["Cancelling: only 'Yes, cancel request' cancels, and it names this request",
+  ["Cancelling: only 'Cancel this request' cancels, and it names this request",
     () => {
       const { card, cancelled } = ownerCard();
       return onPage(card, () => {
         buttonText(card, "Cancel request").click();
-        buttonText(card, "Yes, cancel request").click();
+        buttonText(card, "Cancel this request").click();
         return cancelled.join() === "r1";
       });
     }],
 
   // --- Style: destructive, and different from the safe choice ---
-  ["Style: 'Cancel request' and 'Yes, cancel request' are destructive buttons, 'Keep it' is not",
+  ["Style: 'Cancel request' and 'Cancel this request' are destructive buttons, 'Keep this request' is not",
     () => {
       const { card } = ownerCard();
       return buttonText(card, "Cancel request").classList.contains("danger-outline-button") &&
-        buttonText(card, "Yes, cancel request").classList.contains("danger-button") &&
-        !buttonText(card, "Keep it").className.includes("danger");
+        buttonText(card, "Cancel this request").classList.contains("danger-button") &&
+        !buttonText(card, "Keep this request").className.includes("danger");
     }],
   ["Style: the cancel buttons say what they do in words (not colour alone)",
     () => { const { card } = ownerCard(); return buttonsIn(card).every((button) => button.textContent.length > 4); }],
@@ -222,7 +222,7 @@ export const tests = [
 
   ["Cancel: its text exists in i18n.js",
     () => t("cancelRequestButton") === "Cancel request" && t("cancelConfirmText") === "Cancel this request? This can't be undone." &&
-      t("cancelConfirmYes") === "Yes, cancel request" && t("cancelConfirmKeep") === "Keep it" && t("requestCancelled") !== "requestCancelled"],
+      t("cancelConfirmYes") === "Cancel this request" && t("cancelConfirmKeep") === "Keep this request" && t("requestCancelled") !== "requestCancelled"],
 ];
 
 // Runs every test and returns [{ name, passed }]. A test that crashes counts as failed.

@@ -130,10 +130,10 @@ export const tests = [
   ["Donor deletion: deleting a donor creates no notices",
     () => withoutUser(makeData(), "u9", NOW).notices.length === 0],
 
-  // --- Got it, and seven days ---
-  ["Got it: removes that one notice only", () => ids(withoutNotice(makeData([full("n1", "u9"), full("n2", "u9")]), "n1").notices) === "n2"],
-  ["Got it: an unknown id changes nothing", () => withoutNotice(makeData([full("n1", "u9")]), "n9").notices.length === 1],
-  ["Got it: noticesFor lists only that donor's notices", () => ids(noticesFor(makeData([full("n1", "u9"), full("n2", "u11")]), "u11")) === "n2"],
+  // --- Dismiss notice, and seven days ---
+  ["Dismiss notice: removes that one notice only", () => ids(withoutNotice(makeData([full("n1", "u9"), full("n2", "u9")]), "n1").notices) === "n2"],
+  ["Dismiss notice: an unknown id changes nothing", () => withoutNotice(makeData([full("n1", "u9")]), "n9").notices.length === 1],
+  ["Dismiss notice: noticesFor lists only that donor's notices", () => ids(noticesFor(makeData([full("n1", "u9"), full("n2", "u11")]), "u11")) === "n2"],
   ["Seven days: the limit is 7", () => NOTICE_DAYS === 7],
   ["Seven days: a notice 6 days 23 hours old is kept", () => !isOldNotice(full("n1", "u9", new Date(NOW.getTime() - 6.99 * DAY_MS).toISOString()), NOW)],
   ["Seven days: a notice exactly 7 days old is removed", () => isOldNotice(full("n1", "u9", ago(7)), NOW)],
@@ -179,9 +179,9 @@ export const tests = [
       return ok && saved.notices.length === 1 && saved.notices[0].donorId === "u9" && saved.requests.every((r) => r.id !== "r8"); })],
   ["Store: a recipient who isn't the owner can't cancel, so no notice is made",
     () => withStorage(json(makeData()), "u12", () => cancelRequest("r8", user("u12"), NOW) === false && getData().notices.length === 0)],
-  ["Store: only the donor it belongs to can press Got it",
+  ["Store: only the donor it belongs to can press Dismiss notice",
     () => withStorage(json(makeData([full("n1", "u9")])), "u9", () => dismissNotice("n1", user("u11")) === false && dismissNotice("n1", user("u10")) === false && getData().notices.length === 1 && dismissNotice("n1", user("u9")) === true && getData().notices.length === 0)],
-  ["Store: after Got it, no notice and no recipient name field is left in the saved text",
+  ["Store: after Dismiss notice, no notice and no recipient name field is left in the saved text",
     () => withStorage(json(makeData()), "u10", () => { cancelRequest("r8", user("u10"), NOW); dismissNotice(getData().notices[0].id, user("u9"));
       const raw = localStorage.getItem(DATA_KEY); return !raw.includes("requesterName") && JSON.parse(raw).notices.length === 0; })],
   ["Store: the recipient's name is not in a notice after they delete their profile",
@@ -199,7 +199,7 @@ export const tests = [
     () => withStorage(json(makeData([full("n1", "u9")])), "u9", () => { resetDemoData(); return getData().notices.length === 0 && JSON.parse(localStorage.getItem(DATA_KEY)).notices.length === 0; })],
 
   // --- The banner ---
-  ["Banner: one banner per notice, each with a Got it button; a full notice names the recipient and request",
+  ["Banner: one banner per notice, each with a Dismiss notice button; a full notice names the recipient and request",
     () => { const box = document.createElement("div"); document.body.append(box);
       try { renderNotices(box, [full("n1", "u9"), generic("n2", "u9")]);
         return box.children.length === 2 && box.hidden === false && box.querySelectorAll("button").length === 2 &&
@@ -207,13 +207,13 @@ export const tests = [
   ["Banner: a generic notice says only that a request was cancelled",
     () => { const box = document.createElement("div"); document.body.append(box);
       try { renderNotices(box, [generic("n2", "u9")]); return box.textContent.includes("A request you accepted was cancelled.") && !box.textContent.includes("Dana"); } finally { box.remove(); } }],
-  ["Banner: Got it passes the notice id on", () => { const box = document.createElement("div"); const got = [];
+  ["Banner: Dismiss notice passes the notice id on", () => { const box = document.createElement("div"); const got = [];
     renderNotices(box, [full("n1", "u9"), generic("n2", "u9")], (id) => got.push(id)); box.querySelectorAll("button")[1].click(); return got.join() === "n2"; }],
   ["Banner: with no notices it is empty and hidden", () => { const box = document.createElement("div"); renderNotices(box, []); return box.hidden === true && box.children.length === 0; }],
   ["Banner: a name is shown as plain text, never as HTML",
     () => { const box = document.createElement("div"); renderNotices(box, [full("n1", "u9", ago(0), "<b>Sam</b>")]); return box.querySelector("b") === null && box.textContent.includes("<b>Sam</b>"); }],
   ["Banner text: comes from i18n.js",
-    () => t("noticeGotIt") === "Got it" && t("noticeGeneric").startsWith("A request you accepted was cancelled.") && t("noticeCancelled", { name: "A", bloodType: "B", hospital: "C", city: "D" }).startsWith("Request cancelled: A cancelled")],
+    () => t("noticeGotIt") === "Dismiss notice" && t("noticeGeneric").startsWith("A request you accepted was cancelled.") && t("noticeCancelled", { name: "A", bloodType: "B", hospital: "C", city: "D" }).startsWith("Request cancelled: A cancelled")],
 ];
 
 // Runs every test and returns [{ name, passed }]. A test that crashes counts as failed.

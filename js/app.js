@@ -195,8 +195,9 @@ function renderEligibility(check) {
     wait: eligibility?.waitUntil && messages.outcomeWait.replace("{date}", formatDay(eligibility.waitUntil)),
     "not-eligible": messages.outcomeNotEligible,
   };
-  document.getElementById("eligibility-outcome").textContent =
-    eligibility ? texts[eligibility.outcome] : messages.notTaken;
+  const outcomeLabel = document.getElementById("eligibility-outcome");
+  outcomeLabel.textContent = eligibility ? texts[eligibility.outcome] : messages.notTaken;
+  outcomeLabel.dataset.outcome = eligibility?.outcome ?? ""; // only for the colour in style.css
 
   // One "Reason:" message holding every reason from this check only.
   const reasons = check?.reasons ?? [];
@@ -645,5 +646,7 @@ try {
   });
 } catch (error) {
   console.error("The page could not be drawn.", error);
-  document.getElementById("reset-message").textContent = t("startupError");
+  const startup = document.getElementById("reset-message");
+  startup.className = "field-error"; // an error must not look like a success
+  startup.textContent = t("startupError");
 }

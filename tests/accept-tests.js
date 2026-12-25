@@ -142,7 +142,7 @@ export const tests = [
       const box = document.querySelector("#board-positive .confirm-box");
       return box.hidden === false && document.activeElement.textContent === "Not now" && accepted.length === 0;
     }); }],
-  ["Question: 'Yes, accept request' accepts, and 'Not now' does not",
+  ["Question: 'Accept and share my contact' accepts, and 'Not now' does not",
     () => { const data = dataWith(); return withBoardElements(() => {
       const viewer = user(data, "u3");
       const accepted = [];
@@ -152,7 +152,7 @@ export const tests = [
       find("Not now").click();
       const keptOut = accepted.length === 0;
       find("Accept this request").click();
-      find("Yes, accept request").click();
+      find("Accept and share my contact").click();
       return keptOut && accepted.join() === "r3";
     }); }],
 

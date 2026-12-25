@@ -1,52 +1,56 @@
-/* Design pass (step 14). Every color, space, radius and font size comes from the
-   variables below, so the whole look can be changed in this one place.
+/* Visual foundation (steps 14 and 14a). Every colour, space, radius, font size
+   and icon shape comes from the variables below, so the whole look (a dark theme,
+   say) can be changed in this one place.
    Layout uses "logical" properties (inline = start/end of a line, block = top/
    bottom) so the page flips correctly if Arabic (right-to-left) is added later.
-   Meaning (urgency, outcome, errors) is always written in words too: colour is
-   only extra. Text pairs meet WCAG AA contrast (4.5:1; 3:1 for borders). */
+   Meaning (urgency, outcome, errors) is always written in words, often with an
+   icon too: colour is only extra. Text pairs meet WCAG AA contrast (4.5:1;
+   3:1 for the borders of controls). */
 
 :root {
-  /* Neutrals */
-  --color-ink: #1f2328;
-  --color-muted: #4d5761;
-  --color-bg: #f6f7f9;
+  /* Page, cards and text */
+  --color-bg: #f9fafb;
   --color-surface: #ffffff;
-  --color-surface-soft: #eaeef2;
-  --color-border: #d0d7de;
-  --color-border-strong: #8c959f;
+  --color-surface-soft: #f8e8e9; /* blush */
+  --color-neutral-soft: #eceff1;
+  --color-text: #263238; /* charcoal */
+  --color-text-muted: #546e7a;
+  --color-border: #dde1e4; /* card edges (decoration only) */
+  --color-border-strong: #78858c; /* edges of controls */
 
-  /* Red: main action buttons only (and one thin line in the header) */
-  --color-primary: #b3121f;
-  --color-primary-dark: #8a0e18;
+  /* Burgundy: header, main buttons, headings */
+  --color-primary: #8f1d2c;
+  --color-primary-hover: #7a1825;
+  --color-primary-active: #64131e;
   --color-on-primary: #ffffff;
 
-  /* Dark header */
-  --color-header: #1f2328;
+  /* Blood red: urgency and highlights. The "text" shade is a little darker so it
+     stays readable on blush. */
+  --color-accent: #c83e4d;
+  --color-accent-text: #c23746;
+  --color-on-accent: #ffffff;
+
+  /* Destructive actions and problems */
+  --color-danger: #8f1d2c;
+  --color-danger-soft: #f8e8e9;
+
+  /* Green: success and accepted only */
+  --color-success: #43866a; /* borders and icons */
+  --color-success-text: #3d7960; /* text */
+  --color-success-soft: #e8f3ee;
+
+  /* Demo banner */
+  --color-banner: #263238;
+  --color-on-banner: #ffffff;
+
+  /* On the burgundy header */
   --color-on-header: #ffffff;
-  --color-on-header-soft: #d8dee4;
-
-  /* Destructive actions: outlined, always worded as what they do */
-  --color-danger: #8a0f1a;
-  --color-danger-dark: #5c0a10;
-  --color-danger-bg: #fde8e8;
-  --color-danger-border: #e5a3a8;
-  --color-on-header-danger: #ffd7da;
-  --color-on-header-danger-border: #ff8d96;
-
-  /* Messages */
-  --color-success: #1a7f37;
-  --color-info: #0b5cad;
-  --color-info-ink: #0b3d75;
-  --color-info-bg: #eef6ff;
-  --color-info-border: #9ec5ee;
-  --color-warning-ink: #3d2e00;
-  --color-warning-bg: #fff4c2;
-  --color-warning-border: #e0b400;
-  --color-attention-bg: #fff1d6;
-  --color-attention-border: #9a6700;
+  --color-on-header-line: rgb(255 255 255 / 0.35);
+  --color-on-header-hover: rgb(255 255 255 / 0.14);
+  --color-on-header-active: rgb(255 255 255 / 0.24);
 
   /* Keyboard focus */
-  --color-focus: #0b5cad;
+  --color-focus: #263238;
   --color-focus-on-dark: #ffffff;
 
   /* Spacing scale */
@@ -58,12 +62,12 @@
   --space-6: 2rem;
 
   /* Corners and shadows */
-  --radius-field: 6px;
-  --radius-card: 10px;
+  --radius-field: 8px;
+  --radius-card: 14px;
   --radius-pill: 999px;
-  --shadow-card: 0 1px 2px rgb(31 35 40 / 0.08), 0 1px 3px rgb(31 35 40 / 0.06);
+  --shadow-card: 0 1px 2px rgb(38 50 56 / 0.08), 0 2px 8px rgb(38 50 56 / 0.06);
 
-  /* Type */
+  /* Type: system fonts only */
   --font-body: system-ui, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --font-size-small: 0.875rem;
   --font-size-body: 1rem;
@@ -72,6 +76,12 @@
   --font-size-page: 1.75rem;
 
   --tap-size: 2.75rem; /* easy to tap: 44px */
+
+  /* Icons for lines whose text the app overwrites, so they can't hold an <svg>.
+     They are used as masks and painted with the text colour. */
+  --icon-alert: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill-rule='evenodd' d='M12 3 1 21h22L12 3zm-1 7h2v5h-2v-5zm0 6h2v2h-2v-2z'/%3E%3C/svg%3E");
+  --icon-info: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill-rule='evenodd' d='M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-1 8h2v7h-2v-7zm0-3h2v2h-2V7z'/%3E%3C/svg%3E");
+  --icon-check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill-rule='evenodd' d='M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-1.5 14.5L6 12l1.5-1.5 3 3 6-6L18 9l-7.5 7.5z'/%3E%3C/svg%3E");
 }
 
 * {
@@ -88,16 +98,66 @@ body {
   font-family: var(--font-body);
   font-size: var(--font-size-body);
   line-height: 1.5;
-  color: var(--color-ink);
+  color: var(--color-text);
   background: var(--color-bg);
   overflow-wrap: anywhere; /* long names never push the page sideways */
 }
 
+/* A heading sits closer to its own content than to what is above it */
 h1,
 h2,
 h3,
 h4 {
   line-height: 1.25;
+  margin-block: var(--space-5) var(--space-2);
+}
+
+p {
+  margin-block: var(--space-3);
+}
+
+/* --- Icons --- */
+.icon {
+  flex: none;
+  width: 1.25em;
+  height: 1.25em;
+}
+
+/* Icons drawn from the masks above */
+.field-error::before,
+.form-notice::before,
+.form-success::before,
+.accepted-line::before,
+.badge-high::before,
+.badge-critical::before,
+#eligibility-outcome[data-outcome="may-donate"]::before,
+#available-choice:has(:checked) ~ #availability-status::before {
+  content: "";
+  display: inline-block;
+  width: 1.15em;
+  height: 1.15em;
+  margin-inline-end: var(--space-2);
+  vertical-align: -0.22em;
+  background-color: currentColor;
+  -webkit-mask: var(--icon) center / contain no-repeat;
+  mask: var(--icon) center / contain no-repeat;
+}
+
+.field-error,
+.badge-high,
+.badge-critical {
+  --icon: var(--icon-alert);
+}
+
+.form-notice {
+  --icon: var(--icon-info);
+}
+
+.form-success,
+.accepted-line,
+#eligibility-outcome,
+#availability-status {
+  --icon: var(--icon-check);
 }
 
 /* --- Keyboard focus: one clear ring everywhere --- */
@@ -110,7 +170,7 @@ h4 {
   outline-color: var(--color-focus-on-dark);
 }
 
-/* The question box opens inside the dark header but has a light background */
+/* The question box opens inside the header but has a light background */
 .site-header .confirm-box :focus-visible {
   outline-color: var(--color-focus);
 }
@@ -121,28 +181,30 @@ h4 {
 }
 
 [tabindex="-1"]:focus-visible {
-  outline: 2px dashed var(--color-info);
+  outline: 2px dashed var(--color-primary);
   outline-offset: 4px;
 }
 
 /* --- Demo banner: always at the very top, strong contrast --- */
 .demo-banner {
-  padding-block: var(--space-2);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
+  padding-block: var(--space-3);
   padding-inline: var(--space-4);
-  color: var(--color-warning-ink);
-  background: var(--color-warning-bg);
-  border-block-end: 2px solid var(--color-warning-border);
+  color: var(--color-on-banner);
+  background: var(--color-banner);
   text-align: center;
   font-weight: 700;
 }
 
-/* --- Header: dark charcoal with a thin red line --- */
+/* --- Header: burgundy --- */
 .site-header {
   padding-block: var(--space-4);
   padding-inline: var(--space-4);
   color: var(--color-on-header);
-  background: var(--color-header);
-  border-block-end: 4px solid var(--color-primary);
+  background: var(--color-primary);
 }
 
 .site-header h1 {
@@ -169,40 +231,30 @@ h4 {
   max-width: 100%;
   padding-inline: var(--space-2);
   font: inherit;
-  color: var(--color-ink);
+  color: var(--color-text);
   background: var(--color-surface);
   border: 1px solid var(--color-surface);
   border-radius: var(--radius-field);
 }
 
+/* "Delete my data" is set apart from the rest of the header by a thin line */
 .delete-area {
-  margin-block-start: var(--space-2);
-}
-
-/* In the dark header, "Delete my data" is an outlined button in a light red,
-   clearly different from the red filled main buttons. */
-.site-header .danger-outline-button {
-  color: var(--color-on-header-danger);
-  background: transparent;
-  border-color: var(--color-on-header-danger-border);
-}
-
-.site-header .danger-outline-button:hover {
-  color: var(--color-on-header);
-  background: var(--color-danger-dark);
+  margin-block-start: var(--space-4);
+  padding-block-start: var(--space-3);
+  border-block-start: 1px solid var(--color-on-header-line);
 }
 
 main {
   max-width: 60rem;
   margin-inline: auto;
-  padding: var(--space-3);
+  padding: var(--space-4) var(--space-3);
 }
 
 /* --- Cards: one shared look --- */
 .board,
 .register,
 .demo-tools {
-  padding: var(--space-4);
+  padding: var(--space-5);
   background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: var(--radius-card);
@@ -213,14 +265,15 @@ main {
 .demo-tools,
 .board + .board,
 .board + .register {
-  margin-block-start: var(--space-4);
+  margin-block-start: var(--space-5);
 }
 
 .board h2,
 .register h2,
 .demo-tools h2 {
-  margin-block-start: 0;
+  margin-block: 0 var(--space-3);
   font-size: var(--font-size-section);
+  color: var(--color-primary);
 }
 
 /* Two columns side by side; on narrow screens (phones) they stack. */
@@ -240,21 +293,20 @@ main {
   padding: var(--space-3);
   background: var(--color-bg);
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-field);
+  border-radius: var(--radius-card);
 }
 
 .board-column h3 {
-  margin-block: 0 var(--space-2);
+  margin-block: 0 var(--space-3);
   font-size: var(--font-size-card-title);
 }
 
 .board-empty {
   margin-block: 0;
-  color: var(--color-muted);
+  color: var(--color-text-muted);
 }
 
-/* Request cards. Urgency is always written in words in the badge; its colour is
-   only extra. */
+/* Request cards */
 .request-list {
   display: grid;
   gap: var(--space-3);
@@ -264,252 +316,331 @@ main {
 }
 
 .request-card {
-  padding: var(--space-3);
+  padding: var(--space-4);
   background: var(--color-surface);
   border: 1px solid var(--color-border);
-  border-radius: var(--radius-field);
+  border-radius: var(--radius-card);
   box-shadow: var(--shadow-card);
 }
 
+#board-accepted .request-card {
+  background: var(--color-success-soft);
+  border-color: var(--color-success);
+}
+
 .request-title {
-  margin-block: 0 var(--space-1);
+  margin-block: 0 var(--space-2);
   font-size: var(--font-size-card-title);
+  color: var(--color-primary);
 }
 
 .request-line {
   margin-block: var(--space-1) 0;
 }
 
-/* One badge look for urgency and outcomes */
+/* One badge look for urgency and outcomes. Urgency is always written in words;
+   High and Critical also get an icon. */
 .badge,
 #eligibility-outcome {
   display: inline-block;
-  padding-block: 0.1rem;
-  padding-inline: var(--space-2);
+  padding-block: var(--space-1);
+  padding-inline: var(--space-3);
   font-size: var(--font-size-small);
   font-weight: 700;
-  color: var(--color-ink);
-  background: var(--color-surface-soft);
+  color: var(--color-text);
+  background: var(--color-surface);
   border: 1px solid var(--color-border-strong);
   border-radius: var(--radius-pill);
 }
 
 .badge {
-  margin-block: 0 var(--space-1);
+  margin-block: 0 var(--space-2);
 }
 
 .badge-medium {
-  color: var(--color-info-ink);
-  background: var(--color-info-bg);
-  border-color: var(--color-info);
+  background: var(--color-neutral-soft);
 }
 
 .badge-high {
-  background: var(--color-attention-bg);
-  border-color: var(--color-attention-border);
+  color: var(--color-accent-text);
+  background: var(--color-surface-soft);
+  border-color: var(--color-accent);
 }
 
 .badge-critical {
-  color: var(--color-danger-dark);
-  background: var(--color-danger-bg);
-  border-color: var(--color-primary);
+  color: var(--color-on-accent);
+  background: var(--color-accent-text);
+  border-color: var(--color-accent-text);
 }
 
-/* The donor's self-check result */
+/* The donor's self-check result: neutral, and green only for "may donate" */
 #eligibility-outcome {
-  padding-block: var(--space-1);
-  padding-inline: var(--space-3);
   font-size: var(--font-size-body);
-  color: var(--color-info-ink);
-  background: var(--color-info-bg);
-  border-color: var(--color-info);
+  border-radius: var(--radius-field);
 }
 
-/* --- Buttons: one main style (red), one secondary, one destructive (outlined) --- */
+#eligibility-outcome[data-outcome="may-donate"] {
+  color: var(--color-success-text);
+  background: var(--color-success-soft);
+  border-color: var(--color-success);
+}
+
+/* --- Buttons ---
+   primary: filled burgundy. secondary: neutral and calm (safe choices).
+   destructive: outlined, with a trash icon and words. */
 .primary-button,
 .secondary-button,
 .danger-button,
-.danger-outline-button,
-.demo-tools > button {
+.danger-outline-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-2);
   min-height: var(--tap-size);
+  min-width: var(--tap-size);
+  padding-block: var(--space-2);
   padding-inline: var(--space-5);
   font: inherit;
   font-weight: 700;
+  border: 2px solid;
   border-radius: var(--radius-field);
   cursor: pointer;
+  touch-action: manipulation; /* no double-tap delay on phones */
 }
 
 .primary-button {
+  margin-inline-end: var(--space-2);
   color: var(--color-on-primary);
   background: var(--color-primary);
-  border: 2px solid var(--color-primary);
+  border-color: var(--color-primary);
 }
 
 .primary-button:hover {
-  background: var(--color-primary-dark);
-  border-color: var(--color-primary-dark);
+  background: var(--color-primary-hover);
+  border-color: var(--color-primary-hover);
+}
+
+.primary-button:active {
+  background: var(--color-primary-active);
+  border-color: var(--color-primary-active);
 }
 
 .secondary-button {
   margin-block-start: var(--space-2);
-  color: var(--color-ink);
+  color: var(--color-text);
   background: var(--color-surface);
-  border: 2px solid var(--color-border-strong);
+  border-color: var(--color-border-strong);
 }
 
 .secondary-button:hover {
-  background: var(--color-surface-soft);
+  background: var(--color-neutral-soft);
 }
 
-/* Destructive actions are outlined and worded as what they do.
-   "Cancel request" is outlined; "Yes, cancel request" (inside the question) is filled. */
-.danger-outline-button,
-.demo-tools > button {
-  margin-block-start: var(--space-2);
+.secondary-button:active {
+  background: var(--color-border);
+}
+
+/* Smaller than the other buttons (but still 44px tall) */
+.danger-button,
+.danger-outline-button {
+  padding-inline: var(--space-4);
+  font-size: var(--font-size-small);
   color: var(--color-danger);
   background: var(--color-surface);
-  border: 2px solid var(--color-danger);
+  border-color: var(--color-danger);
 }
 
-.danger-outline-button:hover,
-.demo-tools > button:hover {
-  background: var(--color-danger-bg);
+.danger-outline-button {
+  margin-block-start: var(--space-3);
 }
 
-.danger-button {
+.danger-button:hover,
+.danger-outline-button:hover {
+  background: var(--color-danger-soft);
+}
+
+.danger-button:active,
+.danger-outline-button:active {
+  color: var(--color-on-primary);
+  background: var(--color-primary-active);
+}
+
+/* On the burgundy header the outline and text are white */
+.site-header .delete-area > .danger-outline-button {
   margin-block-start: 0;
-  color: #fff;
-  background: var(--color-danger);
-  border: 2px solid var(--color-danger);
+  color: var(--color-on-header);
+  background: transparent;
+  border-color: var(--color-on-header);
 }
 
-.danger-button:hover {
-  background: var(--color-danger-dark);
-  border-color: var(--color-danger-dark);
+.site-header .delete-area > .danger-outline-button:hover {
+  background: var(--color-on-header-hover);
 }
 
-/* "Post a request": a big button that presses down a little. The movement is
-   only added for people who have not asked for reduced motion. */
+.site-header .delete-area > .danger-outline-button:active {
+  background: var(--color-on-header-active);
+}
+
+/* "Post blood request": a big button */
 .post-button {
   min-height: 3.25rem;
   padding-inline: var(--space-6);
   font-size: var(--font-size-card-title);
-  box-shadow: 0 4px 0 var(--color-primary-dark);
+  box-shadow: 0 3px 0 var(--color-primary-active);
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .post-button {
-    transition: transform 0.12s ease, box-shadow 0.12s ease;
-  }
-
-  .post-button:active {
-    box-shadow: 0 1px 0 var(--color-primary-dark);
-    transform: translateY(3px);
-  }
+.post-button:active {
+  box-shadow: 0 1px 0 var(--color-primary-active);
 }
 
-/* On phones the main buttons fill the width */
+/* On phones the main actions fill the width. Destructive buttons stay narrower. */
 @media (max-width: 600px) {
   .primary-button,
-  .secondary-button,
-  .demo-tools > button {
+  .secondary-button {
     width: 100%;
+    margin-inline-end: 0;
   }
 }
 
-/* --- The in-page "Are you sure?" box, and notices --- */
+/* --- The in-page "Are you sure?" box --- */
 .confirm-box {
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-2);
-  margin-block-start: var(--space-2);
-  padding: var(--space-3);
-  background: var(--color-danger-bg);
-  border: 1px solid var(--color-danger-border);
-  border-inline-start: 6px solid var(--color-danger);
-  border-radius: var(--radius-field);
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-3);
+  margin-block-start: var(--space-3);
+  padding: var(--space-4);
+  color: var(--color-text);
+  background: var(--color-surface-soft);
+  border: 1px solid var(--color-primary);
+  border-radius: var(--radius-card);
 }
 
-.confirm-box .primary-button,
-.confirm-box .danger-button,
-.confirm-box .secondary-button {
-  flex: 1 1 10rem;
-  width: auto;
-  margin-block-start: 0;
+/* A question that isn't destructive, and the one inside the header */
+.confirm-box-calm,
+.site-header .confirm-box {
+  background: var(--color-surface);
+}
+
+.site-header .confirm-box {
+  max-width: 30rem;
 }
 
 .confirm-question {
-  flex-basis: 100%;
   margin-block: 0;
   font-weight: 600;
-  color: var(--color-danger-dark);
 }
 
-.confirm-box-calm {
-  background: var(--color-info-bg);
-  border-color: var(--color-info-border);
-  border-inline-start-color: var(--color-info);
+/* The safe choice (and the accept action) is large and full width */
+.confirm-box .primary-button,
+.confirm-box .secondary-button {
+  align-self: stretch;
+  width: auto;
+  min-height: 3.25rem;
+  margin: 0;
 }
 
-.confirm-box-calm .confirm-question {
-  color: var(--color-info-ink);
+.confirm-box .danger-button {
+  margin-block-end: var(--space-2);
 }
 
-/* Cancel notices for a donor: calm blue, like the "accept" question */
+/* --- Cancel notices for donors --- */
 .notices {
   margin-block-end: var(--space-4);
 }
 
 .notice {
-  margin-block-end: var(--space-2);
-  padding: var(--space-3);
-  background: var(--color-info-bg);
-  border: 1px solid var(--color-info-border);
-  border-inline-start: 6px solid var(--color-info);
-  border-radius: var(--radius-field);
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: start;
+  column-gap: var(--space-3);
+  margin-block-end: var(--space-3);
+  padding: var(--space-4);
+  background: var(--color-surface-soft);
+  border: 1px solid var(--color-accent);
+  border-radius: var(--radius-card);
+}
+
+.notice > .icon {
+  color: var(--color-primary);
+  margin-block-start: 0.125rem;
 }
 
 .notice-text {
-  margin-block: 0 var(--space-2);
+  margin-block: 0;
   font-weight: 600;
-  color: var(--color-info-ink);
 }
 
-.accept-area,
-.cancel-area {
-  margin-block-start: var(--space-2);
+.notice .secondary-button {
+  grid-column: 2;
+  justify-self: start;
+  margin-block-start: var(--space-3);
+}
+
+@media (max-width: 600px) {
+  .notice .secondary-button {
+    justify-self: stretch;
+  }
+}
+
+/* --- Accepting and cancelling on a card --- */
+.accept-area {
+  margin-block-start: var(--space-3);
 }
 
 .accepted-line {
+  margin-block-start: var(--space-3);
   font-weight: 600;
+  color: var(--color-success-text);
 }
 
 .contact-line {
-  padding: var(--space-2);
-  background: var(--color-info-bg);
-  border: 1px solid var(--color-info-border);
+  margin-block-start: var(--space-2);
+  padding: var(--space-3);
+  background: var(--color-surface);
+  border: 1px solid var(--color-success);
   border-radius: var(--radius-field);
+}
+
+/* --- Success and status messages --- */
+.form-success,
+.reset-message {
+  color: var(--color-success-text);
+  font-weight: 600;
+}
+
+#available-choice:has(:checked) ~ #availability-status {
+  color: var(--color-success-text);
+  font-weight: 600;
+}
+
+.field-error:empty,
+.form-success:empty,
+.reset-message:empty {
+  display: none;
 }
 
 .reset-message {
   margin-block-end: 0;
-  color: var(--color-success);
 }
 
-/* A warning box: light red background, thick red stripe on the starting side
-   (left in English, right in Arabic), dark text that is easy to read. */
+/* --- Disclaimer --- */
 .disclaimer {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-3);
   max-width: 60rem;
   margin-block: var(--space-4) 0;
   margin-inline: auto;
-  padding-block: var(--space-3);
-  padding-inline: var(--space-4);
-  font-size: var(--font-size-body);
-  color: var(--color-danger-dark);
-  background: var(--color-danger-bg);
-  border: 1px solid var(--color-danger-border);
-  border-inline-start: 6px solid var(--color-primary);
-  border-radius: var(--radius-field);
+  padding: var(--space-4);
+  background: var(--color-surface-soft);
+  border: 1px solid var(--color-primary);
+  border-radius: var(--radius-card);
+}
+
+.disclaimer > .icon,
+.disclaimer strong {
+  color: var(--color-primary);
 }
 
 .disclaimer p {
@@ -523,17 +654,15 @@ main {
   }
 }
 
-/* --- Forms --- */
+/* --- Forms: label, field, hint and error stay together; groups are apart --- */
 
-/* "Don't enter real information" notice: yellow like the demo banner */
+/* "Don't enter real information" and the blood bank notice */
 .form-notice {
-  padding-block: var(--space-2);
-  padding-inline: var(--space-3);
+  padding-block: var(--space-3);
+  padding-inline: var(--space-4);
   font-weight: 600;
-  color: var(--color-warning-ink);
-  background: var(--color-warning-bg);
-  border: 1px solid var(--color-warning-border);
-  border-inline-start: 6px solid var(--color-warning-border);
+  background: var(--color-surface-soft);
+  border: 1px solid var(--color-accent);
   border-radius: var(--radius-field);
 }
 
@@ -541,8 +670,13 @@ main {
   max-width: 30rem;
 }
 
+.register form > button[type="submit"] {
+  margin-block-start: var(--space-3);
+}
+
 .field {
-  margin-block: 0 var(--space-4);
+  min-width: 0;
+  margin-block: 0 var(--space-5);
   margin-inline: 0;
   padding: 0;
   border: none;
@@ -562,9 +696,11 @@ main {
   align-items: center;
   gap: var(--space-2);
   min-height: var(--tap-size);
+  cursor: pointer;
 }
 
 .choice input {
+  flex: none;
   width: 1.25rem;
   height: 1.25rem;
   accent-color: var(--color-primary);
@@ -578,7 +714,7 @@ main {
   min-height: var(--tap-size);
   padding-inline: var(--space-2);
   font: inherit;
-  color: var(--color-ink);
+  color: var(--color-text);
   background: var(--color-surface);
   border: 1px solid var(--color-border-strong);
   border-radius: var(--radius-field);
@@ -587,38 +723,26 @@ main {
 .field input[aria-invalid="true"],
 .field input[type="time"][aria-invalid="true"],
 .field select[aria-invalid="true"] {
-  border: 2px solid var(--color-primary);
+  border: 2px solid var(--color-danger);
 }
 
 .field-hint {
   margin-block: var(--space-1) 0;
   font-size: var(--font-size-small);
-  color: var(--color-muted);
+  color: var(--color-text-muted);
 }
 
-/* Errors always start with the word "Problem:", so color is never the only signal */
 .field-error {
   margin-block: var(--space-1) 0;
   font-weight: 600;
-  color: var(--color-primary);
-}
-
-.field-error:empty,
-.form-success:empty,
-.reset-message:empty {
-  display: none;
-}
-
-.form-success {
-  color: var(--color-success);
-  font-weight: 600;
+  color: var(--color-danger);
 }
 
 /* The date box: day / month / year and a calendar button inside one border */
 .date-box {
   display: flex;
   align-items: center;
-  min-height: var(--tap-size);
+  min-height: calc(var(--tap-size) + 2px); /* 44px inside the border */
   padding-inline-start: var(--space-2);
   background: var(--color-surface);
   border: 1px solid var(--color-border-strong);
@@ -631,13 +755,13 @@ main {
 }
 
 .date-box:has([aria-invalid="true"]) {
-  border: 2px solid var(--color-primary);
+  border: 2px solid var(--color-danger);
 }
 
 /* The three parts have no border of their own */
 .field .date-box input[type="text"] {
-  width: 2.5em;
-  min-height: 2.25rem;
+  width: var(--tap-size);
+  min-height: var(--tap-size);
   padding: 0;
   text-align: center;
   border: none;
@@ -645,10 +769,10 @@ main {
 }
 
 .field .date-box input.date-year {
-  width: 3.5em;
+  width: 3.5rem;
 }
 
-.date-box input[type="text"]:focus {
+.field .date-box input[type="text"]:focus {
   background: var(--color-surface-soft);
 }
 
@@ -660,7 +784,20 @@ main {
   align-self: stretch;
   min-width: var(--tap-size);
   margin-inline-start: auto; /* at the far end of the box */
-  color: #000;
+  color: var(--color-text);
+  border-radius: var(--radius-field);
+}
+
+.calendar-button:hover {
+  background: var(--color-neutral-soft);
+}
+
+.calendar-button:active {
+  background: var(--color-border);
+}
+
+.calendar-button:focus-within {
+  background: var(--color-surface-soft);
 }
 
 /* Invisible, but still on top so a tap opens the browser's calendar */
@@ -683,16 +820,11 @@ main {
   align-items: center;
   padding-inline: var(--space-3);
   font-weight: 600;
-  background: var(--color-surface-soft);
+  background: var(--color-neutral-soft);
   border: 1px solid var(--color-border-strong);
   border-inline-end: none;
   border-start-start-radius: var(--radius-field);
   border-end-start-radius: var(--radius-field);
-}
-
-/* Without this, display:flex above would override the hidden attribute */
-.input-prefix[hidden] {
-  display: none;
 }
 
 .input-prefix:not([hidden]) + input {
@@ -708,7 +840,7 @@ main {
 /* Phones: a little less padding so cards use the width well */
 @media (max-width: 400px) {
   main {
-    padding: var(--space-2);
+    padding: var(--space-3) var(--space-2);
   }
 
   .board,
@@ -718,14 +850,39 @@ main {
   }
 }
 
-/* Anyone who asks for less motion gets none from the page's own styles
-   (the slide after accepting a request checks the same setting in js/scroll.js). */
-@media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
-    transition: none !important;
-    animation: none !important;
-    scroll-behavior: auto !important;
+/* --- Motion: only for people who have not asked for less of it ---
+   (The slide after accepting a request checks the same setting in js/scroll.js.) */
+@media (prefers-reduced-motion: no-preference) {
+  .primary-button,
+  .secondary-button,
+  .danger-button,
+  .danger-outline-button,
+  .calendar-button {
+    transition: background-color 100ms ease, border-color 100ms ease,
+      box-shadow 100ms ease, transform 100ms ease;
+  }
+
+  .primary-button:active,
+  .secondary-button:active,
+  .danger-button:active,
+  .danger-outline-button:active {
+    transform: translateY(1px);
+  }
+
+  .post-button:active {
+    transform: translateY(2px);
+  }
+
+  /* Banners and messages fade in */
+  .notice,
+  .form-success,
+  .reset-message {
+    animation: fade-in 200ms ease-out;
+  }
+
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
   }
 }
