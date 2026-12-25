@@ -108,8 +108,8 @@ export const tests = [
   ["Seed: it holds a request that is already expired", () => createSeedData().requests.some((request) => isExpired(request, new Date()))],
   ["Seed: it holds a request that is close to expiring (within the hour, not yet expired)",
     () => createSeedData().requests.some((request) => !isExpired(request, new Date()) && Date.parse(request.deadline) - Date.now() < 60 * 60 * 1000)],
-  ["Seed: after expiry the original three plus the almost-expired one are left",
-    () => withoutExpired(createSeedData(), new Date()).requests.map((request) => request.id).join() === "r1,r2,r3,r5"],
+  ["Seed: after expiry the original three, the almost-expired one and the no-match one are left",
+    () => withoutExpired(createSeedData(), new Date()).requests.map((request) => request.id).join() === "r1,r2,r3,r5,r6"],
   ["Seed: the seed data is valid before and after expiry",
     () => { const seed = createSeedData(); seed.version = VERSION; for (const user of seed.users) { user.isSeed = true; } return isValidData(seed) && isValidData(withoutExpired(seed, new Date())); }],
 ];

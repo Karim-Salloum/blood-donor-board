@@ -47,7 +47,7 @@ function createCancelControls(request, onCancel) {
 
 // One request as a card. It has no contact details and no names. With
 // `canCancel: true` (the recipient who posted it) it also has a cancel button.
-export function createRequestCard(request, { canCancel: cancellable = false, onCancel } = {}) {
+export function createRequestCard(request, { canCancel: cancellable = false, onCancel, matchCount } = {}) {
   const urgency = URGENCIES.includes(request.urgency) ? request.urgency : "low";
   const card = document.createElement("li");
   card.className = "request-card";
@@ -58,6 +58,9 @@ export function createRequestCard(request, { canCancel: cancellable = false, onC
     make("p", "request-line", t("requestCity", { city: String(request.city) })),
     make("p", "request-line", t("requestDeadline", { deadline: formatDeadline(request.deadline) })),
   );
+  if (Number.isInteger(matchCount)) { // only the owner's card gets a count: never names or contact
+    card.append(make("p", "request-line", t(matchCount === 1 ? "matchCountOne" : "matchCountMany", { count: matchCount })));
+  }
   if (cancellable) {
     card.append(createCancelControls(request, onCancel));
   }
@@ -65,12 +68,16 @@ export function createRequestCard(request, { canCancel: cancellable = false, onC
 }
 
 // Fills both columns from the list of requests. `user` is the profile being
-// viewed (or null): only the recipient who posted a request gets its cancel button.
-export function renderBoard(requests, { user = null, onCancel } = {}) {
+// viewed (or null): only the recipient who posted a request gets its cancel
+// button and its match count. `countMatches(request)` returns that count.
+export function renderBoard(requests, { user = null, onCancel, countMatches } = {}) {
   for (const column of ["positive", "negative"]) {
     const cards = sortRequests(requests.filter((request) => columnFor(request.bloodType) === column));
     document.getElementById(`board-${column}`).replaceChildren(
-      ...cards.map((request) => createRequestCard(request, { canCancel: canCancel(request, user), onCancel })),
+      ...cards.map((request) => {
+        const own = canCancel(request, user);
+        return createRequestCard(request, { canCancel: own, onCancel, matchCount: own ? countMatches?.(request) : undefined });
+      }),
     );
     document.getElementById(`board-${column}-empty`).hidden = cards.length > 0;
   }

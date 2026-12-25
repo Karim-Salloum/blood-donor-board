@@ -115,6 +115,14 @@ export function createSeedData() {
       city: "Beirut", urgency: "high",
       deadline: new Date(Date.now() + 10 * 60 * 1000).toISOString(), createdAt: now.toISOString(),
     },
+    // r6 has no matching donors: the only Tripoli donors are B+ (can't give to A+)
+    // and one who is not eligible. Seeing "0 matching donors" is the point.
+    // (r1 has 2 matches, r2 and r3 have 1 each.)
+    {
+      id: "r6", requesterId: "u8", bloodType: "A+", hospital: "Qadisha Demo Hospital",
+      city: "Tripoli", urgency: "medium",
+      deadline: daysFromNow(4).toISOString(), createdAt: now.toISOString(),
+    },
   ];
 
   // Nobody has accepted a request yet (that comes in step 11).

@@ -87,6 +87,8 @@ const translations = {
     requestHospital: "Hospital: {hospital}",
     requestCity: "City: {city}",
     requestDeadline: "Deadline: {deadline}",
+    matchCountOne: "1 matching donor",
+    matchCountMany: "{count} matching donors",
 
     // "Available now" switch (donors only)
     availabilityTitle: "Availability",

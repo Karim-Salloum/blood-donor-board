@@ -4,7 +4,7 @@
 import { t, getLanguage } from "./i18n.js";
 import { loadData, getData, resetDemoData, getCurrentUser, setCurrentUser, addUser, updateUser, cancelRequest, removeExpiredRequests } from "./store.js";
 import { checkExpiry, EXPIRY_CHECK_SECONDS } from "./requests.js";
-import { BLOOD_TYPES, formatBloodType } from "./matching.js";
+import { BLOOD_TYPES, formatBloodType, matchingDonors } from "./matching.js";
 import { renderBoard } from "./board.js";
 import { createConfirmBox } from "./confirm-box.js";
 import { setUpRequestForm, renderRequestPanel } from "./request-form.js";
@@ -40,7 +40,11 @@ function drawBoard() {
   if (removeExpiredRequests() > 0) { // reading the requests also clears expired ones
     renderDataSummary();
   }
-  renderBoard(getData().requests, { user: getCurrentUser(), onCancel: cancelOwnRequest });
+  renderBoard(getData().requests, {
+    user: getCurrentUser(),
+    onCancel: cancelOwnRequest,
+    countMatches: (request) => matchingDonors(getData().users, request, new Date()).length,
+  });
 }
 
 // Called only after the visitor pressed "Yes, cancel request" in the in-page question.
