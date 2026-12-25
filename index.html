@@ -107,9 +107,16 @@
       <button type="button" id="retake-button" class="primary-button"></button>
 
       <form id="retake-form" novalidate autocomplete="off" hidden>
-        <div id="retake-self-check"></div>
+        <!-- One question at a time, then a review (js/retake-form.js) -->
+        <p class="step-count" id="retake-step-count" data-step-count></p>
+        <h3 class="step-title" id="retake-step-title" tabindex="-1" data-step-title aria-describedby="retake-step-count"></h3>
+        <div id="retake-self-check" data-part="selfCheck"></div>
+        <div id="retake-check-review" class="answer-review" data-part="checkReview" hidden></div>
         <p id="retake-summary" class="field-error" role="alert"></p>
-        <button type="submit" class="primary-button" data-i18n="saveCheckButton"></button>
+        <div class="step-actions">
+          <button type="submit" class="primary-button" data-step-submit></button>
+          <button type="button" class="secondary-button" data-step-back data-skip-check data-i18n="backButton"></button>
+        </div>
         <button type="button" id="retake-cancel" class="secondary-button" data-skip-check data-i18n="cancelButton"></button>
       </form>
     </section>
@@ -225,7 +232,7 @@
       <!-- One step shows at a time (js/steps.js and js/step-view.js) -->
       <p class="step-count" id="register-step-count" data-step-count></p>
       <ol class="step-list" data-step-list></ol>
-      <h3 class="step-title" tabindex="-1" data-step-title aria-describedby="register-step-count"></h3>
+      <h3 class="step-title" id="register-step-title" tabindex="-1" data-step-title aria-describedby="register-step-count"></h3>
 
       <form id="register-form" novalidate autocomplete="off">
         <div data-part="profile">
@@ -290,6 +297,8 @@
 
         <!-- Donors only: filled in by js/self-check-form.js -->
         <div id="register-self-check" data-part="selfCheck" hidden></div>
+        <!-- The donor's answers, to check. Emptied on leaving this step. -->
+        <div id="register-check-review" class="answer-review" data-part="checkReview" hidden></div>
 
         <!-- The visitor's own typed values, before saving. Emptied on leaving this step. -->
         <div data-part="review" hidden>

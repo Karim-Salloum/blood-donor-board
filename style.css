@@ -501,6 +501,15 @@ main {
   border-color: var(--color-primary-edge-active);
 }
 
+/* Looks switched off, but can be pressed to hear what is missing */
+.primary-button[aria-disabled="true"] {
+  color: var(--color-text-muted);
+  background: var(--color-neutral-soft);
+  border-color: var(--color-border-strong);
+  border-style: dashed;
+  cursor: not-allowed;
+}
+
 .secondary-button {
   margin-block-start: var(--space-2);
   color: var(--color-text);
@@ -841,6 +850,40 @@ main {
   scroll-margin-block: 8rem var(--space-4);
 }
 
+/* A self-check question is the heading of its screen */
+.question-title {
+  font-size: var(--font-size-section);
+}
+
+/* Its answers are big cards, easy to tap */
+.question .choice {
+  gap: var(--space-3);
+  min-height: 3.25rem;
+  margin-block-end: var(--space-2);
+  padding: var(--space-2) var(--space-4);
+  border: 2px solid var(--color-border-strong);
+  border-radius: var(--radius-field);
+}
+
+.question .choice:hover {
+  background: var(--color-neutral-soft);
+}
+
+.question .choice:has(:checked) {
+  font-weight: 600;
+  background: var(--color-surface-soft);
+  border-color: var(--color-heading);
+}
+
+.question .choice:has(:focus-visible) {
+  outline: 3px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.question .choice input:focus-visible {
+  outline: none;
+}
+
 .step-actions {
   display: flex;
   flex-wrap: wrap;
@@ -879,6 +922,16 @@ main {
   font-weight: 600;
 }
 
+/* The review of the answers: short cards with a small Edit button */
+.answer-review .review-section {
+  padding: var(--space-3) var(--space-4);
+}
+
+.answer-review .review-section .secondary-button {
+  width: auto;
+  margin-block-start: 0;
+}
+
 /* Radio buttons: label next to the control, easy to tap */
 .choice {
   display: flex;
@@ -886,6 +939,11 @@ main {
   gap: var(--space-2);
   min-height: var(--tap-size);
   cursor: pointer;
+}
+
+/* .field > label would make it a block, with the button too close to its text */
+.field > .choice {
+  display: flex;
 }
 
 .choice input {

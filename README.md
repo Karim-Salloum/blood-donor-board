@@ -28,7 +28,7 @@ Registering and posting a request are split into three short steps, with a progr
 
 | Form | Step 1 | Step 2 | Step 3 |
 |---|---|---|---|
-| Donor | Profile basics and contact | Eligibility questions | Review |
+| Donor | Profile basics and contact | Eligibility questions, one per screen, then a check of the answers | Review |
 | Recipient | Profile basics | Contact | Review |
 | Blood request | Blood type and place | Deadline and urgency | Review and post |
 
@@ -42,7 +42,7 @@ Registering and posting a request are split into three short steps, with a progr
 
 - Everything is stored in your own browser (localStorage). There is no server.
 - The self-check answers are never saved. Only the outcome, its wait-until date and your last donation date are kept, with no reason. One exception: if you must wait and an "ask a blood bank" rule also applied, that fact is saved (not which rule), so you are still told to ask after the wait.
-- A half-filled form is never saved: a refresh starts it again. The review step says only that the self-check questions are answered, and changing from donor to recipient forgets the answers at once.
+- A half-filled form is never saved: a refresh starts it again. You can check your self-check answers on their own screen; they are removed from the page when you leave it, and the final review says only that the questions are answered. No answer is ever saved, and changing from donor to recipient forgets the answers at once.
 - The reason for a result is shown once, right after the check, and is not saved.
 - A wait-until date can still hint at roughly when something happened. Waits for a tattoo, piercing, surgery, transfusion or birth end on the 1st of a month, while a wait after a donation ends 8 weeks after the saved last donation date. So someone reading the stored data can often tell which kind of wait it is, and the month of the event. Exact dates are kept so donors are not told to wait longer than needed.
 - Browsers keep each website address in one shared storage area. This demo is published under `karim-salloum.github.io`, so any other project published under that same address could read or change its stored data. All of it is fake, but the demo does not protect it from such a page.

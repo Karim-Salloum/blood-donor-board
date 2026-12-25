@@ -3,7 +3,7 @@
 
 import { t } from "../js/i18n.js";
 import { eligibilityRules } from "../js/eligibility-rules.js";
-import { $, DONOR, choose, dayFromNow, fillProfile, fillRequest, leave, next, runAll, tick, type, typeDate, withForms } from "./form-fixture.js";
+import { $, DONOR, choose, dayFromNow, fillProfile, fillRequest, goToQuestion, leave, next, runAll, tick, type, typeDate, withForms } from "./form-fixture.js";
 
 const REG = "register-form";
 const reg = (name) => $(REG).elements[name];
@@ -31,7 +31,7 @@ const fieldTest = (label, { before = () => {}, line, mark, from = mark, message,
 
 const openRequest = () => $("request-open").click();
 const toDeadline = () => { openRequest(); fillRequest({ urgency: "", date: "", time: "" }); next("request-form"); };
-const toCheck = () => { fillProfile(DONOR); next(); }; // a donor on step 2
+const toQuestion = (id) => { fillProfile(DONOR); next(); goToQuestion(id); }; // a donor on this question
 const role = (value) => () => choose(REG, "role", value);
 const radio = (name) => $(REG).querySelector(`input[name="${name}"]`);
 const group = (name) => radio(name).closest("fieldset");
@@ -58,26 +58,26 @@ const tests = [
   // --- The self-check: every question in the rules file ---
   ...radioQuestions.map(({ id, type: kind }) =>
     fieldTest(`self-check question "${id}"`, {
-      before: toCheck, line: `reg-error-${id}`, mark: () => group(id), from: () => radio(id), message: rules.errAnswerRequired,
+      before: () => toQuestion(id), line: `reg-error-${id}`, mark: () => group(id), from: () => radio(id), message: rules.errAnswerRequired,
       fix: () => choose(REG, id, kind === "choice" ? "within" : "no"),
     })),
   ...radioQuestions.filter((question) => question.result === "wait").map(({ id }) =>
     fieldTest(`self-check month for "${id}"`, {
-      before: () => { toCheck(); choose(REG, id, "yes"); },
+      before: () => { toQuestion(id); choose(REG, id, "yes"); },
       line: `reg-error-${id}Month`, mark: () => $(`reg-${id}-month`), message: rules.errMonthRequired,
       fix: () => type($(`reg-${id}-month`), $(`reg-${id}-month`).options[1].value),
     })),
   fieldTest("self-check last donation date (half typed)", {
-    before: () => { toCheck(); typeDate("reg-lastDonation", "05/01"); },
+    before: () => { toQuestion("lastDonation"); typeDate("reg-lastDonation", "05/01"); },
     line: "reg-error-lastDonation", mark: () => $("reg-lastDonation"), message: rules.errDateInvalid, fix: () => typeDate("reg-lastDonation", ""),
   }),
   ["Inline: an empty last donation date is fine (it is optional)", () => withForms(async () => {
-    toCheck();
+    toQuestion("lastDonation");
     await leave($("reg-lastDonation"));
     return isClean("reg-error-lastDonation", $("reg-lastDonation"));
   })],
   ["Inline: a complete future donation date warns before leaving the box", () => withForms(() => {
-    toCheck();
+    toQuestion("lastDonation");
     typeDate("reg-lastDonation", dayFromNow(5));
     return shows("reg-error-lastDonation", $("reg-lastDonation-year"), rules.errDateFuture);
   })],

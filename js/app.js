@@ -14,12 +14,11 @@ import { createConfirmBox } from "./confirm-box.js";
 import { setUpRequestForm, renderRequestPanel, focusPostButton } from "./request-form.js";
 import { myProfiles, shouldShowProfileSwitcher } from "./profiles.js";
 import { setUpRegisterForm } from "./register-form.js";
-import { writeProblem } from "./field-errors.js";
 import { setUpThemeToggle } from "./theme.js";
 import { prepareFade } from "./motion.js";
 import { eligibilityRules } from "./eligibility-rules.js";
-import { evaluate, currentEligibility, savedFields, switchState, pressSwitch } from "./eligibility.js";
-import { createSelfCheck } from "./self-check-form.js";
+import { currentEligibility, savedFields, switchState, pressSwitch } from "./eligibility.js";
+import { setUpRetakeForm } from "./retake-form.js";
 
 // --- Green success messages ("Registered!", "Demo data has been reset.") ---
 
@@ -173,7 +172,7 @@ function setUpProfileSwitcher() {
 
 // --- Self-check result (donors only) and "Retake" ---
 
-let retakeCheck; // the questions inside "Retake the self-check"
+let retakeForm; // "Retake the self-check" (js/retake-form.js)
 
 function formatDay(day) {
   const [year, month, date] = day.split("-").map(Number);
@@ -187,7 +186,7 @@ function renderEligibility(check) {
   const panel = document.getElementById("eligibility-panel");
   panel.hidden = user?.role !== "donor";
   renderAvailability(user);
-  closeRetake(); // answers never carry over to another profile
+  retakeForm?.close(); // answers never carry over to another profile
   if (panel.hidden) {
     return;
   }
@@ -266,13 +265,6 @@ function setUpAvailability() {
   });
 }
 
-function closeRetake() {
-  document.getElementById("retake-form").hidden = true;
-  document.getElementById("retake-button").hidden = false;
-  document.getElementById("retake-summary").textContent = "";
-  retakeCheck?.reset(); // not made yet if the page failed to draw
-}
-
 // Brings the result into view and moves focus to it.
 function showEligibility(check) {
   renderEligibility(check);
@@ -283,48 +275,13 @@ function showEligibility(check) {
 }
 
 function setUpRetake() {
-  const form = document.getElementById("retake-form");
-  const button = document.getElementById("retake-button");
-  retakeCheck = createSelfCheck(document.getElementById("retake-self-check"), "retake");
-
-  button.addEventListener("click", () => {
-    retakeCheck.reset(); // a retake starts blank: nothing carries over
-    form.hidden = false;
-    button.hidden = true;
-  });
-  document.getElementById("retake-cancel").addEventListener("click", closeRetake);
-
-  // "Some fields need fixing" goes away with the last message.
-  const refresh = () => {
-    if (!retakeCheck.hasProblems()) {
-      writeProblem(document.getElementById("retake-summary"), "");
-    }
-  };
-  form.addEventListener("input", refresh);
-  form.addEventListener("change", refresh);
-
-  // Browser Back button: don't bring old answers back.
-  window.addEventListener("pageshow", (event) => {
-    if (event.persisted) {
-      retakeCheck.reset();
-    }
-  });
-
-  form.addEventListener("submit", (event) => {
-    event.preventDefault();
-    retakeCheck.clearErrors();
-    const answers = retakeCheck.read();
-    const firstProblem = retakeCheck.showErrors();
-    writeProblem(document.getElementById("retake-summary"), firstProblem ? t("errSummary") : "");
-    if (firstProblem) {
-      firstProblem.focus();
-      return;
-    }
-    const user = getCurrentUser();
-    const result = evaluate(answers);
-    updateUser(user.id, savedFields(result, user.available));
-    showEligibility(result); // also forgets the answers
-    drawBoard(); // a new outcome can change which requests the donor may accept
+  retakeForm = setUpRetakeForm({
+    onSave(result) {
+      const user = getCurrentUser();
+      updateUser(user.id, savedFields(result, user.available));
+      showEligibility(result);
+      drawBoard(); // a new outcome can change which requests the donor may accept
+    },
   });
 }
 

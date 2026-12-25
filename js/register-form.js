@@ -57,11 +57,11 @@ export function setUpRegisterForm({ hasProfile, onRegister }) {
     return Object.fromEntries(Object.entries(errors).map(([field, { key, values }]) => [field, t(key, values)]));
   }
 
-  // The names of every field with a problem. All self-check questions count as one.
+  // The names of every field with a problem, the self-check's questions included.
   function problemFields() {
     const names = Object.keys(profileErrors());
-    if (isDonor() && Object.keys(validateAnswers(selfCheck.read())).length > 0) {
-      names.push("selfCheck");
+    if (isDonor()) {
+      names.push(...Object.keys(validateAnswers(selfCheck.read())));
     }
     return names;
   }
@@ -79,13 +79,16 @@ export function setUpRegisterForm({ hasProfile, onRegister }) {
       contactValue: field("contactValue"),
     },
   });
-  // The step has its own heading, so the self-check doesn't add one.
-  const selfCheck = createSelfCheck(byId("register-self-check"), "reg", { heading: false });
+  const selfCheck = createSelfCheck(byId("register-self-check"), "reg", {
+    review: byId("register-check-review"),
+    titleId: "register-step-title",
+    onEdit: (id) => stepper.show(id, { returnTo: "checkReview" }),
+  });
 
   // Shows the problems of the current step and moves focus to the first one.
   function showProblems() {
-    const { fields } = stepper.step();
-    const first = fields.includes("selfCheck") ? selfCheck.showErrors() : errors.show(fields);
+    const { fields, question } = stepper.step();
+    const first = question ? selfCheck.showErrors(fields) : errors.show(fields);
     writeProblem(summary, t("errSummary"));
     first?.focus();
   }
@@ -115,7 +118,7 @@ export function setUpRegisterForm({ hasProfile, onRegister }) {
     const sections = isDonor()
       ? [
         { step: "basics", rows: [...basicRows, ...contactRows] },
-        { step: "eligibility", rows: [[t("reviewCheckLabel"), t("reviewCheckDone")]] },
+        { step: "checkReview", title: t("step_eligibility"), rows: [[t("reviewCheckLabel"), t("reviewCheckDone")]] },
       ]
       : [{ step: "basics", rows: basicRows }, { step: "contact", rows: contactRows }];
     drawReview(review, sections, (step) => stepper.show(step));
@@ -125,8 +128,11 @@ export function setUpRegisterForm({ hasProfile, onRegister }) {
     root: body,
     getFlow: () => inputs.role.value,
     lastLabel: t("registerButton"),
+    titleFor: selfCheck.titleFor,
+    isReady: ({ fields }) => !problemFields().some((name) => fields.includes(name)),
     onShow(step) {
       writeProblem(summary, "");
+      selfCheck.showStep(step);
       if (step.id === "review") {
         fillReview();
       } else {
@@ -188,6 +194,7 @@ export function setUpRegisterForm({ hasProfile, onRegister }) {
     if (!errors.hasProblems() && !selfCheck.hasProblems()) {
       writeProblem(summary, "");
     }
+    stepper.updateReady();
   };
   form.addEventListener("input", updateSummary);
   form.addEventListener("change", updateSummary);
@@ -218,6 +225,7 @@ export function setUpRegisterForm({ hasProfile, onRegister }) {
       stepper.refresh(); // draws the review again if that step was open
     } else {
       review.replaceChildren(); // a closed form never leaves the contact in the page
+      selfCheck.clearReview(); // or the answers
     }
   }
 

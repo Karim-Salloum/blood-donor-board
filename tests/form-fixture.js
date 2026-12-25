@@ -3,6 +3,7 @@
 // what it was given. The app itself (js/app.js) and its saved data are not used.
 
 import { t } from "../js/i18n.js";
+import { eligibilityRules } from "../js/eligibility-rules.js";
 import { setUpRegisterForm } from "../js/register-form.js";
 import { setUpRequestForm, renderRequestPanel } from "../js/request-form.js";
 
@@ -94,6 +95,24 @@ const press = (formId, selector) => $(formId).querySelector(selector).click();
 export const next = (formId = "register-form") => press(formId, "[data-step-submit]");
 export const back = (formId = "register-form") => press(formId, "[data-step-back]");
 export const titleOf = (bodyId = "register-body") => $(bodyId).querySelector("[data-step-title]").textContent;
+
+// From a question to the end of the answers' review, when everything is answered.
+export function finishCheck(formId = "register-form") {
+  for (let screen = 0; screen <= eligibilityRules.questions.length; screen += 1) {
+    next(formId);
+  }
+}
+
+// From the first question to this one, with safe answers on the way.
+export function goToQuestion(id) {
+  for (const question of eligibilityRules.questions) {
+    if (question.id === id) {
+      return;
+    }
+    answerCheck({ [question.id]: SAFE[question.id] });
+    next();
+  }
+}
 
 // "dd/mm/yyyy" some days from now, on the visitor's own clock.
 export function dayFromNow(days) {

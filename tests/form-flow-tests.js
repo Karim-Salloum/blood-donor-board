@@ -7,7 +7,7 @@ import { parseStoredData } from "../js/data-check.js";
 import { createSeedData } from "../js/seed.js";
 import { renderRequestPanel } from "../js/request-form.js";
 import {
-  $, DONOR, RECIPIENT, SAFE, answerCheck, back, choose, dayFromNow, fillProfile, fillRequest, loadIndexPage, next, runAll, titleOf, type, typeDate, withForms,
+  $, DONOR, RECIPIENT, SAFE, answerCheck, back, choose, dayFromNow, fillProfile, finishCheck, fillRequest, loadIndexPage, next, runAll, titleOf, type, typeDate, withForms,
 } from "./form-fixture.js";
 
 const REG = "register-form";
@@ -24,7 +24,7 @@ const edit = (root, step) => [...root.querySelectorAll("button")].find((item) =>
 const stepNames = () => [...$("register-body").querySelectorAll("[data-step-list] li")].map((item) => item.textContent).join("|");
 
 const donorToCheck = () => { fillProfile(DONOR); next(); };
-const donorToReview = (answers = SAFE) => { donorToCheck(); answerCheck(answers); next(); };
+const donorToReview = (answers = SAFE) => { donorToCheck(); answerCheck(answers); finishCheck(); };
 const recipientToReview = () => { fillProfile(RECIPIENT); next(); next(); };
 const requestToReview = () => { $("request-open").click(); fillRequest(); next(REQ); next(REQ); };
 
@@ -70,7 +70,7 @@ const tests = [
   ["Progress: aria-current marks exactly the current step", () => withForms(() => {
     donorToCheck();
     const current = $("register-body").querySelectorAll("[aria-current='step']");
-    return current.length === 1 && current[0].textContent === "Eligibility questions" && $("register-step-count").textContent === "Step 2 of 3";
+    return current.length === 1 && current[0].textContent === "Eligibility questions" && $("register-step-count").textContent === "Step 2 of 3, question 1 of 8";
   })],
   ["Progress: no element has an inline style (the page's security policy blocks them)", () => withForms(async (app) => {
     donorToReview();
@@ -80,9 +80,9 @@ const tests = [
   // --- Donor steps ---
   ["Donor steps: basics, eligibility, review, and the heading gets the focus each time", () => withForms(() => {
     donorToCheck();
-    const second = titleOf() === "Eligibility questions" && document.activeElement === title();
+    const second = titleOf() === "How old are you?" && document.activeElement === title();
     answerCheck(SAFE);
-    next();
+    finishCheck();
     return second && titleOf() === "Review" && document.activeElement === title();
   })],
   ["Donor steps: only the current step's fields are visible", () => withForms(() => {
@@ -104,7 +104,8 @@ const tests = [
     donorToCheck();
     answerCheck({ age: "within" });
     next();
-    return titleOf() === "Eligibility questions" && document.activeElement.name === "weight";
+    next();
+    return titleOf() === "Do you weigh at least 50 kg?" && document.activeElement.name === "weight";
   })],
   ["Donor steps: with no role, Next asks for the role and checks nothing hidden", () => withForms(() => {
     next();
@@ -114,7 +115,9 @@ const tests = [
     donorToReview();
     back();
     const answers = checkedAnswers() === Object.keys(SAFE).length;
-    back();
+    for (let screen = 0; screen < 9; screen += 1) { // the answers' review and 8 questions
+      back();
+    }
     return answers && titleOf() === "Profile basics" && reg("firstName").value === "Sam Smith" && reg("contactValue").value === "00000777" && reg("city").value === "Beirut";
   })],
   ["Donor steps: Back works with a problem on the page", () => withForms(() => {
@@ -182,7 +185,7 @@ const tests = [
   ["Review: Edit goes to that step", () => withForms(() => {
     donorToReview();
     edit(review(), "eligibility").click();
-    return titleOf() === "Eligibility questions" && document.activeElement === title();
+    return titleOf() === "Check your answers" && document.activeElement === title();
   })],
   ["Review: nothing is saved until the last button", () => withForms((app) => {
     donorToReview();
@@ -202,7 +205,7 @@ const tests = [
     const month = $("reg-tattoo-month");
     type(month, month.options[new Date().getMonth() + 1].value);
     typeDate("reg-lastDonation", dayFromNow(-200));
-    next();
+    finishCheck();
     next();
     const [user] = app.registered;
     return Object.keys(user).sort().join() === "available,bloodType,city,contactMethod,contactValue,eligibility,firstName,lastDonated,role" &&

@@ -1,12 +1,13 @@
-// Draws the self-check questions on the page and reads the answers back.
+// Draws the self-check, one question at a time, and reads the answers back.
 // Used twice: inside the registration form and in "Retake the self-check".
 // The questions come from eligibility-rules.js; nothing here stores anything.
 
 import { t } from "./i18n.js";
 import { eligibilityRules } from "./eligibility-rules.js";
-import { ONGOING, fillText, monthChoices, parseDay, validateAnswers } from "./eligibility.js";
+import { ONGOING, fillText, formatDayInput, monthChoices, parseDay, validateAnswers } from "./eligibility.js";
 import { createDateField } from "./date-field.js";
 import { createFieldErrors } from "./field-errors.js";
+import { drawReview } from "./step-view.js";
 
 // Makes an element, e.g. make("p", { className: "field-hint" }, "Hello").
 function make(tag, properties = {}, ...children) {
@@ -22,18 +23,17 @@ function monthLabel(month) {
 }
 
 // Builds the questions inside `container`. `prefix` keeps the ids unique.
-// `heading: false` leaves out the title, for a place that already has one.
-export function createSelfCheck(container, prefix, { heading = true } = {}) {
+//   review: the element for the review of the answers
+//   titleId: the step's heading. It shows the question, so it also names the answers.
+//   onEdit(questionId): an Edit button on the review was pressed
+export function createSelfCheck(container, prefix, { review, titleId, onEdit }) {
   const { messages, questions, bloodBankNotice } = eligibilityRules;
   const fields = {}; // field name -> { line, marks, focus }, see js/field-errors.js
   const monthBoxes = []; // { question, box, select, radios }
+  const screens = new Map(); // question id -> its element
   let dateField = null; // { name, box }
-
-  container.replaceChildren(
-    ...(heading ? [make("h3", {}, messages.heading)] : []),
-    make("p", { className: "form-notice" }, bloodBankNotice),
-    make("p", { className: "field-hint" }, messages.privacy),
-  );
+  const notice = () => make("p", { className: "form-notice" }, bloodBankNotice);
+  const privacy = make("p", { className: "field-hint" }, messages.privacy);
 
   // The error line under a field. `marks` are the elements it is linked to.
   function errorLine(name, marks, focus = marks[0]) {
@@ -44,17 +44,13 @@ export function createSelfCheck(container, prefix, { heading = true } = {}) {
 
   for (const question of questions) {
     const id = `${prefix}-${question.id}`;
+    const screen = make("div", { className: "question", hidden: true });
+    screens.set(question.id, screen);
 
     if (question.type === "date") {
-      const labelId = `${id}-label`;
-      const box = createDateField({ id, labelId, calendarLabel: question.calendarLabel });
+      const box = createDateField({ id, labelId: titleId, calendarLabel: question.calendarLabel });
       dateField = { name: question.id, box };
-      container.append(
-        make("div", { className: "field" },
-          make("label", { id: labelId, htmlFor: id }, fillText(question.text)),
-          box.element,
-          errorLine(question.id, box.inputs)),
-      );
+      screen.append(make("div", { className: "field" }, box.element, errorLine(question.id, box.inputs)));
       continue;
     }
 
@@ -63,12 +59,12 @@ export function createSelfCheck(container, prefix, { heading = true } = {}) {
     const radios = options.map(({ value }) =>
       make("input", { type: "radio", name: question.id, value }));
     const fieldset = make("fieldset", { className: "field" },
-      make("legend", {}, fillText(question.text)),
       ...radios.map((radio, index) =>
         make("label", { className: "choice" }, radio, fillText(options[index].label))));
+    fieldset.setAttribute("aria-labelledby", titleId);
     fieldset.setAttribute("role", "radiogroup"); // so it can be marked invalid as a whole
     fieldset.append(errorLine(question.id, [fieldset], radios[0]));
-    container.append(fieldset);
+    screen.append(fieldset);
 
     // "In which month?" appears only after the answer that needs it.
     if (question.result === "wait") {
@@ -85,10 +81,13 @@ export function createSelfCheck(container, prefix, { heading = true } = {}) {
         make("label", { htmlFor: select.id }, question.monthText),
         select,
         errorLine(name, [select]));
-      container.append(box);
+      screen.append(box);
       monthBoxes.push({ question, box, select, radios });
     }
   }
+
+  // The notice is on every question, below the answers.
+  container.replaceChildren(...screens.values(), notice(), privacy);
 
   function showMonthBoxes() {
     for (const { question, box, radios } of monthBoxes) {
@@ -112,6 +111,30 @@ export function createSelfCheck(container, prefix, { heading = true } = {}) {
     return answers;
   }
 
+  // What the review says about one question, as [label, value] rows.
+  function answerRows(question, answers) {
+    const answer = answers[question.id];
+    if (question.type === "date") {
+      return [[t("reviewAnswerLabel"), formatDayInput(answer) || t("reviewNotGiven")]];
+    }
+    const option = question.options?.find(({ value }) => value === answer);
+    const rows = [[t("reviewAnswerLabel"), option ? fillText(option.label) : t(answer === "yes" ? "answerYes" : "answerNo")]];
+    if (question.result === "wait" && answer === question.failAnswer) {
+      const month = answers[`${question.id}Month`];
+      rows.push([t("reviewMonthLabel"), month === ONGOING ? question.ongoingLabel : monthLabel(month)]);
+    }
+    return rows;
+  }
+
+  // The answers are only written here, and removed when the step is left.
+  function fillReview() {
+    const answers = read();
+    const list = make("div");
+    drawReview(list, questions.map((question) => (
+      { step: question.id, title: fillText(question.text), rows: answerRows(question, answers) })), onEdit);
+    review.replaceChildren(make("p", { className: "field-hint" }, messages.privacy), list, notice());
+  }
+
   const errors = createFieldErrors({ root: container, fields, getErrors: () => validateAnswers(read()) });
 
   // A complete date that is wrong warns at once, without waiting to leave the box.
@@ -125,8 +148,28 @@ export function createSelfCheck(container, prefix, { heading = true } = {}) {
     read,
     clearErrors: () => errors.clear(),
     hasProblems: errors.hasProblems,
-    // Shows every problem and returns the first input to focus (or null).
-    showErrors: () => errors.show(),
+    // Shows the problems of these fields and returns the first input to focus (or null).
+    showErrors: (names) => errors.show(names),
+    clearReview: () => review.replaceChildren(),
+
+    // The heading of a step: the question itself, or null for any other step.
+    titleFor(step) {
+      const question = questions.find(({ id }) => id === step.id);
+      return question ? fillText(question.text) : null;
+    },
+
+    // Shows the question or the review that belongs to this step of the form.
+    showStep(step) {
+      for (const [id, screen] of screens) {
+        screen.hidden = id !== step.id;
+      }
+      privacy.hidden = step.question !== 1; // on the first question and the review
+      if (step.id === "checkReview") {
+        fillReview();
+      } else {
+        review.replaceChildren();
+      }
+    },
 
     // Forgets every answer.
     reset() {
