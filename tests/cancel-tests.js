@@ -17,8 +17,7 @@ const donorWithOwnersId = { id: "u7", role: "donor" }; // can't happen, but the 
 const NOW = new Date(2026, 11, 20, 12, 0).toISOString();
 const ACCEPTANCES = [
   { requestId: "r1", donorId: "u1", acceptedAt: NOW },
-  { requestId: "r1", donorId: "u2", acceptedAt: NOW },
-  { requestId: "r2", donorId: "u1", acceptedAt: NOW },
+  { requestId: "r2", donorId: "u2", acceptedAt: NOW },
   { requestId: "r3", donorId: "u3", acceptedAt: NOW },
 ];
 
@@ -192,9 +191,9 @@ export const tests = [
   ["Removing: other requests' acceptances stay", () => withoutRequest(dataWithAcceptances(), "r1").acceptances.map((item) => item.requestId).join() === "r2,r3"],
   ["Removing: the users are untouched", () => withoutRequest(dataWithAcceptances(), "r1").users.length === 8],
   ["Removing: the data passed in is not changed",
-    () => { const data = dataWithAcceptances(); withoutRequest(data, "r1"); return data.requests.length === 3 && data.acceptances.length === 4; }],
+    () => { const data = dataWithAcceptances(); withoutRequest(data, "r1"); return data.requests.length === 3 && data.acceptances.length === 3; }],
   ["Removing: an unknown request changes nothing",
-    () => { const result = withoutRequest(dataWithAcceptances(), "r99"); return result.requests.length === 3 && result.acceptances.length === 4; }],
+    () => { const result = withoutRequest(dataWithAcceptances(), "r99"); return result.requests.length === 3 && result.acceptances.length === 3; }],
   ["Removing: a request with no acceptances is removed on its own",
     () => { const result = withoutRequest(dataWithAcceptances([]), "r2"); return result.requests.length === 2 && result.acceptances.length === 0; }],
   ["Removing: the board no longer draws a removed request",

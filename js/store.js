@@ -8,6 +8,7 @@
 import { createSeedData } from "./seed.js";
 import { parseStoredData } from "./data-check.js";
 import { canCancel, withoutRequest, withoutExpired } from "./requests.js";
+import { withAcceptance } from "./acceptance.js";
 
 const STORAGE_KEY = "bloodDonorBoard.data";
 const DATA_VERSION = 3; // bump this if the data shape changes, to reseed old data
@@ -52,11 +53,14 @@ export function loadData() {
   return data;
 }
 
-// Removes requests whose deadline has passed, from the board and from saved
-// data. Saves only if something was removed. Returns how many were removed.
+// Removes requests whose deadline has passed (and their acceptances), from the
+// board and from saved data. Saves only if something was removed. Returns how
+// many requests were removed.
 export function removeExpiredRequests(now = new Date()) {
   const before = data.requests.length;
-  data.requests = withoutExpired(data, now).requests;
+  const kept = withoutExpired(data, now);
+  data.requests = kept.requests;
+  data.acceptances = kept.acceptances;
   const removed = before - data.requests.length;
   if (removed > 0) {
     saveData();
@@ -122,6 +126,18 @@ export function cancelRequest(requestId, user) {
   data.acceptances = acceptances;
   saveData();
   return true;
+}
+
+// A donor accepts a request (step 11). `donor` is the profile being viewed.
+// Returns { ok: true } after saving, or { ok: false, reason } (see
+// acceptance.js) and changes nothing.
+export function acceptRequest(requestId, donor, now = new Date()) {
+  const result = withAcceptance(data, requestId, donor, now);
+  if (result.ok) {
+    data.acceptances = result.data.acceptances;
+    saveData();
+  }
+  return { ok: result.ok, reason: result.reason };
 }
 
 // Changes some fields of one user (used when a donor retakes the self-check).

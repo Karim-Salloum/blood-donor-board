@@ -123,10 +123,18 @@ export function createSeedData() {
       city: "Tripoli", urgency: "medium",
       deadline: daysFromNow(4).toISOString(), createdAt: now.toISOString(),
     },
+    // r7 is already accepted (by Rami), so the board shows an accepted request.
+    // Nobody can view as a fake user, so its contact is never shown here.
+    {
+      id: "r7", requesterId: "u7", bloodType: "O+", hospital: "Sunrise Demo Medical Center",
+      city: "Beirut", urgency: "medium",
+      deadline: daysFromNow(3).toISOString(), createdAt: now.toISOString(),
+    },
   ];
 
-  // Nobody has accepted a request yet (that comes in step 11).
-  const acceptances = [];
+  const acceptances = [
+    { requestId: "r7", donorId: "u1", acceptedAt: new Date(now.getTime() - 60 * 60 * 1000).toISOString() },
+  ];
 
   return { version: 1, users, requests, acceptances };
 }

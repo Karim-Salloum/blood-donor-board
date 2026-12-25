@@ -21,10 +21,10 @@ function makeButton(className, text) {
 
 // `trigger` is the button that opens the box. Put `element` in the page
 // (for example `trigger.after(box.element)`). Returns { element, open, close, isOpen }.
-export function createConfirmBox({ trigger, message, confirmLabel, keepLabel, onConfirm }) {
+export function createConfirmBox({ trigger, message, confirmLabel, keepLabel, onConfirm, calm = false }) {
   boxCount += 1;
   const element = document.createElement("div");
-  element.className = "confirm-box";
+  element.className = calm ? "confirm-box confirm-box-calm" : "confirm-box"; // calm: a question that isn't destructive
   element.hidden = true;
   element.setAttribute("role", "group");
 
@@ -34,7 +34,7 @@ export function createConfirmBox({ trigger, message, confirmLabel, keepLabel, on
   question.textContent = message;
   element.setAttribute("aria-labelledby", question.id);
 
-  const confirmButton = makeButton("danger-button", confirmLabel);
+  const confirmButton = makeButton(calm ? "primary-button" : "danger-button", confirmLabel);
   const keepButton = makeButton("secondary-button", keepLabel);
   element.append(question, confirmButton, keepButton);
 

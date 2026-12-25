@@ -113,14 +113,14 @@ export function isValidData(data) {
   const recipientIds = new Set(data.users.filter((user) => user?.role === "requester").map((user) => user.id));
   const requestIds = new Set(data.requests.map((request) => request?.id));
   const donorIds = new Set(data.users.filter((user) => user?.role === "donor").map((user) => user.id));
-  const accepted = data.acceptances.map((acceptance) => `${acceptance?.requestId}/${acceptance?.donorId}`);
+  const acceptedRequests = data.acceptances.map((acceptance) => acceptance?.requestId);
   return (
     data.users.every(isValidUser) &&
     ids.size === data.users.length && // no two users share an id
     data.requests.every((request) => isValidRequest(request, recipientIds)) &&
     requestIds.size === data.requests.length && // no two requests share an id
     data.acceptances.every((acceptance) => isValidAcceptance(acceptance, requestIds, donorIds)) &&
-    new Set(accepted).size === accepted.length // a donor accepts a request only once
+    new Set(acceptedRequests).size === acceptedRequests.length // a request is accepted by one donor only
   );
 }
 

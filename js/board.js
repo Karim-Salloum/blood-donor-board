@@ -9,6 +9,28 @@ import { formatBloodType } from "./matching.js";
 import { URGENCIES, columnFor, sortRequests, canCancel } from "./requests.js";
 import { createConfirmBox } from "./confirm-box.js";
 
+// The "Accept this request" button and its in-page question (the shared box in
+// confirm-box.js). Only "Yes, accept request" calls onAccept.
+function createAcceptControls(request, onAccept) {
+  const area = document.createElement("div");
+  area.className = "accept-area";
+  const button = make("button", "primary-button", t("acceptButton"));
+  button.type = "button";
+  button.setAttribute("aria-label", t("acceptAria", {
+    bloodType: formatBloodType(String(request.bloodType)), hospital: String(request.hospital),
+  }));
+  const box = createConfirmBox({
+    trigger: button,
+    message: t("acceptConfirmText"),
+    confirmLabel: t("acceptConfirmYes"),
+    keepLabel: t("acceptConfirmKeep"),
+    calm: true,
+    onConfirm: () => onAccept?.(request.id),
+  });
+  area.append(button, box.element);
+  return area;
+}
+
 function make(tag, className, text) {
   const element = document.createElement(tag);
   element.className = className;
@@ -47,7 +69,10 @@ function createCancelControls(request, onCancel) {
 
 // One request as a card. It has no contact details and no names. With
 // `canCancel: true` (the recipient who posted it) it also has a cancel button.
-export function createRequestCard(request, { canCancel: cancellable = false, onCancel, matchCount } = {}) {
+// `view` says what the viewer may know about an acceptance (see acceptanceView in
+// acceptance.js). Contact is drawn ONLY from view.contact, which exists only for
+// the recipient who posted the request: nobody else's page ever holds it.
+export function createRequestCard(request, { canCancel: cancellable = false, onCancel, matchCount, view, onAccept } = {}) {
   const urgency = URGENCIES.includes(request.urgency) ? request.urgency : "low";
   const card = document.createElement("li");
   card.className = "request-card";
@@ -58,8 +83,19 @@ export function createRequestCard(request, { canCancel: cancellable = false, onC
     make("p", "request-line", t("requestCity", { city: String(request.city) })),
     make("p", "request-line", t("requestDeadline", { deadline: formatDeadline(request.deadline) })),
   );
-  if (Number.isInteger(matchCount)) { // only the owner's card gets a count: never names or contact
+  if (Number.isInteger(matchCount) && view?.state !== "owner") { // only the owner's card gets a count: never names or contact
     card.append(make("p", "request-line", t(matchCount === 1 ? "matchCountOne" : "matchCountMany", { count: matchCount })));
+  }
+  if (view?.state === "owner") {
+    card.append(make("p", "request-line accepted-line", t("acceptedOwner", { name: String(view.contact.name) })));
+    const method = t(view.contact.method === "email" ? "contactMethodEmail" : "contactMethodPhone");
+    card.append(make("p", "request-line contact-line", t("acceptedContact", { method, value: String(view.contact.value) })));
+  } else if (view?.state === "mine") {
+    card.append(make("p", "request-line accepted-line", t("acceptedByYou")));
+  } else if (view?.state === "taken") {
+    card.append(make("p", "request-line accepted-line", t("acceptedByOther")));
+  } else if (view?.state === "open" && view.canAccept) {
+    card.append(createAcceptControls(request, onAccept));
   }
   if (cancellable) {
     card.append(createCancelControls(request, onCancel));
@@ -69,14 +105,15 @@ export function createRequestCard(request, { canCancel: cancellable = false, onC
 
 // Fills both columns from the list of requests. `user` is the profile being
 // viewed (or null): only the recipient who posted a request gets its cancel
-// button and its match count. `countMatches(request)` returns that count.
-export function renderBoard(requests, { user = null, onCancel, countMatches } = {}) {
+// button and its match count. `countMatches(request)` returns that count and
+// `viewOf(request)` what the viewer may know about its acceptance.
+export function renderBoard(requests, { user = null, onCancel, countMatches, viewOf, onAccept } = {}) {
   for (const column of ["positive", "negative"]) {
     const cards = sortRequests(requests.filter((request) => columnFor(request.bloodType) === column));
     document.getElementById(`board-${column}`).replaceChildren(
       ...cards.map((request) => {
         const own = canCancel(request, user);
-        return createRequestCard(request, { canCancel: own, onCancel, matchCount: own ? countMatches?.(request) : undefined });
+        return createRequestCard(request, { canCancel: own, onCancel, matchCount: own ? countMatches?.(request) : undefined, view: viewOf?.(request), onAccept });
       }),
     );
     document.getElementById(`board-${column}-empty`).hidden = cards.length > 0;

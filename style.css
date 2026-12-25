@@ -193,6 +193,31 @@ main {
   border-radius: 6px;
 }
 
+.confirm-box-calm {
+  background: #eef6ff;
+  border-color: #9ec5ee;
+  border-inline-start-color: #0b5cad;
+}
+
+.confirm-box-calm .confirm-question {
+  color: #0b3d75;
+}
+
+.accept-area {
+  margin-block-start: 0.5rem;
+}
+
+.accepted-line {
+  font-weight: 600;
+}
+
+.contact-line {
+  padding: 0.5rem;
+  background: #eef6ff;
+  border: 1px solid #9ec5ee;
+  border-radius: 6px;
+}
+
 .confirm-box[hidden] {
   display: none;
 }

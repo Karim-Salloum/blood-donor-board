@@ -2,9 +2,10 @@
 // and wires up the buttons. Later steps will add more wiring here.
 
 import { t, getLanguage } from "./i18n.js";
-import { loadData, getData, resetDemoData, getCurrentUser, setCurrentUser, addUser, updateUser, cancelRequest, removeExpiredRequests } from "./store.js";
+import { loadData, getData, resetDemoData, getCurrentUser, setCurrentUser, addUser, updateUser, cancelRequest, acceptRequest, removeExpiredRequests } from "./store.js";
 import { checkExpiry, EXPIRY_CHECK_SECONDS } from "./requests.js";
 import { BLOOD_TYPES, formatBloodType, matchingDonors } from "./matching.js";
+import { acceptanceView } from "./acceptance.js";
 import { renderBoard } from "./board.js";
 import { createConfirmBox } from "./confirm-box.js";
 import { setUpRequestForm, renderRequestPanel } from "./request-form.js";
@@ -23,7 +24,7 @@ let noticeTimer;
 // after a few seconds so it doesn't stay on the page until a refresh.
 function showNotice(elementId, text) {
   clearTimeout(noticeTimer);
-  for (const id of ["register-message", "reset-message", "request-message"]) {
+  for (const id of ["register-message", "reset-message", "request-message", "accept-message"]) {
     document.getElementById(id).textContent = "";
   }
   document.getElementById(elementId).textContent = text;
@@ -44,7 +45,19 @@ function drawBoard() {
     user: getCurrentUser(),
     onCancel: cancelOwnRequest,
     countMatches: (request) => matchingDonors(getData().users, request, new Date()).length,
+    viewOf: (request) => acceptanceView(getData(), request, getCurrentUser(), new Date()),
+    onAccept: acceptOnBoard,
   });
+}
+
+// Called only after the visitor pressed "Yes, accept request" in the in-page question.
+function acceptOnBoard(requestId) {
+  const result = acceptRequest(requestId, getCurrentUser());
+  drawBoard(); // shows the real state, also when the accept was refused
+  renderDataSummary();
+  document.getElementById("accept-message").className = result.ok ? "form-success" : "field-error";
+  showNotice("accept-message", result.ok ? t("requestAccepted") : t(`acceptRefused_${result.reason}`));
+  document.getElementById("board-title").focus(); // the button that had focus is gone
 }
 
 // Called only after the visitor pressed "Yes, cancel request" in the in-page question.

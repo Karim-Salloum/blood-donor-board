@@ -149,16 +149,21 @@ export function isExpired(request, now) {
   return Date.parse(request?.deadline) <= now.getTime();
 }
 
-// Only a request nobody has accepted can expire for now (see the note under
-// step 11 in CLAUDE.md). A cancelled request is already gone from the list.
-export function canExpire(request, acceptances, now) {
-  return isExpired(request, now) && !acceptances.some((acceptance) => acceptance.requestId === request.id);
+// Every request expires at its deadline, accepted or not (decision for step 11:
+// contact details should not outlive the need). The acceptance goes with it.
+export function canExpire(request, now) {
+  return isExpired(request, now);
 }
 
-// The data without its expired requests. Returns a new object: the data passed
-// in is not changed. Nothing else (users, acceptances) is touched.
+// The data without its expired requests AND without their acceptances. Returns
+// a new object: the data passed in is not changed. Users are not touched.
 export function withoutExpired(data, now) {
-  return { ...data, requests: data.requests.filter((request) => !canExpire(request, data.acceptances, now)) };
+  const expiredIds = new Set(data.requests.filter((request) => canExpire(request, now)).map((request) => request.id));
+  return {
+    ...data,
+    requests: data.requests.filter((request) => !expiredIds.has(request.id)),
+    acceptances: data.acceptances.filter((acceptance) => !expiredIds.has(acceptance.requestId)),
+  };
 }
 
 // Asks `remove` (which drops expired requests and says how many it dropped) and
