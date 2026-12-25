@@ -22,15 +22,26 @@ A simplified self-check, not the official questionnaire and not medical advice. 
 
 All rules and question text are in `js/eligibility-rules.js`.
 
+## Forms
+
+Registering and posting a request are split into three short steps, with a progress bar, a Back button that keeps what was typed, and a review before anything is saved. Each field is checked when you leave it, and its message disappears as soon as it is fixed. Everything works with the keyboard only.
+
+| Form | Step 1 | Step 2 | Step 3 |
+|---|---|---|---|
+| Donor | Profile basics and contact | Eligibility questions | Review |
+| Recipient | Profile basics | Contact | Review |
+| Blood request | Blood type and place | Deadline and urgency | Review and post |
+
 ## Privacy
 
 - Everything is stored in your own browser (localStorage). There is no server.
 - The self-check answers are never saved. Only the outcome, its wait-until date and your last donation date are kept, with no reason. One exception: if you must wait and an "ask a blood bank" rule also applied, that fact is saved (not which rule), so you are still told to ask after the wait.
+- A half-filled form is never saved: a refresh starts it again. The review step says only that the self-check questions are answered, and changing from donor to recipient forgets the answers at once.
 - The reason for a result is shown once, right after the check, and is not saved.
 - A wait-until date can still hint at roughly when something happened. Waits for a tattoo, piercing, surgery, transfusion or birth end on the 1st of a month, while a wait after a donation ends 8 weeks after the saved last donation date. So someone reading the stored data can often tell which kind of wait it is, and the month of the event. Exact dates are kept so donors are not told to wait longer than needed.
 - Browsers keep each website address in one shared storage area. This demo is published under `karim-salloum.github.io`, so any other project published under that same address could read or change its stored data. All of it is fake, but the demo does not protect it from such a page.
 - The contact is forced to be fake (phone numbers starting `00000`, emails ending `@example.com`), but the name box accepts any letters, so a visitor could still type a real name. The label and the notice ask you not to; the app cannot check. Nothing you type leaves your browser.
-- A donor's contact is shown only to the recipient who posted the request, and only after that donor accepts it. The page is never given the contact for anyone else, but it is still only "hidden in the interface": the saved data in your browser holds every contact. Accepting also stores that the donor accepted that request. It is removed when the request is cancelled or reaches its deadline.
+- A donor's contact is shown only to the recipient who posted the request, and only after that donor accepts it. Apart from that, contact is never shown to anyone else; the visitor's own typed value appears only on the review step, before saving, and is removed from the page when they leave that step. The page is never given the contact for anyone else, but it is still only "hidden in the interface": the saved data in your browser holds every contact. Accepting also stores that the donor accepted that request. It is removed when the request is cancelled or reaches its deadline.
 - "Delete my data" (in the red header, after an in-page question) removes the profile you are viewing and everything linked to it: your requests, the acceptances on them, the requests you accepted as a donor (those requests stay open), and your eligibility outcome and last donation date. It leaves your other profiles alone. Nothing of the deleted profile, including the remembered "viewing as" id, stays in this browser's saved data.
 - If a recipient cancels a request that a donor had accepted, that donor gets an in-page notice the next time they view their profile. It holds the recipient's made-up name, the blood type, hospital and city, and never a contact or a reason. If the recipient deletes their profile instead, the donor gets a generic notice with no name or details. A notice is removed when the donor presses "Dismiss notice", when the donor deletes their profile, on "Reset demo data", and automatically after 7 days. So a made-up name can stay in this browser's saved data for up to 7 days after a cancel, until the donor dismisses it. A recipient's name is also removed from notices when they use "Delete my data".
 - "Hidden" means hidden in the interface, not encrypted: anyone using this browser can read the stored data. This is a demo, not a secure system.
