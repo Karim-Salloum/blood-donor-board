@@ -23,7 +23,8 @@ function makeButton(className, text) {
 
 // `trigger` is the button that opens the box. Put `element` in the page
 // (for example `trigger.after(box.element)`). Returns { element, open, close, isOpen }.
-export function createConfirmBox({ trigger, message, confirmLabel, keepLabel, onConfirm, calm = false }) {
+// `shouldAsk()` may return false when there is nothing to lose: the trigger then acts at once.
+export function createConfirmBox({ trigger, message, confirmLabel, keepLabel, onConfirm, calm = false, shouldAsk = () => true }) {
   boxCount += 1;
   const element = document.createElement("div");
   element.className = calm ? "confirm-box confirm-box-calm" : "confirm-box"; // calm: a question that isn't destructive
@@ -84,7 +85,13 @@ export function createConfirmBox({ trigger, message, confirmLabel, keepLabel, on
     }
   }
 
-  trigger.addEventListener("click", open);
+  trigger.addEventListener("click", () => {
+    if (shouldAsk()) {
+      open();
+    } else {
+      onConfirm();
+    }
+  });
   keepButton.addEventListener("click", () => close());
   confirmButton.addEventListener("click", () => {
     close({ refocus: false }); // the caller decides where the focus goes next

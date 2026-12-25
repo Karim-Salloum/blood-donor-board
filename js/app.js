@@ -2,20 +2,21 @@
 // and wires up the buttons. Later steps will add more wiring here.
 
 import { t, getLanguage } from "./i18n.js";
-import { loadData, getData, resetDemoData, getCurrentUser, setCurrentUser, addUser, updateUser, cancelRequest, acceptRequest, deleteMyData, removeExpiredRequests, removeOldNotices, dismissNotice } from "./store.js";
+import { loadData, getData, resetDemoData, getCurrentUser, setCurrentUser, addUser, addRequest, updateUser, cancelRequest, acceptRequest, deleteMyData, removeExpiredRequests, removeOldNotices, dismissNotice } from "./store.js";
 import { checkExpiry, EXPIRY_CHECK_SECONDS } from "./requests.js";
-import { BLOOD_TYPES, formatBloodType, matchingDonors } from "./matching.js";
+import { formatBloodType, matchingDonors } from "./matching.js";
 import { acceptanceView, myAcceptedRequests } from "./acceptance.js";
 import { renderBoard, renderAccepted } from "./board.js";
 import { slideTo } from "./scroll.js";
 import { renderNotices } from "./notice-banner.js";
 import { noticesFor } from "./notices.js";
 import { createConfirmBox } from "./confirm-box.js";
-import { setUpRequestForm, renderRequestPanel } from "./request-form.js";
+import { setUpRequestForm, renderRequestPanel, focusPostButton } from "./request-form.js";
 import { myProfiles, shouldShowProfileSwitcher } from "./profiles.js";
-import { CITIES, PHONE_DIGITS, validateRegistration, buildUser } from "./validation.js";
+import { setUpRegisterForm } from "./register-form.js";
+import { writeProblem } from "./field-errors.js";
 import { eligibilityRules } from "./eligibility-rules.js";
-import { validateAnswers, evaluate, currentEligibility, savedFields, availabilityControl, isAvailableNow } from "./eligibility.js";
+import { evaluate, currentEligibility, savedFields, availabilityControl, isAvailableNow } from "./eligibility.js";
 import { createSelfCheck } from "./self-check-form.js";
 
 // --- Green success messages ("Registered!", "Demo data has been reset.") ---
@@ -125,7 +126,7 @@ function renderViewingAs() {
   line.hidden = text === "";
   renderProfileSwitcher(user);
   document.getElementById("delete-area").hidden = !user; // only a viewed profile can be deleted
-  renderRequestPanel(user); // only recipients see the "Post a request" form
+  renderRequestPanel(user); // only recipients see "Post blood request"
   drawBoard(); // and only the owner of a request sees its cancel button
   drawNotices(); // and only a donor sees the notices about their cancelled requests
 }
@@ -286,21 +287,28 @@ function setUpRetake() {
   });
   document.getElementById("retake-cancel").addEventListener("click", closeRetake);
 
-  // A message disappears as soon as its field is fixed.
+  // "Some fields need fixing" goes away with the last message.
   const refresh = () => {
-    if (!retakeCheck.refreshErrors(validateAnswers(retakeCheck.read()))) {
-      document.getElementById("retake-summary").textContent = "";
+    if (!retakeCheck.hasProblems()) {
+      writeProblem(document.getElementById("retake-summary"), "");
     }
   };
   form.addEventListener("input", refresh);
   form.addEventListener("change", refresh);
 
+  // Browser Back button: don't bring old answers back.
+  window.addEventListener("pageshow", (event) => {
+    if (event.persisted) {
+      retakeCheck.reset();
+    }
+  });
+
   form.addEventListener("submit", (event) => {
     event.preventDefault();
     retakeCheck.clearErrors();
     const answers = retakeCheck.read();
-    const firstProblem = retakeCheck.showErrors(validateAnswers(answers));
-    document.getElementById("retake-summary").textContent = firstProblem ? t("errSummary") : "";
+    const firstProblem = retakeCheck.showErrors();
+    writeProblem(document.getElementById("retake-summary"), firstProblem ? t("errSummary") : "");
     if (firstProblem) {
       firstProblem.focus();
       return;
@@ -313,223 +321,24 @@ function setUpRetake() {
   });
 }
 
-// --- Registration form (donors and recipients) ---
+// --- Registration form (js/register-form.js) ---
 
-let registerCheck; // the self-check shown to donors while registering
+let registerForm;
 
-// The order the fields appear in, used to move focus to the first problem.
-const FIELD_ORDER = ["role", "firstName", "bloodType", "city", "contactMethod", "contactValue"];
-
-// Fills the three dropdowns from the lists in matching.js and validation.js.
-function fillRegisterLists() {
-  const bloodTypeSelect = document.getElementById("reg-blood-type");
-  bloodTypeSelect.replaceChildren(new Option(t("bloodTypePlaceholder"), ""));
-  for (const bloodType of BLOOD_TYPES) {
-    bloodTypeSelect.append(new Option(formatBloodType(bloodType), bloodType));
+// Saves the new profile, then views as it. The success message shows the name
+// only: the contact is never shown here.
+function registerProfile(fields, check) {
+  const user = addUser(fields);
+  setCurrentUser(user.id);
+  renderDataSummary();
+  renderViewingAs();
+  showNotice("register-message", t("registerDone", { name: user.firstName }));
+  if (check) {
+    showEligibility(check); // a donor sees the result
+  } else {
+    renderEligibility(); // hides the donor panel
+    focusPostButton(); // a recipient's next step
   }
-
-  const citySelect = document.getElementById("reg-city");
-  citySelect.replaceChildren(new Option(t("cityPlaceholder"), ""));
-  for (const city of CITIES) {
-    citySelect.append(new Option(city, city));
-  }
-
-  const methodSelect = document.getElementById("reg-contact-method");
-  methodSelect.replaceChildren(new Option(t("contactMethodPlaceholder"), ""));
-  methodSelect.append(new Option(t("contactMethodPhone"), "phone"));
-  methodSelect.append(new Option(t("contactMethodEmail"), "email"));
-}
-
-// Reads what the visitor typed into the form (all as text).
-function readRegisterForm(form) {
-  const fields = form.elements;
-  return {
-    role: fields.role.value, // the chosen radio button, or "" if none
-    firstName: fields.firstName.value,
-    bloodType: fields.bloodType.value,
-    city: fields.city.value,
-    contactMethod: fields.contactMethod.value,
-    contactValue: fields.contactValue.value,
-  };
-}
-
-// Donors and recipients both give a blood type, so the field shows once a role is chosen.
-function updateBloodTypeField(form) {
-  document.getElementById("blood-type-field").hidden = form.elements.role.value === "";
-  // Only donors take the self-check.
-  document.getElementById("register-self-check").hidden = form.elements.role.value !== "donor";
-}
-
-// The contact box depends on phone or email: phone shows "+961" in front and
-// takes 8 digits; email takes up to 60 characters.
-function updateContactField(form) {
-  const method = form.elements.contactMethod.value;
-  const input = form.elements.contactValue;
-  const hints = { phone: "contactHintPhone", email: "contactHintEmail" };
-  document.getElementById("contact-value-field").hidden = !method; // only after choosing a method
-  document.getElementById("hint-contact-value").textContent = method ? t(hints[method]) : "";
-
-  const prefix = document.getElementById("phone-prefix");
-  prefix.hidden = method !== "phone";
-  prefix.textContent = t("phonePrefix");
-  input.maxLength = method === "phone" ? PHONE_DIGITS : 60;
-  input.inputMode = method === "phone" ? "numeric" : method === "email" ? "email" : "text";
-  input.placeholder = method === "phone" ? "00000123" : method === "email" ? "sam@example.com" : "";
-}
-
-function clearRegisterErrors(form) {
-  for (const element of form.querySelectorAll(".field-error")) { // also clears the summary
-    element.textContent = "";
-  }
-  for (const element of form.querySelectorAll("[aria-invalid]")) {
-    element.removeAttribute("aria-invalid");
-  }
-  registerCheck.clearErrors();
-}
-
-// Shows each friendly message under its field and moves focus to the first one.
-function showRegisterErrors(form, errors, checkErrors) {
-  const firstCheckProblem = registerCheck.showErrors(checkErrors);
-  for (const [field, { key, values }] of Object.entries(errors)) {
-    document.getElementById(`error-${field}`).textContent = t(key, values);
-    if (field !== "role") {
-      form.elements[field].setAttribute("aria-invalid", "true");
-    }
-  }
-  document.getElementById("register-summary").textContent = t("errSummary");
-  const firstField = FIELD_ORDER.find((field) => field in errors);
-  if (!firstField) {
-    firstCheckProblem.focus(); // only the self-check has problems
-    return;
-  }
-  const firstInput = form.elements[firstField];
-  (firstField === "role" ? firstInput[0] : firstInput).focus();
-}
-
-// The form is open until a profile exists. After that it is closed behind a
-// button, so the page stays short, and can be reopened to add another profile.
-function showRegisterForm(open) {
-  const hasProfile = myProfiles(getData().users).length > 0;
-  const toggle = document.getElementById("register-toggle");
-  const expanded = open || !hasProfile;
-
-  document.getElementById("register-body").hidden = !expanded;
-  toggle.hidden = !hasProfile;
-  toggle.textContent = t(expanded ? "closeRegisterButton" : "registerAnotherButton");
-  toggle.setAttribute("aria-expanded", String(expanded));
-}
-
-// Updates the messages already on screen as the visitor fixes each field.
-function refreshRegisterErrors(form) {
-  const input = readRegisterForm(form);
-  const { errors } = validateRegistration(input);
-  let remaining = false;
-
-  for (const field of FIELD_ORDER) {
-    const line = document.getElementById(`error-${field}`);
-    if (line.textContent === "") {
-      continue;
-    }
-    if (field in errors) {
-      line.textContent = t(errors[field].key, errors[field].values);
-      remaining = true;
-    } else {
-      line.textContent = "";
-      if (field !== "role") {
-        form.elements[field].removeAttribute("aria-invalid");
-      }
-    }
-  }
-
-  const checkRemaining = registerCheck.refreshErrors(validateAnswers(registerCheck.read()));
-  if (!remaining && !(input.role === "donor" && checkRemaining)) {
-    document.getElementById("register-summary").textContent = "";
-  }
-}
-
-function setUpRegisterForm() {
-  const form = document.getElementById("register-form");
-  const message = document.getElementById("register-message");
-
-  fillRegisterLists();
-  registerCheck = createSelfCheck(document.getElementById("register-self-check"), "reg");
-  updateBloodTypeField(form);
-  updateContactField(form);
-
-  form.addEventListener("change", () => {
-    updateBloodTypeField(form);
-    updateContactField(form);
-  });
-
-  // Browsers can restore old form values after a refresh or the Back button.
-  // Re-sync the form with whatever was restored so nothing shows by mistake.
-  window.addEventListener("pageshow", (event) => {
-    if (event.persisted) {
-      registerCheck.reset(); // Back button: don't bring old answers back
-      retakeCheck.reset();
-    }
-    updateBloodTypeField(form);
-    updateContactField(form);
-  });
-  // Choosing phone or email changes the contact box, and the old text is cleared.
-  form.elements.contactMethod.addEventListener("change", () => {
-    form.elements.contactValue.value = "";
-    updateContactField(form);
-  });
-
-  // For a phone, only digits can be typed or pasted.
-  form.elements.contactValue.addEventListener("input", (event) => {
-    if (form.elements.contactMethod.value === "phone") {
-      event.target.value = event.target.value.replace(/\D/g, "").slice(0, PHONE_DIGITS);
-    }
-  });
-
-  // Added after the listeners above, so it sees the form as they leave it.
-  form.addEventListener("input", () => refreshRegisterErrors(form));
-  form.addEventListener("change", () => refreshRegisterErrors(form));
-
-  const toggle = document.getElementById("register-toggle");
-  toggle.addEventListener("click", () => {
-    message.textContent = "";
-    showRegisterForm(document.getElementById("register-body").hidden);
-  });
-  showRegisterForm(false);
-
-  form.addEventListener("submit", (event) => {
-    event.preventDefault(); // don't reload the page
-    message.textContent = "";
-    clearRegisterErrors(form);
-
-    const result = validateRegistration(readRegisterForm(form));
-    const isDonor = result.values.role === "donor";
-    const answers = isDonor ? registerCheck.read() : null;
-    const checkErrors = isDonor ? validateAnswers(answers) : {};
-    if (!result.ok || Object.keys(checkErrors).length > 0) {
-      showRegisterErrors(form, result.errors, checkErrors);
-      return;
-    }
-
-    // Save the new profile, then view as it. A donor gets the self-check's
-    // outcome and last donation date; the answers themselves are not saved.
-    // The success message shows the name only: the contact is never shown here.
-    const check = isDonor ? evaluate(answers) : null;
-    const user = addUser({ ...buildUser(result.values), ...(check && savedFields(check)) });
-    setCurrentUser(user.id);
-    form.reset();
-    registerCheck.reset();
-    updateBloodTypeField(form);
-    updateContactField(form);
-    renderDataSummary();
-    renderViewingAs();
-    showNotice("register-message", t("registerDone", { name: user.firstName }));
-    showRegisterForm(false);
-    if (isDonor) {
-      showEligibility(check);
-    } else {
-      renderEligibility(); // hides the donor panel
-      toggle.focus(); // the form that had focus is now closed
-    }
-  });
 }
 
 // Every element with data-i18n="someKey" gets the text for "someKey".
@@ -571,7 +380,7 @@ function setUpDeleteButton() {
       renderDataSummary();
       renderViewingAs(); // switches to the next profile, or empties the header
       renderEligibility();
-      showRegisterForm(false); // opens the form again if no profile is left
+      registerForm.show(false); // opens the form again if no profile is left
       if (result.ok) {
         showNotice("delete-message", result.nextUser ? t("deleteDoneNow", { name: result.nextUser.firstName }) : t("deleteDoneNone"));
       }
@@ -596,7 +405,8 @@ function setUpResetButton() {
       renderDataSummary();
       renderViewingAs(); // the registered profile is gone after a reset
       renderEligibility();
-      showRegisterForm(false); // no profiles left, so this opens it
+      registerForm?.reset(); // not made yet if the page failed to draw
+      registerForm?.show(false); // no profiles left, so this opens it
       showNotice("reset-message", t("resetDone"));
       button.focus();
     },
@@ -612,6 +422,7 @@ try {
   renderDataSummary();
   setUpRequestForm({
     getUser: getCurrentUser,
+    save: addRequest,
     onPosted() {
       drawBoard();
       renderDataSummary();
@@ -624,7 +435,10 @@ try {
   setUpRetake();
   setUpAvailability();
   renderEligibility();
-  setUpRegisterForm();
+  registerForm = setUpRegisterForm({
+    hasProfile: () => myProfiles(getData().users).length > 0,
+    onRegister: registerProfile,
+  });
   // Every minute: redraw the board only if a request actually expired, so a
   // form being typed in or an open question box is left alone otherwise.
   const expiryCheck = () => {

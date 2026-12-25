@@ -40,7 +40,7 @@ function make(tag, className, text) {
 }
 
 // "2026-12-25T12:30:00.000Z" -> "25 December 2026 at 14:30" (the visitor's own time)
-function formatDeadline(deadline) {
+export function formatDeadline(deadline) {
   return new Date(deadline).toLocaleString("en-GB", { dateStyle: "long", timeStyle: "short" });
 }
 

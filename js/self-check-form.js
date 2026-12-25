@@ -6,6 +6,7 @@ import { t } from "./i18n.js";
 import { eligibilityRules } from "./eligibility-rules.js";
 import { ONGOING, fillText, monthChoices, parseDay, validateAnswers } from "./eligibility.js";
 import { createDateField } from "./date-field.js";
+import { createFieldErrors } from "./field-errors.js";
 
 // Makes an element, e.g. make("p", { className: "field-hint" }, "Hello").
 function make(tag, properties = {}, ...children) {
@@ -21,25 +22,23 @@ function monthLabel(month) {
 }
 
 // Builds the questions inside `container`. `prefix` keeps the ids unique.
-export function createSelfCheck(container, prefix) {
+// `heading: false` leaves out the title, for a place that already has one.
+export function createSelfCheck(container, prefix, { heading = true } = {}) {
   const { messages, questions, bloodBankNotice } = eligibilityRules;
-  const inputs = {}; // field name -> the input, select or first radio button
-  const errorLines = {}; // field name -> the line for its error message
+  const fields = {}; // field name -> { line, marks, focus }, see js/field-errors.js
   const monthBoxes = []; // { question, box, select, radios }
   let dateField = null; // { name, box }
 
   container.replaceChildren(
-    make("h3", {}, messages.heading),
+    ...(heading ? [make("h3", {}, messages.heading)] : []),
     make("p", { className: "form-notice" }, bloodBankNotice),
     make("p", { className: "field-hint" }, messages.privacy),
   );
 
-  // The error line under a field, linked to it for screen readers.
-  function errorLine(name, input) {
+  // The error line under a field. `marks` are the elements it is linked to.
+  function errorLine(name, marks, focus = marks[0]) {
     const line = make("p", { className: "field-error", id: `${prefix}-error-${name}` });
-    errorLines[name] = line;
-    inputs[name] = input;
-    input.setAttribute("aria-describedby", line.id);
+    fields[name] = { line, marks, focus };
     return line;
   }
 
@@ -54,7 +53,7 @@ export function createSelfCheck(container, prefix) {
         make("div", { className: "field" },
           make("label", { id: labelId, htmlFor: id }, fillText(question.text)),
           box.element,
-          errorLine(question.id, box.firstInput)),
+          errorLine(question.id, box.inputs)),
       );
       continue;
     }
@@ -67,7 +66,8 @@ export function createSelfCheck(container, prefix) {
       make("legend", {}, fillText(question.text)),
       ...radios.map((radio, index) =>
         make("label", { className: "choice" }, radio, fillText(options[index].label))));
-    fieldset.append(errorLine(question.id, radios[0]));
+    fieldset.setAttribute("role", "radiogroup"); // so it can be marked invalid as a whole
+    fieldset.append(errorLine(question.id, [fieldset], radios[0]));
     container.append(fieldset);
 
     // "In which month?" appears only after the answer that needs it.
@@ -84,7 +84,7 @@ export function createSelfCheck(container, prefix) {
       const box = make("div", { className: "field", hidden: true },
         make("label", { htmlFor: select.id }, question.monthText),
         select,
-        errorLine(name, select));
+        errorLine(name, [select]));
       container.append(box);
       monthBoxes.push({ question, box, select, radios });
     }
@@ -97,82 +97,36 @@ export function createSelfCheck(container, prefix) {
   }
   container.addEventListener("change", showMonthBoxes);
 
-  // The date warns as soon as it is wrong, without waiting for the submit
-  // button, and the warning stays until the date is real (or the box is empty).
-  function checkDate(finished) {
-    const { name, box } = dateField;
-    const message = validateAnswers(api.read())[name] ?? "";
-    const complete = /^\d{1,2}\/\d{1,2}\/\d{4}$/.test(box.getText());
-    if (!message) {
-      errorLines[name].textContent = "";
-      inputs[name].removeAttribute("aria-invalid");
-    } else if (finished || complete || errorLines[name].textContent) {
-      errorLines[name].textContent = message;
-      inputs[name].setAttribute("aria-invalid", "true");
+  // { age: "yes", ..., tattooMonth: "2026-09", lastDonation: "" }
+  function read() {
+    const answers = {};
+    for (const { id } of questions) {
+      answers[id] = container.querySelector(`[name="${id}"]:checked`)?.value ?? "";
     }
-  }
-  if (dateField) {
-    const { element } = dateField.box;
-    element.addEventListener("input", () => checkDate(false));
-    element.addEventListener("focusout", (event) => {
-      if (!element.contains(event.relatedTarget)) {
-        checkDate(true); // left the box with a half-written date
-      }
-    });
-  }
-
-  function clearErrors() {
-    for (const name of Object.keys(errorLines)) {
-      errorLines[name].textContent = "";
-      inputs[name].removeAttribute("aria-invalid");
+    for (const { question, select } of monthBoxes) {
+      answers[`${question.id}Month`] = select.value;
     }
+    if (dateField) {
+      answers[dateField.name] = parseDay(dateField.box.getText());
+    }
+    return answers;
   }
 
-  const api = {
-    clearErrors,
+  const errors = createFieldErrors({ root: container, fields, getErrors: () => validateAnswers(read()) });
 
-    // { age: "yes", ..., tattooMonth: "2026-09", lastDonation: "" }
-    read() {
-      const answers = {};
-      for (const { id } of questions) {
-        answers[id] = container.querySelector(`[name="${id}"]:checked`)?.value ?? "";
-      }
-      for (const { question, select } of monthBoxes) {
-        answers[`${question.id}Month`] = select.value;
-      }
-      if (dateField) {
-        answers[dateField.name] = parseDay(dateField.box.getText());
-      }
-      return answers;
-    },
+  // A complete date that is wrong warns at once, without waiting to leave the box.
+  dateField?.box.element.addEventListener("input", () => {
+    if (/^\d{1,2}\/\d{1,2}\/\d{4}$/.test(dateField.box.getText())) {
+      errors.check(dateField.name);
+    }
+  });
 
-    // Shows the messages and returns the first field with a problem (or null).
-    showErrors(errors) {
-      for (const [name, message] of Object.entries(errors)) {
-        errorLines[name].textContent = message;
-        inputs[name].setAttribute("aria-invalid", "true");
-      }
-      const first = Object.keys(inputs).find((name) => name in errors);
-      return first ? inputs[first] : null;
-    },
-
-    // Updates messages already on screen: each one disappears once its field
-    // is fine. Never adds new ones. Returns true while any message remains.
-    refreshErrors(errors) {
-      let remaining = false;
-      for (const [name, line] of Object.entries(errorLines)) {
-        if (line.textContent === "") {
-          continue;
-        }
-        line.textContent = errors[name] ?? "";
-        if (name in errors) {
-          remaining = true;
-        } else {
-          inputs[name].removeAttribute("aria-invalid");
-        }
-      }
-      return remaining;
-    },
+  return {
+    read,
+    clearErrors: () => errors.clear(),
+    hasProblems: errors.hasProblems,
+    // Shows every problem and returns the first input to focus (or null).
+    showErrors: () => errors.show(),
 
     // Forgets every answer.
     reset() {
@@ -183,9 +137,8 @@ export function createSelfCheck(container, prefix) {
         select.value = "";
       }
       dateField?.box.setDay("");
-      clearErrors();
+      errors.clear();
       showMonthBoxes();
     },
   };
-  return api;
 }

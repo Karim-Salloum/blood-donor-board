@@ -130,6 +130,7 @@ p {
 .accepted-line::before,
 .badge-high::before,
 .badge-critical::before,
+.step-list .step-done::before,
 #eligibility-outcome[data-outcome="may-donate"]::before,
 #available-choice:has(:checked) ~ #availability-status::before {
   content: "";
@@ -690,6 +691,94 @@ main {
   font-weight: 600;
 }
 
+/* --- Steps: "Step 2 of 3", the bar with the step names, and the buttons --- */
+.step-count {
+  margin-block: var(--space-4) var(--space-2);
+  font-size: var(--font-size-small);
+  font-weight: 600;
+  color: var(--color-text-muted);
+}
+
+.step-list {
+  display: flex;
+  gap: var(--space-2);
+  max-width: 30rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Each step is one piece of the bar with its name below */
+.step-list li {
+  flex: 1;
+  min-width: 0;
+  padding-block-start: var(--space-2);
+  font-size: var(--font-size-small);
+  line-height: 1.25;
+  color: var(--color-text-muted);
+  border-block-start: 6px solid var(--color-border);
+}
+
+.step-list .step-done,
+.step-list .step-current {
+  color: var(--color-text);
+  border-color: var(--color-primary);
+}
+
+.step-list .step-current {
+  font-weight: 700;
+}
+
+/* Finished steps also get a check mark, so the bar is not colour alone */
+.step-list .step-done {
+  --icon: var(--icon-check);
+}
+
+/* Room above, so the bar stays in view when the heading gets the focus */
+.step-title {
+  margin-block: var(--space-4) var(--space-3);
+  font-size: var(--font-size-card-title);
+  scroll-margin-block: 8rem var(--space-4);
+}
+
+.step-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  margin-block-start: var(--space-3);
+}
+
+.step-actions > button {
+  margin: 0;
+}
+
+/* --- The review step --- */
+.review-section {
+  margin-block: var(--space-3);
+  padding: var(--space-4);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-field);
+}
+
+.review-section h4 {
+  margin-block: 0 var(--space-2);
+}
+
+.review-section dl {
+  margin: 0;
+}
+
+.review-section dt {
+  font-size: var(--font-size-small);
+  color: var(--color-text-muted);
+}
+
+.review-section dd {
+  margin-block: 0 var(--space-2);
+  margin-inline: 0;
+  font-weight: 600;
+}
+
 /* Radio buttons and the "Available now" switch: label next to the control, easy to tap */
 .choice {
   display: flex;
@@ -871,6 +960,10 @@ main {
 
   .post-button:active {
     transform: translateY(2px);
+  }
+
+  .step-list li {
+    transition: border-color 150ms ease;
   }
 
   /* Banners and messages fade in */

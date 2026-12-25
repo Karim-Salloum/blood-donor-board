@@ -45,6 +45,22 @@ const translations = {
     noticeGotIt: "Dismiss notice",
     startupError: "Something went wrong while drawing the page. Press “Reset demo data”, then refresh the page.",
 
+    // Steps of the registration and request forms
+    stepsLabel: "Steps",
+    stepCount: "Step {number} of {total}",
+    step_basics: "Profile basics",
+    step_eligibility: "Eligibility questions",
+    step_contact: "Contact",
+    step_review: "Review",
+    step_place: "Blood type and place",
+    step_deadline: "Deadline",
+    step_reviewPost: "Review and post",
+    nextButton: "Next",
+    backButton: "Back",
+    editButton: "Edit",
+    editAria: "Edit: {step}",
+    errorLabel: "Problem:",
+
     // Self-check (the questions and outcomes are in eligibility-rules.js)
     dayLabel: "Day",
     monthLabel: "Month",
@@ -80,6 +96,11 @@ const translations = {
     deadlineHint: "Type the date as dd/mm/yyyy. It must be in the future and at most {days} days from now.",
     deadlineCalendarLabel: "Choose the deadline date from a calendar",
     postRequestButton: "Post blood request",
+    requestReviewHint: "Nothing is posted until you press “Post blood request”.",
+    leaveRequestButton: "Leave without posting",
+    leaveConfirm: "Leave without posting? What you filled in will be lost.",
+    leaveConfirmYes: "Leave without posting",
+    leaveConfirmKeep: "Keep editing",
     requestPosted: "Request posted. It is now on the board.",
     errHospitalRequired: "Please choose a hospital from the list.",
     errUrgencyRequired: "Please choose an urgency from the list.",
@@ -151,6 +172,13 @@ const translations = {
     phonePrefix: "+961",
     contactHiddenNote:
       "Your contact stays hidden. It is only shown to a recipient after you accept their request.",
+    contactHiddenNoteRecipient:
+      "Your contact stays hidden. This demo never shows a recipient's contact to anyone.",
+    reviewRoleLabel: "Registering as",
+    reviewNameLabel: "Full name",
+    reviewCheckLabel: "Self-check",
+    reviewCheckDone: "All questions answered. The answers are not saved.",
+    registerReviewHint: "Nothing is saved until you press “Register my profile”.",
     registerButton: "Register my profile",
     registerAnotherButton: "Register another profile",
     closeRegisterButton: "Close registration form",

@@ -1,6 +1,7 @@
-// The "Post a blood request" form. Only recipients see it. It reads the typed
-// values, lets js/requests.js decide if they are valid, and saves the request
-// with the recipient's id. The page (app.js) is told when a request was posted.
+// "Post a blood request", one step at a time. Only recipients see it. A big button
+// opens the form in the same place. It reads the typed values, lets
+// js/requests.js decide if they are valid, and hands the finished request to
+// `save` (the store). Nothing is posted or saved before the last step.
 
 import { t } from "./i18n.js";
 import { BLOOD_TYPES, formatBloodType } from "./matching.js";
@@ -8,14 +9,22 @@ import { CITIES } from "./validation.js";
 import { hospitalsIn, URGENCIES, DEADLINE_MAX_DAYS, validateRequest, buildRequest } from "./requests.js";
 import { createDateField } from "./date-field.js";
 import { toDay } from "./eligibility.js";
-import { addRequest } from "./store.js";
+import { createConfirmBox } from "./confirm-box.js";
+import { createFieldErrors, writeProblem } from "./field-errors.js";
+import { createStepper, drawReview } from "./step-view.js";
+import { firstProblemStep } from "./steps.js";
+import { formatDeadline } from "./board.js";
 
-// The order the fields appear in, used to move focus to the first problem.
-const FIELD_ORDER = ["bloodType", "city", "hospital", "urgency", "deadlineDate", "deadlineTime"];
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 let form;
 let dateBox;
+let errors;
+let stepper;
+let leaveBox;
+let viewedId = null; // whose draft this is
+
+const byId = (id) => document.getElementById(id);
 
 function fillSelect(select, placeholder, options) {
   select.replaceChildren(new Option(placeholder, ""));
@@ -45,71 +54,82 @@ function read() {
   };
 }
 
-// The input that gets the red border and the focus for each field.
-const inputFor = (field) => (field === "deadlineDate" ? dateBox.firstInput : form.elements[field]);
-
-function clearErrors() {
-  for (const element of form.querySelectorAll(".field-error")) {
-    element.textContent = "";
-  }
-  for (const element of form.querySelectorAll("[aria-invalid]")) {
-    element.removeAttribute("aria-invalid");
-  }
+function requestErrors() {
+  const { errors: found } = validateRequest(read());
+  return Object.fromEntries(Object.entries(found).map(([field, { key, values }]) => [field, t(key, values)]));
 }
 
-function showErrors(errors) {
-  for (const [field, { key, values }] of Object.entries(errors)) {
-    document.getElementById(`error-req-${field}`).textContent = t(key, values);
-    inputFor(field).setAttribute("aria-invalid", "true");
-  }
-  document.getElementById("request-summary").textContent = t("errSummary");
-  inputFor(FIELD_ORDER.find((field) => field in errors)).focus();
+// Shows the problems of the current step and moves focus to the first one.
+function showProblems() {
+  const first = errors.show(stepper.step().fields);
+  writeProblem(byId("request-summary"), t("errSummary"));
+  first?.focus();
 }
 
-// Messages already on screen disappear as each field is fixed.
-function refreshErrors() {
-  const { errors } = validateRequest(read());
-  let remaining = false;
-  for (const field of FIELD_ORDER) {
-    const line = document.getElementById(`error-req-${field}`);
-    if (line.textContent === "") {
-      continue;
-    }
-    if (field in errors) {
-      line.textContent = t(errors[field].key, errors[field].values);
-      remaining = true;
-    } else {
-      line.textContent = "";
-      inputFor(field).removeAttribute("aria-invalid");
-    }
-  }
-  if (!remaining) {
-    document.getElementById("request-summary").textContent = "";
-  }
+function clearProblems() {
+  errors.clear();
+  writeProblem(byId("request-summary"), "");
 }
 
-function resetForm() {
-  form?.reset();
-  dateBox?.setDay("");
-  if (form) {
-    fillHospitals();
-    clearErrors();
-  }
+function fillReview() {
+  const { values } = validateRequest(read());
+  drawReview(byId("request-review"), [
+    {
+      step: "place",
+      rows: [
+        [t("requestBloodTypeLabel"), formatBloodType(values.bloodType)],
+        [t("cityLabel"), values.city],
+        [t("hospitalLabel"), values.hospital],
+      ],
+    },
+    {
+      step: "deadline",
+      rows: [
+        [t("urgencyLabel"), t(`urgency_${values.urgency}`)],
+        [t("step_deadline"), values.deadline ? formatDeadline(values.deadline) : ""],
+      ],
+    },
+  ], (step) => stepper.show(step));
 }
 
-// Shows the form only to a recipient. Everyone else (donors, nobody) gets
-// nothing, and a hidden form never keeps what was typed in it.
+function openForm() {
+  byId("request-message").textContent = "";
+  byId("request-open").hidden = true;
+  byId("request-body").hidden = false;
+  stepper.show("place");
+}
+
+// Closes the form and forgets everything typed in it.
+function closeForm() {
+  leaveBox.close({ refocus: false });
+  form.reset();
+  dateBox.setDay("");
+  fillHospitals();
+  clearProblems();
+  stepper.restart();
+  byId("request-body").hidden = true;
+  byId("request-open").hidden = false;
+}
+
+export function focusPostButton() {
+  byId("request-open").focus();
+}
+
+// Shows the button only to a recipient. Everyone else (donors, nobody) gets
+// nothing. A draft belongs to one profile: viewing another one closes the form
+// and clears it, so a request can't be posted as the wrong person.
 export function renderRequestPanel(user) {
-  const panel = document.getElementById("request-panel");
-  const show = user?.role === "requester";
-  if (!show && !panel.hidden) {
-    resetForm();
+  const id = user?.id ?? null;
+  if (stepper && id !== viewedId) { // no stepper yet if the page failed to draw
+    viewedId = id;
+    closeForm();
   }
-  panel.hidden = !show;
+  byId("request-panel").hidden = user?.role !== "requester";
 }
 
-// `getUser()` returns the profile being viewed; `onPosted(request)` redraws the page.
-export function setUpRequestForm({ getUser, onPosted }) {
+// `getUser()` returns the profile being viewed, `save(request)` stores a finished
+// request, and `onPosted()` redraws the page.
+export function setUpRequestForm({ getUser, save, onPosted }) {
   form = document.getElementById("request-form");
 
   fillSelect(form.elements.bloodType, t("bloodTypePlaceholder"), BLOOD_TYPES.map((type) => [formatBloodType(type), type]));
@@ -128,29 +148,97 @@ export function setUpRequestForm({ getUser, onPosted }) {
   });
   document.getElementById("req-date-slot").append(dateBox.element);
   document.getElementById("hint-req-deadline").textContent = t("deadlineHint", { days: DEADLINE_MAX_DAYS });
-  dateBox.firstInput.setAttribute("aria-describedby", "hint-req-deadline error-req-deadlineDate");
+  for (const input of dateBox.inputs) {
+    input.setAttribute("aria-describedby", "hint-req-deadline");
+  }
 
   // Added before the listeners below, so the hospital list is already updated
   // when the messages are refreshed.
   form.elements.city.addEventListener("change", fillHospitals);
 
-  form.addEventListener("input", refreshErrors);
-  form.addEventListener("change", refreshErrors);
+  const field = (name, marks = [form.elements[name]]) => ({ line: byId(`error-req-${name}`), marks, focus: marks[0] });
+  errors = createFieldErrors({
+    root: form,
+    getErrors: requestErrors,
+    fields: {
+      bloodType: field("bloodType"),
+      city: field("city"),
+      hospital: field("hospital"),
+      urgency: field("urgency"),
+      deadlineDate: field("deadlineDate", dateBox.inputs),
+      deadlineTime: field("deadlineTime"),
+    },
+    related: { deadlineTime: ["deadlineDate"] }, // "in the past" shows under the date
+  });
+  const updateSummary = () => {
+    if (!errors.hasProblems()) {
+      writeProblem(byId("request-summary"), "");
+    }
+  };
+  form.addEventListener("input", updateSummary);
+  form.addEventListener("change", updateSummary);
+
+  stepper = createStepper({
+    root: byId("request-body"),
+    getFlow: () => "request",
+    lastLabel: t("postRequestButton"),
+    lastClass: "post-button",
+    onShow(step) {
+      writeProblem(byId("request-summary"), "");
+      if (step.isLast) {
+        fillReview();
+      } else {
+        byId("request-review").replaceChildren();
+      }
+    },
+  });
+
+  // Leaving asks first with the shared in-page box, unless nothing was filled in.
+  const leaveButton = byId("request-leave");
+  leaveBox = createConfirmBox({
+    trigger: leaveButton,
+    message: t("leaveConfirm"),
+    confirmLabel: t("leaveConfirmYes"),
+    keepLabel: t("leaveConfirmKeep"),
+    shouldAsk: () => Object.values(read()).some((value) => value !== ""),
+    onConfirm() {
+      closeForm();
+      focusPostButton();
+    },
+  });
+  leaveButton.after(leaveBox.element);
+
+  byId("request-open").addEventListener("click", openForm);
 
   form.addEventListener("submit", (event) => {
     event.preventDefault();
-    clearErrors();
+    clearProblems();
+    const problems = Object.keys(requestErrors());
+
+    if (!stepper.step().isLast) {
+      if (!stepper.next(problems)) {
+        showProblems();
+      }
+      return;
+    }
+
+    // The last step checks everything again: the deadline may have passed meanwhile.
+    const problemStep = firstProblemStep("request", problems);
+    if (problemStep) {
+      stepper.show(problemStep, { focus: false });
+      showProblems();
+      return;
+    }
     const user = getUser();
     if (user?.role !== "requester") {
       return; // only a recipient can post
     }
-    const result = validateRequest(read());
-    if (!result.ok) {
-      showErrors(result.errors);
-      return;
-    }
-    const request = addRequest(buildRequest(result.values, user.id));
-    resetForm();
-    onPosted(request);
+    save(buildRequest(validateRequest(read()).values, user.id));
+    closeForm();
+    onPosted();
+    focusPostButton();
   });
+
+  viewedId = null;
+  closeForm();
 }

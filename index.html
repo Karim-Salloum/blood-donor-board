@@ -100,7 +100,7 @@
         <div id="retake-self-check"></div>
         <p id="retake-summary" class="field-error" role="alert"></p>
         <button type="submit" class="primary-button" data-i18n="saveCheckButton"></button>
-        <button type="button" id="retake-cancel" class="secondary-button" data-i18n="cancelButton"></button>
+        <button type="button" id="retake-cancel" class="secondary-button" data-skip-check data-i18n="cancelButton"></button>
       </form>
     </section>
 
@@ -122,9 +122,20 @@
     <section id="request-panel" class="register" aria-labelledby="request-title" hidden>
       <h2 id="request-title" data-i18n="requestTitle"></h2>
       <p id="request-message" class="form-success" role="status"></p>
+
+      <!-- The first thing a recipient sees. It opens the steps in the same place. -->
+      <button type="button" id="request-open" class="primary-button post-button" data-i18n="postRequestButton"></button>
+
+      <div id="request-body" hidden>
       <p class="form-notice" role="note" data-i18n="requestNotice"></p>
 
+      <!-- One step shows at a time (js/steps.js and js/step-view.js) -->
+      <p class="step-count" id="request-step-count" data-step-count></p>
+      <ol class="step-list" data-step-list></ol>
+      <h3 class="step-title" tabindex="-1" data-step-title aria-describedby="request-step-count"></h3>
+
       <form id="request-form" novalidate autocomplete="off">
+        <div data-part="place">
         <div class="field">
           <label for="req-blood-type" data-i18n="requestBloodTypeLabel"></label>
           <select id="req-blood-type" name="bloodType" aria-describedby="error-req-bloodType"></select>
@@ -143,6 +154,9 @@
           <select id="req-hospital" name="hospital" aria-describedby="error-req-hospital" disabled></select>
           <p class="field-error" id="error-req-hospital"></p>
         </div>
+        </div>
+
+        <div data-part="deadline" hidden>
 
         <div class="field">
           <label for="req-urgency" data-i18n="urgencyLabel"></label>
@@ -163,35 +177,54 @@
           <input type="time" id="req-time" name="deadlineTime" aria-describedby="error-req-deadlineTime">
           <p class="field-error" id="error-req-deadlineTime"></p>
         </div>
+        </div>
+
+        <div data-part="review" hidden>
+          <p class="field-hint" data-i18n="requestReviewHint"></p>
+          <div id="request-review"></div>
+        </div>
 
         <p id="request-summary" class="field-error" role="alert"></p>
-        <button type="submit" class="primary-button post-button" data-i18n="postRequestButton"></button>
+        <!-- data-skip-check: pressing these never brings up new problems -->
+        <div class="step-actions">
+          <button type="submit" class="primary-button" data-step-submit></button>
+          <button type="button" class="secondary-button" data-step-back data-skip-check data-i18n="backButton"></button>
+        </div>
+        <button type="button" id="request-leave" class="secondary-button" data-skip-check data-i18n="leaveRequestButton"></button>
       </form>
+      </div>
     </section>
 
-    <!-- Registration: one form for both roles. The blood type field only shows
-         for donors. "novalidate" turns off the browser's own checks so that
-         js/validation.js is the one place that decides what is valid. -->
+    <!-- Registration: one form for both roles, shown one step at a time. Which
+         data-part blocks a step shows is decided in js/steps.js: a donor gives the
+         contact on step 1, a recipient on step 2. "novalidate" turns off the
+         browser's own checks so that js/validation.js decides what is valid. -->
     <section class="register" aria-labelledby="register-title">
       <h2 id="register-title" data-i18n="registerTitle"></h2>
       <p id="register-message" class="form-success" role="status"></p>
 
       <!-- Only shown once a profile exists: opens and closes the form -->
       <button type="button" id="register-toggle" class="secondary-button"
-              aria-controls="register-body" hidden></button>
+              aria-controls="register-body" data-skip-check hidden></button>
 
       <div id="register-body">
       <p class="form-notice" role="note" data-i18n="registerNotice"></p>
 
+      <!-- One step shows at a time (js/steps.js and js/step-view.js) -->
+      <p class="step-count" id="register-step-count" data-step-count></p>
+      <ol class="step-list" data-step-list></ol>
+      <h3 class="step-title" tabindex="-1" data-step-title aria-describedby="register-step-count"></h3>
+
       <form id="register-form" novalidate autocomplete="off">
-        <fieldset class="field">
+        <div data-part="profile">
+        <fieldset class="field" id="role-field" role="radiogroup">
           <legend data-i18n="registerRoleLegend"></legend>
           <label class="choice">
-            <input type="radio" name="role" value="donor" aria-describedby="error-role">
+            <input type="radio" name="role" value="donor">
             <span data-i18n="registerRoleDonor"></span>
           </label>
           <label class="choice">
-            <input type="radio" name="role" value="requester" aria-describedby="error-role">
+            <input type="radio" name="role" value="requester">
             <span data-i18n="registerRoleRequester"></span>
           </label>
           <p class="field-error" id="error-role"></p>
@@ -205,7 +238,7 @@
           <p class="field-error" id="error-firstName"></p>
         </div>
 
-        <!-- Donors only -->
+        <!-- Shows once a role is chosen -->
         <div class="field" id="blood-type-field" hidden>
           <label for="reg-blood-type" data-i18n="bloodTypeLabel"></label>
           <select id="reg-blood-type" name="bloodType" aria-describedby="error-bloodType"></select>
@@ -217,6 +250,9 @@
           <select id="reg-city" name="city" aria-describedby="error-city"></select>
           <p class="field-error" id="error-city"></p>
         </div>
+        </div>
+
+        <div data-part="contact" hidden>
 
         <div class="field">
           <label for="reg-contact-method" data-i18n="contactMethodLabel"></label>
@@ -237,12 +273,24 @@
           <p class="field-error" id="error-contactValue"></p>
         </div>
 
-        <!-- Donors only: filled in by js/self-check-form.js -->
-        <div id="register-self-check" hidden></div>
+        <p class="field-hint" id="contact-note"></p>
+        </div>
 
-        <p class="field-hint" data-i18n="contactHiddenNote"></p>
+        <!-- Donors only: filled in by js/self-check-form.js -->
+        <div id="register-self-check" data-part="selfCheck" hidden></div>
+
+        <!-- The visitor's own typed values, before saving. Emptied on leaving this step. -->
+        <div data-part="review" hidden>
+          <p class="field-hint" data-i18n="registerReviewHint"></p>
+          <div id="register-review"></div>
+        </div>
+
         <p id="register-summary" class="field-error" role="alert"></p>
-        <button type="submit" class="primary-button" data-i18n="registerButton"></button>
+        <!-- data-skip-check: pressing these never brings up new problems -->
+        <div class="step-actions">
+          <button type="submit" class="primary-button" data-step-submit></button>
+          <button type="button" class="secondary-button" data-step-back data-skip-check data-i18n="backButton"></button>
+        </div>
       </form>
       </div>
     </section>

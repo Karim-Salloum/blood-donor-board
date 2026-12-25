@@ -33,7 +33,7 @@ const ICON = `<svg viewBox="0 0 24 24" width="20" height="20" fill="currentColor
   <path d="M7 2h2v2h6V2h2v2h3a1 1 0 0 1 1 1v16a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V5a1 1 0 0 1 1-1h3V2zM5 10v10h14V10H5zm2 2h3v3H7v-3z"/>
 </svg>`;
 
-// Returns { element, firstInput, getText, setDay }.
+// Returns { element, firstInput, inputs, getText, setDay }.
 //   getText(): "" when empty, otherwise what was typed as "dd/mm/yyyy"
 //   setDay("2026-09-25") or setDay("") fills or empties the box
 // The box sends a normal "input" event when it changes.
@@ -127,5 +127,5 @@ export function createDateField({ id, labelId, calendarLabel, min = EARLIEST_DAY
     changed();
   });
 
-  return { element, firstInput: inputs[0], getText, setDay };
+  return { element, firstInput: inputs[0], inputs, getText, setDay };
 }
