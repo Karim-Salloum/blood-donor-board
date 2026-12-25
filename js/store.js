@@ -7,7 +7,7 @@
 
 import { createSeedData } from "./seed.js";
 import { parseStoredData } from "./data-check.js";
-import { canCancel, withoutRequest } from "./requests.js";
+import { canCancel, withoutRequest, withoutExpired } from "./requests.js";
 
 const STORAGE_KEY = "bloodDonorBoard.data";
 const DATA_VERSION = 3; // bump this if the data shape changes, to reseed old data
@@ -48,7 +48,20 @@ export function loadData() {
     saveData();
     setCurrentUser(null); // the remembered profile no longer exists
   }
+  removeExpiredRequests(); // requests whose deadline passed while the page was closed
   return data;
+}
+
+// Removes requests whose deadline has passed, from the board and from saved
+// data. Saves only if something was removed. Returns how many were removed.
+export function removeExpiredRequests(now = new Date()) {
+  const before = data.requests.length;
+  data.requests = withoutExpired(data, now).requests;
+  const removed = before - data.requests.length;
+  if (removed > 0) {
+    saveData();
+  }
+  return removed;
 }
 
 // Writes the current data to localStorage.
@@ -65,6 +78,7 @@ export function saveData() {
 // Throws away all current data and puts the original fake data back.
 export function resetDemoData() {
   data = freshSeed();
+  removeExpiredRequests(); // the seed's already-expired request is cleaned up like any other
   saveData();
   setCurrentUser(null); // registered profiles are gone, so nobody is "viewed as"
   return data;

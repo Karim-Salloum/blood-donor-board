@@ -136,6 +136,43 @@ export function canCancel(request, user) {
   return user?.role === "requester" && request?.requesterId === user.id;
 }
 
+// --- Auto-expiry (step 9) ---
+// "now" is always passed in, so tests can use fixed dates. Nothing here reads
+// the clock or runs a timer: the page decides when to ask.
+
+export const EXPIRY_CHECK_SECONDS = 60;
+
+// True once the deadline has been reached (exactly at the deadline counts).
+// A deadline that isn't a readable date never expires here: the saved-data
+// check refuses such data before it gets this far.
+export function isExpired(request, now) {
+  return Date.parse(request?.deadline) <= now.getTime();
+}
+
+// Only a request nobody has accepted can expire for now (see the note under
+// step 11 in CLAUDE.md). A cancelled request is already gone from the list.
+export function canExpire(request, acceptances, now) {
+  return isExpired(request, now) && !acceptances.some((acceptance) => acceptance.requestId === request.id);
+}
+
+// The data without its expired requests. Returns a new object: the data passed
+// in is not changed. Nothing else (users, acceptances) is touched.
+export function withoutExpired(data, now) {
+  return { ...data, requests: data.requests.filter((request) => !canExpire(request, data.acceptances, now)) };
+}
+
+// Asks `remove` (which drops expired requests and says how many it dropped) and
+// calls `onExpired` ONLY if something was dropped. The 60-second check uses
+// this, so it never redraws the page (and never wipes a form being typed in or
+// an open question box) when nothing expired.
+export function checkExpiry(remove, onExpired, now = new Date()) {
+  const removed = remove(now);
+  if (removed > 0) {
+    onExpired(removed);
+  }
+  return removed;
+}
+
 // The data without one request and without any acceptances linked to it.
 // Returns a new object: the data passed in is not changed.
 export function withoutRequest(data, requestId) {

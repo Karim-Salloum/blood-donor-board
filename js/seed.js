@@ -102,6 +102,19 @@ export function createSeedData() {
       city: "Tripoli", urgency: "medium",
       deadline: daysFromNow(5).toISOString(), createdAt: now.toISOString(),
     },
+    // r4 is already past its deadline: the app removes it as soon as it loads
+    // (step 9), so it only shows up in tests. r5 is about to expire: it is on
+    // the board for the first ~10 minutes, then disappears by itself.
+    {
+      id: "r4", requesterId: "u8", bloodType: "O+", hospital: "North Example Medical Center",
+      city: "Tripoli", urgency: "low",
+      deadline: daysFromNow(-1).toISOString(), createdAt: daysFromNow(-3).toISOString(),
+    },
+    {
+      id: "r5", requesterId: "u7", bloodType: "AB-", hospital: "Harbor Demo Clinic",
+      city: "Beirut", urgency: "high",
+      deadline: new Date(Date.now() + 10 * 60 * 1000).toISOString(), createdAt: now.toISOString(),
+    },
   ];
 
   // Nobody has accepted a request yet (that comes in step 11).

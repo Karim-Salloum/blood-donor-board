@@ -22,9 +22,14 @@ const ACCEPTANCES = [
   { requestId: "r3", donorId: "u3", acceptedAt: NOW },
 ];
 
+// The seed also has r4 (already expired) and r5 (about to expire) for step 9;
+// these tests are about the first three, so they only use those.
+const threeRequests = () => createSeedData().requests.filter((item) => ["r1", "r2", "r3"].includes(item.id));
+
 function dataWithAcceptances(acceptances = ACCEPTANCES) {
   const data = createSeedData();
   data.version = 3;
+  data.requests = threeRequests();
   for (const user of data.users) {
     user.isSeed = true;
   }
@@ -71,7 +76,7 @@ function withBoardElements(run) {
 
 const cancelButtonsOnBoard = (user) =>
   withBoardElements(() => {
-    renderBoard(createSeedData().requests, { user });
+    renderBoard(threeRequests(), { user });
     // Each owned card has 3 buttons (Cancel request, and Yes / Keep it inside the question): count the first kind.
     return [...document.querySelectorAll("#board-positive button, #board-negative button")].filter((button) => button.textContent === "Cancel request").length;
   });
@@ -92,7 +97,7 @@ export const tests = [
   ["Cancel button: the other recipient only gets one on their own request (u8 posted 1 of 3)", () => cancelButtonsOnBoard(otherRecipient) === 1],
   ["Cancel button: a donor sees none", () => cancelButtonsOnBoard(donor) === 0],
   ["Cancel button: nobody being viewed sees none", () => cancelButtonsOnBoard(null) === 0],
-  ["Cancel button: drawing the board with no options shows none", () => withBoardElements(() => { renderBoard(createSeedData().requests); return document.querySelectorAll("button").length === 0; })],
+  ["Cancel button: drawing the board with no options shows none", () => withBoardElements(() => { renderBoard(threeRequests()); return document.querySelectorAll("button").length === 0; })],
 
   // --- The in-page question ---
   ["Cancel question: it is hidden until the button is pressed",

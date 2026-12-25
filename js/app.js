@@ -2,7 +2,8 @@
 // and wires up the buttons. Later steps will add more wiring here.
 
 import { t, getLanguage } from "./i18n.js";
-import { loadData, getData, resetDemoData, getCurrentUser, setCurrentUser, addUser, updateUser, cancelRequest } from "./store.js";
+import { loadData, getData, resetDemoData, getCurrentUser, setCurrentUser, addUser, updateUser, cancelRequest, removeExpiredRequests } from "./store.js";
+import { checkExpiry, EXPIRY_CHECK_SECONDS } from "./requests.js";
 import { BLOOD_TYPES, formatBloodType } from "./matching.js";
 import { renderBoard } from "./board.js";
 import { createConfirmBox } from "./confirm-box.js";
@@ -36,6 +37,9 @@ function showNotice(elementId, text) {
 // Draws the board for the profile being viewed: only the recipient who posted a
 // request gets a "Cancel request" button on it.
 function drawBoard() {
+  if (removeExpiredRequests() > 0) { // reading the requests also clears expired ones
+    renderDataSummary();
+  }
   renderBoard(getData().requests, { user: getCurrentUser(), onCancel: cancelOwnRequest });
 }
 
@@ -536,6 +540,20 @@ try {
   setUpAvailability();
   renderEligibility();
   setUpRegisterForm();
+  // Every minute: redraw the board only if a request actually expired, so a
+  // form being typed in or an open question box is left alone otherwise.
+  const expiryCheck = () => checkExpiry(removeExpiredRequests, () => {
+    drawBoard();
+    renderDataSummary();
+  });
+  setInterval(expiryCheck, EXPIRY_CHECK_SECONDS * 1000);
+  // Browsers slow down or pause timers in a hidden tab or while the computer
+  // sleeps, so also check the moment the visitor comes back to this tab.
+  document.addEventListener("visibilitychange", () => {
+    if (!document.hidden) {
+      expiryCheck();
+    }
+  });
 } catch (error) {
   console.error("The page could not be drawn.", error);
   document.getElementById("reset-message").textContent = t("startupError");
