@@ -1152,7 +1152,8 @@ main {
 }
 
 /* --- The ink blot (js/ink.js) ---
-   A copy of the old page on top of the live one. Clicks go through it. */
+   A copy of the old page on top of the live one. Clicks go through it.
+   js/ink.js sets the mask of .ink-view, because it changes in every frame. */
 .ink,
 .ink-view {
   position: fixed;
@@ -1160,11 +1161,6 @@ main {
   z-index: 10;
   overflow: hidden;
   pointer-events: none;
-}
-
-.ink-view {
-  -webkit-mask: url("#ink-mask");
-  mask: url("#ink-mask");
 }
 
 .ink-page {

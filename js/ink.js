@@ -116,6 +116,11 @@ function dropletPath(size, random) {
   }));
 }
 
+// The mask's id in one frame: never the same in two frames in a row (see draw).
+export function maskId(frameNumber) {
+  return `ink-mask-${frameNumber}`;
+}
+
 // --- On the page ---
 
 const SVG = "http://www.w3.org/2000/svg";
@@ -171,18 +176,26 @@ export function spreadInk({ x, y, oldTheme }) {
   view.append(page);
   copyPage(page, host);
   const drawing = svg("svg", { width: 0, height: 0 }, host);
-  const mask = svg("mask", { id: "ink-mask", maskUnits: "userSpaceOnUse", x: 0, y: 0, width, height }, drawing);
+  const mask = svg("mask", { maskUnits: "userSpaceOnUse", x: 0, y: 0, width, height }, drawing);
   svg("rect", { width, height, fill: "#fff" }, mask);
   const blob = svg("path", { fill: "#000" }, mask);
   const drops = ink.droplets.map((droplet) => svg("path", { fill: "#000", d: droplet.path }, mask));
   host.append(view);
 
+  let drawn = 0;
   function draw(progress) {
     page.style.setProperty("--ink-scroll", `${-window.scrollY}px`); // the copy scrolls along
     blob.setAttribute("d", smoothPath(edgePoints(ink, progress)));
     ink.droplets.forEach((droplet, index) => {
       drops[index].setAttribute("transform", `translate(${droplet.x.toFixed(1)} ${droplet.y.toFixed(1)}) scale(${dropletScale(droplet, progress).toFixed(3)})`);
     });
+    // Safari (every browser on an iPhone) may not repaint when only the shapes
+    // inside a mask change (WebKit bug 327381). A new id in every frame changes
+    // the style of the picture itself, which makes it paint again.
+    drawn += 1;
+    mask.id = maskId(drawn);
+    view.style.webkitMaskImage = `url("#${mask.id}")`;
+    view.style.maskImage = `url("#${mask.id}")`;
   }
 
   // When the visitor does something meanwhile, the ink carries on and the copy is
