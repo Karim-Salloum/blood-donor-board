@@ -1,5 +1,5 @@
-// May the app start an animation of its own right now? Asked by everything that
-// moves or fades: the slide after accepting, messages and notices.
+// May the app start an animation of its own right now, and how long does it take?
+// Asked by everything that moves or fades.
 
 import { isInkRunning } from "./ink.js";
 
@@ -14,6 +14,18 @@ export function canAnimate() {
     reducedMotion: window.matchMedia("(prefers-reduced-motion: reduce)").matches,
     inkRunning: isInkRunning(),
   });
+}
+
+// "450ms" or "0.45s" -> 450. Anything else -> 0, so nothing ever waits for a typing mistake.
+export function parseTime(text) {
+  const [, number, unit] = text.trim().match(/^(\d*\.?\d+)(ms|s)$/) ?? [];
+  return number ? Math.round(Number(number) * (unit === "s" ? 1000 : 1)) : 0;
+}
+
+// The durations are in the "Timing" block at the top of style.css, for the
+// stylesheet and the scripts together. Example: duration("--time-fold").
+export function duration(name) {
+  return parseTime(getComputedStyle(document.documentElement).getPropertyValue(name));
 }
 
 // Call this just before new content is put in `element`: the content then

@@ -80,6 +80,9 @@
 
     <section class="board" aria-labelledby="board-title">
       <h2 id="board-title" tabindex="-1" data-i18n="boardTitle"></h2>
+      <!-- Reads out why an accept was refused. The visible message is put where the
+           visitor pressed (showRefusal in js/board.js). -->
+      <p id="refused-status" class="visually-hidden" role="alert"></p>
 
       <!-- Two columns: requests for positive types and for negative types -->
       <div class="board-columns">
@@ -222,7 +225,7 @@
          contact on step 1, a recipient on step 2. "novalidate" turns off the
          browser's own checks so that js/validation.js decides what is valid. -->
     <section class="register" aria-labelledby="register-title">
-      <h2 id="register-title" data-i18n="registerTitle"></h2>
+      <h2 id="register-title" tabindex="-1" data-i18n="registerTitle"></h2>
       <p id="register-message" class="form-success" role="status"></p>
 
       <!-- Only shown once a profile exists: opens and closes the form -->

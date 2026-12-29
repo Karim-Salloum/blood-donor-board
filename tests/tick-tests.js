@@ -1,6 +1,7 @@
 // Automatic tests for the success line with the checkmark that draws itself (js/tick.js).
 
 import { createTick, showSuccess } from "../js/tick.js";
+import { duration } from "../js/motion.js";
 import { runAll } from "./form-fixture.js";
 
 function withLine(test) {
@@ -38,11 +39,11 @@ const tests = [
     line.textContent = "Request cancelled.";
     return line.querySelector("svg") === null && getComputedStyle(line, "::before").display !== "none";
   })],
-  ["Success: everything is over within 300 ms", () => withLine((line) => {
+  ["Success: everything is over within its time in the Timing block", () => withLine((line) => {
     showSuccess(line, "One");
     return [".success-line", ".tick-circle", ".tick-mark"].every((part) => {
       const style = getComputedStyle(line.querySelector(part));
-      return milliseconds(style.animationDuration) + milliseconds(style.animationDelay) <= 300;
+      return milliseconds(style.animationDuration) + milliseconds(style.animationDelay) <= duration("--time-success") + 1;
     });
   })],
   ["Success: told to stay plain, the finished checkmark is just there", () => withLine((line) => {

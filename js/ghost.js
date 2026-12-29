@@ -5,9 +5,8 @@
 // A ghost can't be clicked, focused or read out, and it is built from a short
 // list of public lines only: never a name, a contact, or any attribute.
 
-import { canAnimate } from "./motion.js";
+import { canAnimate, duration } from "./motion.js";
 
-export const GHOST_MS = 250;
 const PUBLIC_LINES = ".request-title, .badge, .request-line:not(.accepted-line, .contact-line)";
 const LISTS = ["board-accepted", "board-positive", "board-negative"];
 
@@ -57,10 +56,9 @@ function haunt(copy, height, { marginFrom = "0px", marginTo = "0px" } = {}) {
   copy.inert = true;
   copy.setAttribute("aria-hidden", "true");
   copy.style.setProperty("--ghost-height", `${height}px`);
-  copy.style.setProperty("--ghost-time", `${GHOST_MS}ms`);
   copy.style.setProperty("--ghost-margin-from", marginFrom);
   copy.style.setProperty("--ghost-margin-to", marginTo);
-  setTimeout(() => copy.remove(), GHOST_MS);
+  setTimeout(() => copy.remove(), duration("--time-fold"));
   return copy;
 }
 

@@ -6,12 +6,12 @@ import { loadData, getData, resetDemoData, getCurrentUser, setCurrentUser, addUs
 import { checkExpiry, EXPIRY_CHECK_SECONDS } from "./requests.js";
 import { formatBloodType, matchingDonors } from "./matching.js";
 import { acceptanceView, myAcceptedRequests } from "./acceptance.js";
-import { renderBoard, renderAccepted } from "./board.js";
-import { slideTo } from "./scroll.js";
+import { renderBoard, renderAccepted, showRefusal } from "./board.js";
+import { firstOnScreen, focusQuietly, keepInPlace, placeAt, scrollFor } from "./scroll.js";
 import { renderNotices } from "./notice-banner.js";
 import { noticesFor } from "./notices.js";
 import { createConfirmBox } from "./confirm-box.js";
-import { setUpRequestForm, renderRequestPanel, focusPostButton } from "./request-form.js";
+import { setUpRequestForm, renderRequestPanel } from "./request-form.js";
 import { myProfiles, shouldShowProfileSwitcher } from "./profiles.js";
 import { setUpRegisterForm } from "./register-form.js";
 import { setUpThemeToggle } from "./theme.js";
@@ -19,6 +19,8 @@ import { prepareFade } from "./motion.js";
 import { noteCards, foldCards, noteNotice, foldNotice } from "./ghost.js";
 import { showSuccess } from "./tick.js";
 import { decodeHeadline } from "./decode.js";
+import { setUpPress } from "./press.js";
+import { setSwitch } from "./switch.js";
 import { eligibilityRules } from "./eligibility-rules.js";
 import { currentEligibility, savedFields, switchState, pressSwitch } from "./eligibility.js";
 import { setUpRetakeForm } from "./retake-form.js";
@@ -33,9 +35,11 @@ let noticeTimer;
 // With `drawTick`, a checkmark draws itself in front of it (js/tick.js).
 function showNotice(elementId, text, { drawTick = false } = {}) {
   clearTimeout(noticeTimer);
-  for (const id of ["register-message", "reset-message", "request-message", "accept-message", "delete-message"]) {
-    document.getElementById(id).textContent = "";
-  }
+  keepInPlace(firstOnScreen(), () => {
+    for (const id of ["register-message", "reset-message", "request-message", "accept-message", "delete-message"]) {
+      document.getElementById(id).textContent = "";
+    }
+  });
   prepareFade(document.getElementById(elementId));
   if (drawTick) {
     showSuccess(document.getElementById(elementId), text);
@@ -43,8 +47,30 @@ function showNotice(elementId, text, { drawTick = false } = {}) {
     document.getElementById(elementId).textContent = text;
   }
   noticeTimer = setTimeout(() => {
-    document.getElementById(elementId).textContent = "";
+    keepInPlace(firstOnScreen(), () => {
+      document.getElementById(elementId).textContent = "";
+    });
   }, NOTICE_SECONDS * 1000);
+}
+
+// A posted request: the page slides to its new card. The message under "Post a
+// blood request" is left behind, so the card shows it too for a few seconds.
+// Screen readers already get the first one, so the copy is hidden from them.
+function showPostedCard(request) {
+  const card = document.querySelector(`.request-card[data-request-id="${request.id}"]`);
+  if (!card) {
+    return; // it expired in the meantime
+  }
+  const line = document.createElement("p");
+  line.className = "form-success card-success";
+  line.setAttribute("aria-hidden", "true");
+  prepareFade(line);
+  showSuccess(line, t("requestPosted"));
+  card.prepend(line);
+  setTimeout(() => keepInPlace(firstOnScreen(), () => line.remove()), NOTICE_SECONDS * 1000);
+  card.tabIndex = -1;
+  focusQuietly(card);
+  scrollFor("request-posted", card);
 }
 
 // --- The board and cancelling a request ---
@@ -75,16 +101,46 @@ function drawBoard() {
 
 // Called only after the visitor pressed "Yes, accept request" in the in-page question.
 function acceptOnBoard(requestId) {
+  const card = document.querySelector(`.request-card:not(.ghost)[data-request-id="${requestId}"]`);
+  const list = card.parentElement;
+  const place = { list, index: [...list.children].indexOf(card), id: requestId };
+  const cardTop = card.getBoundingClientRect().top;
+  const boardTitle = document.getElementById("board-title");
+
   const result = acceptRequest(requestId, getCurrentUser());
-  drawBoard(); // shows the real state, also when the accept was refused
+  // Shows the real state, also when the accept was refused. The "Accepted requests"
+  // section can appear above the board, so the board is kept where it is.
+  keepInPlace(boardTitle, () => {
+    drawBoard();
+    if (result.ok) {
+      showNotice("accept-message", t("requestAccepted"), { drawTick: true });
+    }
+  });
   renderDataSummary();
-  document.getElementById("accept-message").className = result.ok ? "form-success" : "field-error";
-  showNotice("accept-message", result.ok ? t("requestAccepted") : t(`acceptRefused_${result.reason}`), { drawTick: result.ok });
+  if (!result.ok) {
+    refuseAccept(place, cardTop, t(`acceptRefused_${result.reason}`));
+    return;
+  }
   // The button that had focus is gone: move focus to the "Accepted requests"
   // heading without jumping, then slide up to it slowly.
   const heading = document.getElementById("accepted-title");
-  heading.focus({ preventScroll: true });
-  slideTo(heading);
+  focusQuietly(heading);
+  scrollFor("request-accepted", heading);
+}
+
+// The message stays where the visitor pressed, for a few seconds. Nothing slides.
+function refuseAccept(place, cardTop, text) {
+  const status = document.getElementById("refused-status");
+  const message = showRefusal(place, text);
+  if (message.parentElement === place.list) { // the card is gone, for example expired
+    placeAt(message, cardTop);
+  }
+  status.textContent = text;
+  focusQuietly(document.getElementById("board-title"));
+  setTimeout(() => {
+    status.textContent = "";
+    keepInPlace(firstOnScreen(), () => message.remove());
+  }, NOTICE_SECONDS * 1000);
 }
 
 // Called only after the visitor pressed "Yes, cancel request" in the in-page question.
@@ -98,7 +154,7 @@ function cancelOwnRequest(requestId) {
   foldCards(cards, [requestId]); // the real card is gone: only a copy folds away
   renderDataSummary();
   showNotice("request-message", t("requestCancelled"));
-  document.getElementById("board-title").focus(); // the card that had focus is gone
+  focusQuietly(document.getElementById("board-title")); // the card that had focus is gone
 }
 
 // --- Cancel notices (donors only) ---
@@ -121,7 +177,7 @@ function dismissOwnNotice(noticeId) {
   drawNotices();
   foldNotice(container, noted);
   // The button that had focus is gone: focus the notices, or the board when none are left.
-  (container.hidden ? document.getElementById("board-title") : container).focus({ preventScroll: true });
+  focusQuietly(container.hidden ? document.getElementById("board-title") : container);
 }
 
 // --- "Viewing as" line in the header ---
@@ -248,7 +304,7 @@ function renderAvailability(user) {
   // aria-disabled (not "disabled") keeps the switch reachable with Tab, so a
   // screen reader also reads the reason: it is linked with aria-describedby.
   const toggle = document.getElementById("available-toggle");
-  toggle.setAttribute("aria-checked", String(on));
+  setSwitch(toggle, on);
   toggle.setAttribute("aria-disabled", String(disabled));
 
   const values = waitUntil ? { date: formatDay(waitUntil) } : {};
@@ -273,17 +329,21 @@ function setUpAvailability() {
       return;
     }
     updateUser(user.id, { available });
-    renderAvailability(getCurrentUser());
-    drawBoard(); // being available (or not) changes which requests show "Accept this request"
+    // Being available (or not) changes which requests show "Accept this request".
+    // Those cards are above the switch, so the switch is kept where it is.
+    keepInPlace(document.getElementById("available-toggle"), () => {
+      renderAvailability(getCurrentUser());
+      drawBoard();
+    });
   });
 }
 
-// Brings the result into view and moves focus to it.
+// Shows the result and moves focus to it (without scrolling).
 function showEligibility(check) {
   renderEligibility(check);
   const panel = document.getElementById("eligibility-panel");
   if (!panel.hidden) {
-    panel.focus();
+    focusQuietly(panel);
   }
 }
 
@@ -309,13 +369,8 @@ function registerProfile(fields, check) {
   setCurrentUser(user.id);
   renderDataSummary();
   renderViewingAs();
-  showNotice("register-message", t("registerDone", { name: user.firstName }), { drawTick: true });
-  if (check) {
-    showEligibility(check); // a donor sees the result
-  } else {
-    renderEligibility(); // hides the donor panel
-    focusPostButton(); // a recipient's next step
-  }
+  renderEligibility(check); // a donor's result, in its panel above the form; hidden for a recipient
+  showNotice("register-message", t(check ? "registerDoneDonor" : "registerDone", { name: user.firstName }), { drawTick: true });
 }
 
 // Every element with data-i18n="someKey" gets the text for "someKey".
@@ -365,7 +420,7 @@ function setUpDeleteButton() {
         foldCards(cards, ownRequests);
         showNotice("delete-message", result.nextUser ? t("deleteDoneNow", { name: result.nextUser.firstName }) : t("deleteDoneNone"), { drawTick: true });
       }
-      document.getElementById("board-title").focus(); // the button that had focus may be hidden now
+      focusQuietly(document.getElementById("board-title")); // the button that had focus may be hidden now
     },
   });
   button.after(box.element);
@@ -384,19 +439,22 @@ function setUpResetButton() {
     hold: true,
     onConfirm() {
       resetDemoData();
-      renderDataSummary();
-      renderViewingAs(); // the registered profile is gone after a reset
-      renderEligibility();
-      registerForm?.reset(); // not made yet if the page failed to draw
-      registerForm?.show(false); // no profiles left, so this opens it
+      keepInPlace(button, () => { // nearly everything above the button changes
+        renderDataSummary();
+        renderViewingAs(); // the registered profile is gone after a reset
+        renderEligibility();
+        registerForm?.reset(); // not made yet if the page failed to draw
+        registerForm?.show(false); // no profiles left, so this opens it
+      });
       showNotice("reset-message", t("resetDone"));
-      button.focus();
+      focusQuietly(button);
     },
   });
   button.after(box.element);
 }
 
 applyTranslations();
+setUpPress();
 setUpThemeToggle(document.getElementById("theme-toggle"));
 decodeHeadline(document.querySelector(".site-header h1"));
 loadData(); // damaged saved data is replaced by the seed here
@@ -407,10 +465,11 @@ try {
   setUpRequestForm({
     getUser: getCurrentUser,
     save: addRequest,
-    onPosted() {
-      drawBoard();
+    onPosted(request) {
+      keepInPlace(document.getElementById("request-panel"), drawBoard);
       renderDataSummary();
       showNotice("request-message", t("requestPosted"), { drawTick: true });
+      showPostedCard(request);
     },
   });
   setUpDeleteButton();
@@ -427,11 +486,11 @@ try {
   // form being typed in or an open question box is left alone otherwise.
   const expiryCheck = () => {
     checkExpiry(removeExpiredRequests, () => {
-      drawBoard();
+      keepInPlace(firstOnScreen(), drawBoard);
       renderDataSummary();
     });
     if (removeOldNotices() > 0) { // notices left unread for a week
-      drawNotices();
+      keepInPlace(firstOnScreen(), drawNotices);
     }
   };
   setInterval(expiryCheck, EXPIRY_CHECK_SECONDS * 1000);

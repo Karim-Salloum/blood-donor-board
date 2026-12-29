@@ -66,13 +66,15 @@ js/notice-banner.js      – draws the notices as in-page banners with a "Got it
 js/theme.js              – light or dark theme: the rule, the saved choice and the header switch
 js/theme-start.js        – plain script in the page head: sets the theme before anything is drawn
 js/ink.js                – the ink blot of the theme switch: its shape (pure functions) and the copy of the old page
-js/motion.js             – may an animation run now? (reduced motion, or the ink is spreading)
+js/motion.js             – may an animation run now, and how long is it? (reads the Timing block in style.css)
 js/ghost.js              – a deleted card or notice folds away: a copy with no names or contact
 js/tick.js               – the success line with a checkmark that draws itself
 js/expand.js             – "Post blood request" grows into the box with the steps
 js/decode.js             – the headline scrambles once on load (Latin text only)
 js/hold.js               – hold to confirm: timing, keyboard, and the countdown for reduced motion
-js/scroll.js             – slow smooth scroll used after accepting a request
+js/scroll.js             – the only four events that may scroll the page, and keeping it in place otherwise
+js/press.js              – press feedback that also shows for a quick tap on a phone
+js/switch.js             – the knob of a switch: on or off, and its small stretch
 js/confirm-box.js        – the shared in-page "Are you sure?" box (Reset demo data, Cancel request, Delete my data)
 tests.html + tests/      – automatic tests for registration and the profile switcher (open /tests.html on the local server)
 ```
@@ -236,11 +238,11 @@ Each step ends with a test. Don't start the next step until the current one work
     *Test:* go through every page and screen (board, registration, self-check, each outcome, profile, request form, matches, demo data panel) on a computer and in the browser's phone view at 360px width. Everything uses the same colors, fonts, spacing and card style; the demo banner and the disclaimer are clearly visible on each one; nothing overflows sideways; and no information is shown by color alone. Then check the live site on a real phone.
 14a. **Visual foundation (done).** New palette (burgundy, red, blush, off-white, charcoal, green) as semantic CSS variables at the top of `style.css`; no hard-coded colors elsewhere. Inline SVG icons (`js/icons.js`, and CSS masks for lines whose text the app overwrites), no start-edge stripes, destructive buttons outlined with a trash icon, filled burgundy only for primary actions. No behavior, data or rule changes. Button labels in `js/i18n.js` replace the older ones quoted in the steps above.
 14b. **Inline validation and step-by-step forms (done).** No change to the saved data or to any rule.
-    - **Inline validation:** every field in registration, the self-check (also in "Retake") and the request form is checked when the visitor leaves it, and re-checked while typing once it shows a problem. The message is under the field with an icon and the word "Problem:", linked with `aria-describedby`, and the field gets `aria-invalid`. The rules stay in `validation.js`, `requests.js` and `eligibility.js`. Pressing Back, Close or Leave never brings up new messages.
+    - **Inline validation:** every field in registration, the self-check (also in "Retake") and the request form is checked when the visitor leaves it, and re-checked while typing once it shows a problem. The message is under the field, in red and with no icon or label before it (it says in words what is wrong), linked with `aria-describedby`, and the field gets `aria-invalid`. The rules stay in `validation.js`, `requests.js` and `eligibility.js`. Pressing Back, Close or Leave never brings up new messages.
     - **Steps** (`js/steps.js`): donor = profile basics (with contact), eligibility questions (one per screen, see 14b-2), review. Recipient = profile basics, contact, review. Request = blood type and place, deadline (with urgency), review and post. Next checks only the current step; the last button checks everything again and goes to the first problem. Focus moves to the new step's heading.
     - **Review:** shows the typed profile (the only place the visitor's own contact appears) and, for the self-check, only that all questions are answered: no answers and no outcome. (The answers have their own review inside the eligibility step, see 14b-2.)
     - **Nothing about a draft is saved.** A refresh starts at step 1. Changing the role from donor to recipient forgets the answers at once. "Close registration form" keeps the step and values until a refresh; "Close without saving" (Retake) is unchanged.
-    - **Posting a request:** a recipient sees a big "Post blood request" button that opens the steps in the same place, and it gets the focus right after registering. "Leave without posting" asks first if something was filled in. Viewing another profile closes the form and clears the draft, so it can't be posted as the wrong person.
+    - **Posting a request:** a recipient sees a big "Post blood request" button that opens the steps in the same place. After registering, the focus goes to the "Register" heading. "Leave without posting" asks first if something was filled in. Viewing another profile closes the form and clears the draft, so it can't be posted as the wrong person.
     - **Tests:** `tests/steps-tests.js`, `tests/inline-validation-tests.js` and `tests/form-flow-tests.js` (the last two use the real forms from `index.html` with a pretend save, see `tests/form-fixture.js`).
     *Test:* `tests.html` passes. Register a donor and a recipient step by step, go back and see the values kept, leave a field empty and see its message, post a request, and leave one halfway.
 14b-2. **One self-check question per screen (done).** No change to a rule, an outcome, the saved data or the question text.
@@ -254,15 +256,25 @@ Each step ends with a test. Don't start the next step until the current one work
     - **Dark mode:** a second set of values for the color variables (`[data-theme="dark"]` in `style.css`). Text is at least 4.5:1, borders of controls and buttons at least 3:1. Main buttons use the red, because burgundy is only 1.8:1 on a dark card. The first load follows `prefers-color-scheme`; the header switch saves a choice. The live page changes at once; for 1 second a click-through copy of the old page lies on top and an ink blot (`js/ink.js`) eats it away. The holes are cut with `clip-path: path()`, written again in every frame: one clip for the blob and one for the droplets, because overlapping holes in one clip would cancel out. An SVG mask was used before, but it did not move on an iPhone. View Transitions were not used, because Edge sends clicks to the page root while one runs. If the page changes meanwhile, the copy is refreshed in the next frame and the ink carries on. Other animations are skipped while it runs (`mayAnimate` in `js/motion.js`). Without `clip-path: path()` support the content fades in; under reduced motion the change is instant.
     - **"Available now" switch:** a `role="switch"` button. It is now shown but disabled (`aria-disabled`, with the reason) for a donor who must wait, must ask a blood bank or has not taken the self-check; a "not eligible" donor still doesn't see the section. The rules are `switchState` and `pressSwitch` in `js/eligibility.js`.
     - **Hold to confirm:** 1 second with the mouse, a finger, Enter or Space. Letting go early changes nothing. Under reduced motion a 3, 2, 1 countdown replaces the filling bar. A click with no press before it (screen readers, voice control) confirms at once, because they often can't hold.
-    - The slide after accepting takes 600 ms.
+    - The slide after accepting: see 14c-3.
     - **Tests:** `tests/theme-tests.js`, `tests/ink-tests.js`, `tests/hold-tests.js` and the switch tests in `tests/availability-tests.js`.
 14c-2. **Motion details, milestone 2 (done).** No change to the saved data, the rules or any label.
-    - **Order:** save, draw the final page, move the focus, then animate on top. New animations take 300 ms at most (the headline 500 ms) and ask `canAnimate()` first.
+    - **Order:** save, draw the final page, move the focus, then animate on top. New animations ask `canAnimate()` first. Their durations are in the Timing block (14c-3).
     - **Delete collapse** (`js/ghost.js`): for "Cancel request", "Delete my data" and "Dismiss notice", not for expiry or reset. A ghost is `aria-hidden` and inert, and is built only from a list of public lines, so it never holds a name or a contact. A notice's ghost is an empty box.
     - **Success** (`js/tick.js`): registered, posted, accepted and deleted get a drawn checkmark and a small pulse of the message line.
-    - **Expand in place** (`js/expand.js`): `#request-shell` holds the button and the steps and opens with `clip-path: inset()`. Registration does not do this, because its button stays visible as "Close registration form".
+    - **Expand in place** (`js/expand.js`): `#request-shell` holds the button and the steps. An empty frame grows from the button and turns from red into the card colour; the content fades in after that, so no colour lies over it. Registration does not do this, because its button stays visible as "Close registration form".
     - **Headline** (`js/decode.js`): the real text stays in the `h1`; the scramble is an `aria-hidden` layer. Any click ends it.
     - **Tests:** `tests/ghost-tests.js`, `tests/tick-tests.js`, `tests/expand-tests.js` and `tests/decode-tests.js`.
+14c-3. **Plain errors, no unwanted scrolling, slower animations (done).** No change to the saved data or the rules.
+    - **The page never scrolls by itself**, except: to a new request after posting, to "Accepted requests" after accepting, and to a step heading or the first wrong field when it is off-screen (only as far as needed). The list is `SCROLLS` in `js/scroll.js`.
+    - **Focus** always moves with `focusQuietly`, never with a plain `focus()`. Redraws that change something above the visitor go through `keepInPlace` or `keepSection`. `overflow-anchor` is off, so every browser behaves the same.
+    - **After registering** the visitor stays at "Register"; a donor's message says the result is above. A posted request also shows its message on the new card for 6 seconds.
+    - **Durations** are CSS variables in the "Timing" block at the top of `style.css`; scripts read them with `duration()`. Button feedback stays at 100 ms. The ink and hold to confirm keep their own constants.
+    - **Button states:** every control has hover, press, focus ring and transition. Hover rules go inside `@media (hover: hover)`, and every `:active` rule also has `.is-pressed` (`js/press.js`). Something that looks switched off doesn't react.
+    - **A refused accept** shows its message where the visitor pressed (`showRefusal` in `js/board.js`).
+    - **Switches** take 200 ms (`--time-switch`). Both edges of the knob must keep the same timing, or spamming stretches it into a blob. The stretch is one replaceable animation in `js/switch.js`.
+    - **The theme switch ignores presses while the ink runs** (`pressTheme` in `js/theme.js`), on every device. A timer in `js/ink.js` ends an ink that can't finish, so the lock never gets stuck.
+    - **Tests:** `tests/scroll-tests.js`, `tests/press-tests.js`, `tests/switch-tests.js` and the lock tests in `tests/theme-tests.js`.
 15. **Try-to-break-it testing pass.** Deliberately try to break everything and fix what breaks:
     - empty and invalid fields in every form, including the self-check (unanswered questions, future dates)
     - expired requests (deadline passes while the page is open, and while it's closed)

@@ -4,6 +4,7 @@
 
 import { t } from "./i18n.js";
 import { parseDay, formatDayInput, toDay, EARLIEST_DAY } from "./eligibility.js";
+import { focusQuietly } from "./scroll.js";
 
 const PARTS = [
   { name: "day", length: 2, max: 31 },
@@ -68,7 +69,7 @@ export function createDateField({ id, labelId, calendarLabel, min = EARLIEST_DAY
       const { value, done } = cleanSegment(PARTS[index].name, input.value);
       input.value = value;
       if (done && inputs[index + 1]) {
-        inputs[index + 1].focus();
+        focusQuietly(inputs[index + 1]);
       }
     });
     input.addEventListener("focus", () => input.select()); // typing replaces it
@@ -82,10 +83,10 @@ export function createDateField({ id, labelId, calendarLabel, min = EARLIEST_DAY
     input.addEventListener("keydown", (event) => {
       if (event.key === "Backspace" && input.value === "" && index > 0) {
         event.preventDefault();
-        inputs[index - 1].focus();
+        focusQuietly(inputs[index - 1]);
       } else if (event.key === "/" && input.value !== "") {
         event.preventDefault();
-        inputs[index + 1]?.focus();
+        focusQuietly(inputs[index + 1]);
       }
     });
   });

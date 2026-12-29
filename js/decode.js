@@ -5,9 +5,8 @@
 // the heading keeps its size and screen readers read it as usual. The scramble is
 // a layer on top that is hidden from them.
 
-import { canAnimate } from "./motion.js";
+import { canAnimate, duration } from "./motion.js";
 
-export const DECODE_MS = 500;
 const FRAME_MS = 50; // new letters 20 times a second
 const LETTERS = "abcdefghijklmnopqrstuvwxyz";
 
@@ -58,18 +57,19 @@ export function decodeHeadline(heading) {
   // Any click ends it, before the theme switch copies the page for its ink.
   window.addEventListener("click", stop, true);
 
+  const time = duration("--time-headline");
   const began = performance.now();
   let shown = 0;
   const step = (now) => {
     const passed = now - began;
-    if (passed >= DECODE_MS || !canAnimate()) {
+    if (passed >= time || !canAnimate()) {
       stop();
       return;
     }
     const number = Math.floor(passed / FRAME_MS);
     if (number > shown) {
       shown = number;
-      layer.textContent = decodeFrame(text, passed / DECODE_MS);
+      layer.textContent = decodeFrame(text, passed / time);
     }
     frame = requestAnimationFrame(step);
   };

@@ -133,3 +133,19 @@ export function renderAccepted(requests, { user = null, onCancel, viewOf } = {})
   document.getElementById("board-accepted").replaceChildren(...cards);
   document.getElementById("board-accepted-empty").hidden = cards.length > 0;
 }
+
+// Why an accept was refused, shown where the visitor pressed. `place` is
+// { list, index, id }: where the card was before the board was drawn again. If the
+// card is still there the message goes at its end, where the button was. If it is
+// gone, the message takes its place in the list. Returns the message.
+export function showRefusal({ list, index, id }, text) {
+  const card = list.querySelector(`.request-card:not(.ghost)[data-request-id="${CSS.escape(id)}"]`);
+  const message = make(card ? "p" : "li", "field-error refusal", text);
+  message.setAttribute("aria-hidden", "true"); // #refused-status reads it out
+  if (card) {
+    card.append(message);
+  } else {
+    list.insertBefore(message, list.children[index] ?? null);
+  }
+  return message;
+}

@@ -5,6 +5,7 @@
 
 import { t } from "./i18n.js";
 import { firstStep, groupsFor, stepInfo, nextStep, previousStep } from "./steps.js";
+import { focusQuietly, scrollFor } from "./scroll.js";
 
 const stepName = (id) => t(`step_${id}`);
 
@@ -68,7 +69,8 @@ export function createStepper({ root, getFlow, lastLabel, lastClass = "", onShow
     }
   }
 
-  // Shows a step. With `focus`, the keyboard focus moves to its heading. With
+  // Shows a step. With `focus`, the keyboard focus moves to its heading, and the
+  // page slides to it (progress bar included) if it is off the screen. With
   // `returnTo`, Next goes back to that step instead of on to the next one.
   function show(stepId, { focus = true, returnTo = null } = {}) {
     const step = stepInfo(getFlow(), stepId);
@@ -91,7 +93,8 @@ export function createStepper({ root, getFlow, lastLabel, lastClass = "", onShow
     onShow(step);
     updateReady();
     if (focus) {
-      title.focus();
+      focusQuietly(title);
+      scrollFor("step-heading", title, { from: count });
     }
   }
 

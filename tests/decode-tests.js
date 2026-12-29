@@ -1,7 +1,7 @@
 // Automatic tests for the headline that decodes on load (js/decode.js).
 
-import { DECODE_MS, canDecode, decodeFrame, decodeHeadline } from "../js/decode.js";
-import { canAnimate } from "../js/motion.js";
+import { canDecode, decodeFrame, decodeHeadline } from "../js/decode.js";
+import { canAnimate, duration } from "../js/motion.js";
 import { runAll } from "./form-fixture.js";
 
 const TITLE = "Blood Donor Matching Board";
@@ -24,7 +24,6 @@ async function withHeading(text, test) {
 const isPlain = (heading, text) => heading.innerHTML === text && !heading.classList.contains("is-decoding");
 
 const tests = [
-  ["Headline: it takes 600 ms at most", () => DECODE_MS <= 600],
   ["Headline: at the end it is the real text", () => decodeFrame(TITLE, 1) === TITLE],
   ["Headline: at the start the letters are scrambled", () => decodeFrame(TITLE, 0, () => 0.99) === "Zzzzz Zzzzz Zzzzzzzz Zzzzz"],
   ["Headline: it settles from left to right", () => decodeFrame(TITLE, 0.5, () => 0.99).startsWith("Blood Donor") && decodeFrame(TITLE, 0.5, () => 0.99).endsWith("Zzzzz")],
@@ -53,7 +52,7 @@ const tests = [
     return isPlain(heading, TITLE);
   })],
   ["Headline: it ends by itself, with nothing left behind", () => withHeading(TITLE, async (heading) => {
-    await wait(DECODE_MS + 200);
+    await wait(duration("--time-headline") + 200);
     return isPlain(heading, TITLE);
   })],
 ];

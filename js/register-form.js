@@ -12,6 +12,7 @@ import { createSelfCheck } from "./self-check-form.js";
 import { createFieldErrors, writeProblem } from "./field-errors.js";
 import { createStepper, drawReview } from "./step-view.js";
 import { firstProblemStep } from "./steps.js";
+import { focusQuietly, goToMistake, keepInPlace, keepSection } from "./scroll.js";
 
 const byId = (id) => document.getElementById(id);
 
@@ -90,7 +91,7 @@ export function setUpRegisterForm({ hasProfile, onRegister }) {
     const { fields, question } = stepper.step();
     const first = question ? selfCheck.showErrors(fields) : errors.show(fields);
     writeProblem(summary, t("errSummary"));
-    first?.focus();
+    goToMistake(first);
   }
 
   function clearProblems() {
@@ -239,8 +240,10 @@ export function setUpRegisterForm({ hasProfile, onRegister }) {
   }
 
   toggle.addEventListener("click", () => {
-    byId("register-message").textContent = "";
-    show(body.hidden);
+    keepInPlace(toggle, () => { // the message above the button goes away
+      byId("register-message").textContent = "";
+      show(body.hidden);
+    });
   });
 
   form.addEventListener("submit", (event) => {
@@ -267,9 +270,14 @@ export function setUpRegisterForm({ hasProfile, onRegister }) {
     // themselves are not passed on.
     const { values } = validateRegistration(read());
     const check = isDonor() ? evaluate(selfCheck.read()) : null;
-    onRegister({ ...buildUser(values), ...(check && savedFields(check)) }, check);
-    reset();
-    show(false);
+    // The visitor stays at this section, although the form closes and the board
+    // and the panels above it change.
+    keepSection(body.closest("section"), () => {
+      onRegister({ ...buildUser(values), ...(check && savedFields(check)) }, check);
+      reset();
+      show(false);
+    });
+    focusQuietly(byId("register-title"));
   });
 
   reset();

@@ -2,8 +2,8 @@
 // that folds away. The most important ones: a ghost never holds a contact or a
 // name, and it can't be clicked, focused or read out.
 
-import { GHOST_MS, gapsToClose, noteCards, foldCards, noteNotice, foldNotice } from "../js/ghost.js";
-import { canAnimate } from "../js/motion.js";
+import { gapsToClose, noteCards, foldCards, noteNotice, foldNotice } from "../js/ghost.js";
+import { canAnimate, duration } from "../js/motion.js";
 import { renderBoard, renderAccepted } from "../js/board.js";
 import { renderNotices } from "../js/notice-banner.js";
 import { loadIndexPage, runAll } from "./form-fixture.js";
@@ -92,7 +92,6 @@ const KINDS = {
 const moving = (test) => () => withBoard((holder) => (canAnimate() ? test(holder) : noteCards() === null));
 
 const tests = [
-  ["Ghost: it takes 300 ms at most", () => GHOST_MS <= 300],
   ["Ghost: with rows left, every ghost closes one gap", () => gapsToClose(1, 3) === 1 && gapsToClose(2, 1) === 2],
   ["Ghost: with no rows left, there is one gap less than ghosts", () => gapsToClose(1, 0) === 0 && gapsToClose(3, 0) === 2 && gapsToClose(0, 0) === 0],
 
@@ -141,7 +140,7 @@ const tests = [
   })],
   ["Ghost: it is gone from the page afterwards", moving(async () => {
     KINDS["open card"]();
-    await wait(GHOST_MS + 100);
+    await wait(duration("--time-fold") + 100);
     return ghosts().length === 0;
   })],
   ["Ghost: when nothing may move, nothing is made", () => withBoard(() => {

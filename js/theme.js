@@ -4,10 +4,11 @@
 // localStorage key, so "Delete my data" and "Reset demo data" leave it alone.
 
 import { createIcon } from "./icons.js";
-import { canSpreadInk, spreadInk } from "./ink.js";
+import { canSpreadInk, isInkRunning, spreadInk } from "./ink.js";
+import { duration } from "./motion.js";
+import { setSwitch } from "./switch.js";
 
 export const THEME_KEY = "bloodDonorBoard.theme";
-const FADE_MS = 250;
 
 // --- Pure functions ---
 
@@ -22,6 +23,13 @@ export function chooseTheme(saved, prefersDark) {
 
 export function otherTheme(theme) {
   return theme === "dark" ? "light" : "dark";
+}
+
+// What a press on the switch does: the new theme, or null when it is ignored. While
+// the ink is spreading every press is ignored, on every device, so the ink always
+// finishes. Without ink (reduced motion, an old browser) nothing is ever ignored.
+export function pressTheme(theme, inkRunning) {
+  return inkRunning ? null : otherTheme(theme);
 }
 
 // --- Saving ---
@@ -55,7 +63,7 @@ export function setUpThemeToggle(button) {
 
   function apply() {
     root.dataset.theme = theme;
-    button.setAttribute("aria-checked", String(theme === "dark"));
+    setSwitch(button, theme === "dark");
     knob.replaceChildren(createIcon(theme === "dark" ? "moon" : "sun"));
   }
 
@@ -63,20 +71,28 @@ export function setUpThemeToggle(button) {
   function fade() {
     root.classList.add("theme-fade");
     clearTimeout(timer);
-    timer = setTimeout(() => root.classList.remove("theme-fade"), FADE_MS);
+    timer = setTimeout(() => root.classList.remove("theme-fade"), duration("--time-theme-fade"));
   }
 
   button.addEventListener("click", () => {
+    const newTheme = pressTheme(theme, isInkRunning());
+    if (newTheme === null) {
+      return;
+    }
     const oldTheme = theme;
-    theme = otherTheme(theme);
+    theme = newTheme;
     chosen = true;
     saveTheme(theme); // saved first: nothing waits for the animation
     if (calm.matches) {
       apply();
     } else if (canSpreadInk()) {
       const box = knob.parentElement.getBoundingClientRect();
-      spreadInk({ x: box.left + box.width / 2, y: box.top + box.height / 2, oldTheme }); // copies the old look first
-      apply();
+      try {
+        spreadInk({ x: box.left + box.width / 2, y: box.top + box.height / 2, oldTheme }); // copies the old look first
+      } catch (error) {
+        console.warn("The ink could not be drawn.", error);
+      }
+      apply(); // always, so the page matches what was saved
     } else {
       apply();
       fade();

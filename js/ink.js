@@ -6,6 +6,7 @@
 // mask was used before, but it did not move on an iPhone.)
 
 export const INK_MS = 1000;
+const SPARE_MS = 1000; // how much later the ink is taken away if it could not finish
 const POINTS = 144; // around the edge of the main blob
 const DROPLETS = 26;
 const STRAYS = 5;
@@ -173,6 +174,7 @@ function copyPage(page, host) {
 
 let stopCurrent = null;
 
+// The theme switch ignores presses while this is true (js/theme.js).
 export function isInkRunning() {
   return stopCurrent !== null;
 }
@@ -217,14 +219,19 @@ export function spreadInk({ x, y, oldTheme }) {
   const observer = new MutationObserver(onChange);
   const events = ["input", "change"];
   let frame = 0;
+  // The ink normally ends with its last frame. If the frames stop (a hidden tab, or an
+  // error), this timer ends it, so the theme switch can never stay locked.
+  let rescue = 0;
   const stop = () => {
     cancelAnimationFrame(frame);
+    clearTimeout(rescue);
     events.forEach((name) => window.removeEventListener(name, onChange, true));
     observer.disconnect();
     host.remove();
     stopCurrent = null;
   };
   stopCurrent = stop;
+  rescue = setTimeout(stop, INK_MS + SPARE_MS);
 
   draw(0);
   document.body.append(host); // last, so the live page's ids are always found first
@@ -234,6 +241,8 @@ export function spreadInk({ x, y, oldTheme }) {
   const step = (now) => {
     if (began === null) {
       began = now; // the clock starts with the first frame, after the copy is made
+      clearTimeout(rescue);
+      rescue = setTimeout(stop, INK_MS + SPARE_MS);
       for (const part of document.body.children) {
         if (part !== host) { // the ink itself changes in every frame
           observer.observe(part, { subtree: true, childList: true, attributes: true, characterData: true });

@@ -12,6 +12,7 @@
 
 import { createIcon } from "./icons.js";
 import { ignoreRepeats, setUpHold } from "./hold.js";
+import { focusQuietly } from "./scroll.js";
 
 let boxCount = 0;
 
@@ -92,7 +93,7 @@ export function createConfirmBox({ trigger, message, confirmLabel, keepLabel, on
     opened = true;
     trigger.hidden = true;
     element.hidden = false;
-    keepButton.focus();
+    focusQuietly(keepButton);
     document.addEventListener("pointerdown", onOutsidePress, true);
     document.addEventListener("keydown", onKey);
   }
@@ -108,7 +109,7 @@ export function createConfirmBox({ trigger, message, confirmLabel, keepLabel, on
     document.removeEventListener("pointerdown", onOutsidePress, true);
     document.removeEventListener("keydown", onKey);
     if (refocus) {
-      trigger.focus();
+      focusQuietly(trigger);
     }
   }
 

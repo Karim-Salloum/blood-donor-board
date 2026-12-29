@@ -68,7 +68,6 @@ const translations = {
     backToReviewButton: "Back to review",
     editButton: "Edit",
     editAria: "Edit: {step}",
-    errorLabel: "Problem:",
 
     // Self-check (the questions and outcomes are in eligibility-rules.js)
     dayLabel: "Day",
@@ -145,12 +144,12 @@ const translations = {
     acceptedOwner: "Accepted by {name}.",
     acceptedContact: "Contact ({method}): {value}",
     requestAccepted: "Request accepted. The recipient can now see your contact.",
-    acceptRefused_notDonor: "Problem: Only donors can accept a request.",
-    acceptRefused_noRequest: "Problem: That request is no longer on the board.",
-    acceptRefused_expired: "Problem: That request has passed its deadline, so it can't be accepted.",
-    acceptRefused_alreadyYours: "Problem: You have already accepted this request.",
-    acceptRefused_taken: "Problem: Another donor has already accepted this request.",
-    acceptRefused_notMatching: "Problem: You no longer match this request, so it can't be accepted.",
+    acceptRefused_notDonor: "Only donors can accept a request.",
+    acceptRefused_noRequest: "That request is no longer on the board.",
+    acceptRefused_expired: "That request has passed its deadline, so it can't be accepted.",
+    acceptRefused_alreadyYours: "You have already accepted this request.",
+    acceptRefused_taken: "Another donor has already accepted this request.",
+    acceptRefused_notMatching: "You no longer match this request, so it can't be accepted.",
 
     // "Available now" switch (donors only)
     availabilityTitle: "Availability",
@@ -196,6 +195,7 @@ const translations = {
     registerAnotherButton: "Register another profile",
     closeRegisterButton: "Close registration form",
     registerDone: "Registered! You are now viewing as {name}.",
+    registerDoneDonor: "Registered! You are now viewing as {name}. Your self-check result is above.",
     errSummary: "Some fields need fixing. Please check the messages below.",
     errRoleRequired: "Please choose whether you are a donor or a recipient.",
     errNameRequired: "Please enter a made-up full name.",

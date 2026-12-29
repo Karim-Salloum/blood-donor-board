@@ -34,10 +34,11 @@ Registering and posting a request are split into three short steps, with a progr
 
 ## Look and accessibility
 
-- Light and dark theme. The first visit follows your device; the switch in the header changes it.
+- Light and dark theme. The first visit follows your device; the switch in the header changes it. While the ink of a change is still spreading, the switch ignores further presses.
 - "Delete my data", "Cancel this request" and "Reset demo data" must be held for one second, with the mouse, a finger, Enter or Space, so they can't be pressed by accident. Assistive tools that can only send a click confirm at once.
 - If your device asks for reduced motion, animations are off and the hold shows a countdown instead.
 - Short animations show what happened: a deleted card folds away, a checkmark draws itself, and the "Post blood request" button grows into its form. Data is always saved or deleted first; nothing waits for an animation.
+- The page never scrolls by itself, except to show your new request, a request you just accepted, or a step heading or wrong field that is off the screen.
 
 ## Privacy
 

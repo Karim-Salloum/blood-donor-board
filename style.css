@@ -59,6 +59,7 @@
   --color-on-header-line: rgb(255 255 255 / 0.35);
   --color-on-header-hover: rgb(255 255 255 / 0.14);
   --color-on-header-active: rgb(255 255 255 / 0.24);
+  --color-on-header-pressed: rgb(255 255 255 / 0.42);
 
   /* Keyboard focus */
   --color-focus: #263238;
@@ -139,6 +140,32 @@
   --color-focus: #f9fafb;
 }
 
+/* --- Timing: every duration of the app's own animations, in one place ---
+   The scripts read the same values (duration() in js/motion.js). Not here on
+   purpose: the ink (INK_MS in js/ink.js) and hold to confirm (HOLD_MS in js/hold.js). */
+:root {
+  /* Decoration: change these freely */
+  --time-headline: 1400ms; /* the headline settles on load */
+  --time-success: 550ms; /* checkmark and pulse together */
+  --time-fold: 400ms; /* a deleted card or notice folds away */
+  --time-expand: 450ms; /* "Post blood request" opens */
+  --time-slide: 900ms; /* the page slides to something */
+  --time-fade: 300ms; /* messages and notices appear */
+  --time-theme-fade: 375ms; /* theme change without the ink */
+  --time-step: 225ms; /* the progress bar changes colour */
+
+  /* Switches: quicker than the decoration, because they are used again and again */
+  --time-switch: 200ms; /* the knob slides and stretches */
+
+  /* Feedback: keep this short, so a button always answers at once */
+  --time-press: 100ms;
+}
+
+/* js/scroll.js keeps the page in place itself, the same way in every browser */
+html {
+  overflow-anchor: none;
+}
+
 * {
   box-sizing: border-box;
 }
@@ -179,7 +206,6 @@ p {
 }
 
 /* Icons drawn from the masks above */
-.field-error::before,
 .form-notice::before,
 .form-success::before,
 .accepted-line::before,
@@ -199,7 +225,6 @@ p {
   mask: var(--icon) center / contain no-repeat;
 }
 
-.field-error,
 .badge-high,
 .badge-critical {
   --icon: var(--icon-alert);
@@ -311,6 +336,16 @@ p {
   background: var(--color-surface);
   border: 1px solid var(--color-on-header);
   border-radius: var(--radius-field);
+}
+
+@media (hover: hover) {
+  .profile-switcher select:hover {
+    background: var(--color-neutral-soft);
+  }
+}
+
+.profile-switcher select:is(:active, .is-pressed) {
+  background: var(--color-border);
 }
 
 /* "Delete my data" is set apart from the rest of the header by a thin line */
@@ -464,6 +499,9 @@ main {
 }
 
 /* --- Buttons ---
+   Hover colours are only for devices that can hover: on a phone they would stay
+   on after a tap. Pressed is :active, or .is-pressed from js/press.js, because an
+   iPhone often skips :active for a quick tap.
    primary: filled burgundy. secondary: neutral and calm (safe choices).
    destructive: outlined, with a trash icon and words. */
 .primary-button,
@@ -493,12 +531,14 @@ main {
   border-color: var(--color-primary-edge);
 }
 
-.primary-button:hover {
-  background: var(--color-primary-hover);
-  border-color: var(--color-primary-edge-hover);
+@media (hover: hover) {
+  .primary-button:hover {
+    background: var(--color-primary-hover);
+    border-color: var(--color-primary-edge-hover);
+  }
 }
 
-.primary-button:active {
+.primary-button:is(:active, .is-pressed) {
   background: var(--color-primary-active);
   border-color: var(--color-primary-edge-active);
 }
@@ -519,11 +559,13 @@ main {
   border-color: var(--color-border-strong);
 }
 
-.secondary-button:hover {
-  background: var(--color-neutral-soft);
+@media (hover: hover) {
+  .secondary-button:hover {
+    background: var(--color-neutral-soft);
+  }
 }
 
-.secondary-button:active {
+.secondary-button:is(:active, .is-pressed) {
   background: var(--color-border);
 }
 
@@ -541,13 +583,15 @@ main {
   margin-block-start: var(--space-3);
 }
 
-.danger-button:hover,
-.danger-outline-button:hover {
-  background: var(--color-danger-soft);
+@media (hover: hover) {
+  .danger-button:hover,
+  .danger-outline-button:hover {
+    background: var(--color-danger-soft);
+  }
 }
 
-.danger-button:active,
-.danger-outline-button:active {
+.danger-button:is(:active, .is-pressed),
+.danger-outline-button:is(:active, .is-pressed) {
   color: var(--color-on-primary);
   background: var(--color-primary-active);
 }
@@ -560,11 +604,13 @@ main {
   border-color: var(--color-on-header);
 }
 
-.site-header .delete-area > .danger-outline-button:hover {
-  background: var(--color-on-header-hover);
+@media (hover: hover) {
+  .site-header .delete-area > .danger-outline-button:hover {
+    background: var(--color-on-header-hover);
+  }
 }
 
-.site-header .delete-area > .danger-outline-button:active {
+.site-header .delete-area > .danger-outline-button:is(:active, .is-pressed) {
   background: var(--color-on-header-active);
 }
 
@@ -576,7 +622,7 @@ main {
   box-shadow: 0 3px 0 var(--color-primary-active);
 }
 
-.post-button:active {
+.post-button:is(:active, .is-pressed) {
   box-shadow: 0 1px 0 var(--color-primary-active);
 }
 
@@ -641,7 +687,7 @@ main {
   -webkit-touch-callout: none;
 }
 
-.hold-button:active,
+.hold-button:is(:active, .is-pressed),
 .hold-button.is-holding {
   color: var(--color-danger);
   background: var(--color-danger-soft);
@@ -728,6 +774,11 @@ main {
 
 .success-line {
   display: inline-block;
+}
+
+/* The same line on a new card */
+.card-success {
+  margin-block: 0 var(--space-3);
 }
 
 .tick {
@@ -863,11 +914,9 @@ main {
   --icon: var(--icon-check);
 }
 
-/* Room above, so the bar stays in view when the heading gets the focus */
 .step-title {
   margin-block: var(--space-4) var(--space-3);
   font-size: var(--font-size-card-title);
-  scroll-margin-block: 8rem var(--space-4);
 }
 
 /* A self-check question is the heading of its screen */
@@ -885,14 +934,22 @@ main {
   border-radius: var(--radius-field);
 }
 
-.question .choice:hover {
-  background: var(--color-neutral-soft);
+@media (hover: hover) {
+  .question .choice:hover {
+    background: var(--color-neutral-soft);
+    box-shadow: none;
+  }
 }
 
 .question .choice:has(:checked) {
   font-weight: 600;
   background: var(--color-surface-soft);
   border-color: var(--color-heading);
+}
+
+.question .choice:is(:active, .is-pressed) {
+  background: var(--color-border);
+  box-shadow: none;
 }
 
 .question .choice:has(:focus-visible) {
@@ -959,6 +1016,23 @@ main {
   gap: var(--space-2);
   min-height: var(--tap-size);
   cursor: pointer;
+}
+
+/* Donor or Recipient: the shadow is a little room around the row, in the same colour */
+.choice {
+  border-radius: var(--radius-field);
+}
+
+@media (hover: hover) {
+  .choice:hover {
+    background: var(--color-neutral-soft);
+    box-shadow: 0 0 0 4px var(--color-neutral-soft);
+  }
+}
+
+.choice:is(:active, .is-pressed) {
+  background: var(--color-border);
+  box-shadow: 0 0 0 4px var(--color-border);
 }
 
 /* .field > label would make it a block, with the button too close to its text */
@@ -1055,11 +1129,13 @@ main {
   border-radius: var(--radius-field);
 }
 
-.calendar-button:hover {
-  background: var(--color-neutral-soft);
+@media (hover: hover) {
+  .calendar-button:hover {
+    background: var(--color-neutral-soft);
+  }
 }
 
-.calendar-button:active {
+.calendar-button:is(:active, .is-pressed) {
   background: var(--color-border);
 }
 
@@ -1104,8 +1180,8 @@ main {
   border-radius: var(--radius-pill);
 }
 
-/* Placed by its two edges. They move at different speeds (see Motion below), so
-   the knob stretches on the way and is round again when both have arrived. */
+/* Placed by its two edges. They always move with the same timing (see Motion
+   below), so the knob keeps its width. js/switch.js adds a small stretch. */
 .switch-knob {
   position: absolute;
   inset-block: 0.1875rem;
@@ -1122,6 +1198,17 @@ main {
 .switch[aria-checked="true"] .switch-knob {
   inset-inline: 1.5625rem 0.1875rem;
   background: var(--color-surface);
+}
+
+/* A soft ring around the track, so its own colour keeps meaning on or off */
+@media (hover: hover) {
+  #available-toggle:not([aria-disabled="true"]):hover .switch-track {
+    box-shadow: 0 0 0 4px var(--color-neutral-soft);
+  }
+}
+
+#available-toggle:not([aria-disabled="true"]):is(:active, .is-pressed) .switch-track {
+  box-shadow: 0 0 0 4px var(--color-border);
 }
 
 /* Can't be used now: dashed edge and hollow knob, so it is not colour alone */
@@ -1167,8 +1254,14 @@ main {
   height: 1rem;
 }
 
-.theme-toggle:hover .switch-track {
-  background: var(--color-on-header-active);
+@media (hover: hover) {
+  .theme-toggle:hover .switch-track {
+    background: var(--color-on-header-active);
+  }
+}
+
+.theme-toggle:is(:active, .is-pressed) .switch-track {
+  background: var(--color-on-header-pressed);
 }
 
 /* --- A deleted card or notice that folds away (js/ghost.js) --- */
@@ -1281,39 +1374,39 @@ main {
   .secondary-button,
   .danger-button,
   .danger-outline-button,
-  .calendar-button {
-    transition: background-color 100ms ease, border-color 100ms ease,
-      box-shadow 100ms ease, transform 100ms ease;
+  .calendar-button,
+  .choice,
+  .switch,
+  .profile-switcher select {
+    transition: background-color var(--time-press) ease, border-color var(--time-press) ease,
+      box-shadow var(--time-press) ease, transform var(--time-press) ease;
   }
 
-  .primary-button:active,
-  .secondary-button:active,
-  .danger-button:active,
-  .danger-outline-button:active {
+  /* Something that looks switched off doesn't move */
+  :is(.primary-button, .secondary-button, .danger-button, .danger-outline-button, .choice, .switch):is(:active, .is-pressed):where(:not([aria-disabled="true"])) {
     transform: translateY(1px);
   }
 
-  .post-button:active {
+  .post-button:is(:active, .is-pressed) {
     transform: translateY(2px);
   }
 
   .step-list li {
-    transition: border-color 150ms ease;
+    transition: border-color var(--time-step) ease;
   }
 
-  /* The knob's front edge leaves first and the back edge catches up */
   .switch-track {
-    transition: background-color 250ms ease, border-color 250ms ease;
+    transition: background-color var(--time-switch) ease, border-color var(--time-switch) ease,
+      box-shadow var(--time-press) ease;
+  }
+
+  /* Its track only changes colour as feedback, never for on or off */
+  .theme-toggle .switch-track {
+    transition-duration: var(--time-press);
   }
 
   .switch-knob {
-    transition: inset-inline-start 250ms cubic-bezier(0.2, 0.8, 0.3, 1),
-      inset-inline-end 250ms cubic-bezier(0.7, 0, 0.8, 0.4), background-color 250ms ease;
-  }
-
-  .switch[aria-checked="true"] .switch-knob {
-    transition: inset-inline-start 250ms cubic-bezier(0.7, 0, 0.8, 0.4),
-      inset-inline-end 250ms cubic-bezier(0.2, 0.8, 0.3, 1), background-color 250ms ease;
+    transition: inset-inline var(--time-switch) ease-out, background-color var(--time-switch) ease;
   }
 
   /* Fills while held, drains back quickly when released */
@@ -1339,14 +1432,14 @@ main {
 
   /* Changing the theme (js/theme.js) */
   :root.theme-fade body {
-    animation: fade-in 250ms ease-out;
+    animation: fade-in var(--time-theme-fade) ease-out;
   }
 
   /* Banners and messages fade in */
   .notice,
   .form-success,
   .reset-message {
-    animation: fade-in 200ms ease-out;
+    animation: fade-in var(--time-fade) ease-out;
   }
 
   /* Set by js/motion.js, for example while the ink is spreading */
@@ -1361,7 +1454,7 @@ main {
      Each line is 100 long; the gap after it is a little longer, so nothing of it
      shows before it starts. */
   .success-line {
-    animation: success-pulse 300ms ease-out;
+    animation: success-pulse var(--time-success) ease-out;
   }
 
   .tick path {
@@ -1369,11 +1462,11 @@ main {
   }
 
   .tick-circle {
-    animation: draw-line 180ms ease-out backwards;
+    animation: draw-line calc(var(--time-success) * 0.6) ease-out backwards;
   }
 
   .tick-mark {
-    animation: draw-line 140ms 160ms ease-out backwards;
+    animation: draw-line calc(var(--time-success) * 0.45) calc(var(--time-success) * 0.55) ease-out backwards;
   }
 
   @keyframes draw-line {
@@ -1391,7 +1484,7 @@ main {
   /* A ghost folds to nothing, and the space below it closes too. Its values are
      set by js/ghost.js. */
   .ghost {
-    animation: fold-away var(--ghost-time) ease-out forwards;
+    animation: fold-away var(--time-fold) ease-out forwards;
   }
 
   @keyframes fold-away {
@@ -1408,24 +1501,33 @@ main {
     }
   }
 
-  /* The box grows out of the button and loses the button's colour on the way.
-     It ends a little outside itself, so focus rings are not cut off. */
+  /* The box opens from the button. An empty frame behind the content grows, and
+     turns from the button's colour into the card's in the first third. Only then
+     does the content fade in, so the red never lies over it. The clip keeps the
+     content inside the frame; a browser without it still shows a clean fade. Both
+     end a little outside the box, so focus rings are not cut off. */
   .expand-box.is-expanding {
     position: relative;
-    animation: expand-box var(--expand-time) cubic-bezier(0.2, 0.7, 0.3, 1);
+    isolation: isolate;
+    animation: expand-clip var(--time-expand) cubic-bezier(0.3, 0, 0.2, 1);
   }
 
-  .expand-box.is-expanding::after {
+  .expand-box.is-expanding::before {
     content: "";
     position: absolute;
-    inset: 0;
-    background: var(--color-primary);
-    pointer-events: none;
-    opacity: 0;
-    animation: expand-colour var(--expand-time) ease-out;
+    z-index: -1;
+    inset: -8px;
+    border: 2px solid transparent;
+    border-radius: var(--radius-field);
+    animation: expand-frame var(--time-expand) cubic-bezier(0.3, 0, 0.2, 1),
+      expand-colour var(--time-expand) linear;
   }
 
-  @keyframes expand-box {
+  .expand-box.is-expanding > * {
+    animation: expand-content var(--time-expand) linear;
+  }
+
+  @keyframes expand-clip {
     from {
       clip-path: inset(var(--from-top) var(--from-right) var(--from-bottom) var(--from-left) round var(--radius-field));
     }
@@ -1434,15 +1536,37 @@ main {
     }
   }
 
-  @keyframes expand-colour {
+  @keyframes expand-frame {
     from {
-      opacity: 1;
+      top: var(--from-top);
+      right: var(--from-right);
+      bottom: var(--from-bottom);
+      left: var(--from-left);
     }
   }
 
-  @keyframes fade-in {
-    from {
+  @keyframes expand-colour {
+    0% {
+      background-color: var(--color-primary);
+      border-color: var(--color-primary-edge);
+    }
+    35% {
+      background-color: var(--color-surface);
+      border-color: var(--color-border-strong);
+    }
+    100% {
+      background-color: var(--color-surface);
+      border-color: transparent;
+    }
+  }
+
+  @keyframes expand-content {
+    0%,
+    35% {
       opacity: 0;
+    }
+    100% {
+      opacity: 1;
     }
   }
 }

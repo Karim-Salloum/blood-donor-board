@@ -10,9 +10,9 @@ const reg = (name) => $(REG).elements[name];
 const req = (name) => $("request-form").elements[name];
 const rules = eligibilityRules.messages;
 
-// Is `message` under the field, with its label, linked and marked invalid?
+// Is exactly `message` under the field, linked and marked invalid?
 function shows(lineId, mark, message) {
-  return $(lineId).textContent === `${t("errorLabel")} ${message}` &&
+  return $(lineId).textContent === message &&
     mark.getAttribute("aria-invalid") === "true" &&
     mark.getAttribute("aria-describedby").split(" ").includes(lineId);
 }
@@ -146,13 +146,13 @@ const tests = [
   })],
   ["Inline: the name keeps its hint linked next to the message",
     () => withForms(() => reg("firstName").getAttribute("aria-describedby") === "hint-first-name error-firstName")],
-  ["Inline: a problem has a word label, an icon and its own colour; a hint does not", () => withForms(async () => {
+  ["Inline: a problem is only its message, in red, with no label or warning sign before it", () => withForms(async () => {
     await leave(reg("firstName"));
     const line = $("error-firstName");
     const hint = $("hint-first-name");
-    return line.querySelector("strong").textContent === "Problem:" && hint.querySelector("strong") === null &&
+    return line.textContent === t("errNameRequired") && line.children.length === 0 &&
       getComputedStyle(line).color !== getComputedStyle(hint).color &&
-      getComputedStyle(line, "::before").content !== "none" && getComputedStyle(hint, "::before").content === "none";
+      getComputedStyle(line, "::before").content === "none";
   })],
 ];
 

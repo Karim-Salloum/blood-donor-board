@@ -14,6 +14,7 @@ import { createFieldErrors, writeProblem } from "./field-errors.js";
 import { createStepper, drawReview } from "./step-view.js";
 import { firstProblemStep } from "./steps.js";
 import { expandFrom, stopExpanding } from "./expand.js";
+import { focusQuietly, goToMistake, keepInPlace, keepSection } from "./scroll.js";
 import { formatDeadline } from "./board.js";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -64,7 +65,7 @@ function requestErrors() {
 function showProblems() {
   const first = errors.show(stepper.step().fields);
   writeProblem(byId("request-summary"), t("errSummary"));
-  first?.focus();
+  goToMistake(first);
 }
 
 function clearProblems() {
@@ -94,7 +95,6 @@ function fillReview() {
 }
 
 function openForm() {
-  byId("request-message").textContent = "";
   byId("request-open").hidden = true;
   byId("request-body").hidden = false;
   stepper.show("place");
@@ -113,8 +113,10 @@ function closeForm() {
   byId("request-open").hidden = false;
 }
 
-export function focusPostButton() {
-  byId("request-open").focus();
+// Closes the form, but stays at this section although it gets much shorter.
+function closeInPlace() {
+  keepSection(byId("request-panel"), closeForm);
+  focusQuietly(byId("request-open"));
 }
 
 // Shows the button only to a recipient. Everyone else (donors, nobody) gets
@@ -130,7 +132,8 @@ export function renderRequestPanel(user) {
 }
 
 // `getUser()` returns the profile being viewed, `save(request)` stores a finished
-// request, and `onPosted()` redraws the page.
+// request, and `onPosted(request)` redraws the page and
+// shows the new card.
 export function setUpRequestForm({ getUser, save, onPosted }) {
   form = document.getElementById("request-form");
 
@@ -203,15 +206,18 @@ export function setUpRequestForm({ getUser, save, onPosted }) {
     confirmLabel: t("leaveConfirmYes"),
     keepLabel: t("leaveConfirmKeep"),
     shouldAsk: () => Object.values(read()).some((value) => value !== ""),
-    onConfirm() {
-      closeForm();
-      focusPostButton();
-    },
+    onConfirm: closeInPlace,
   });
   leaveButton.after(leaveBox.element);
 
   // The box around the button and the steps grows out of the button.
-  byId("request-open").addEventListener("click", () => expandFrom(byId("request-open"), byId("request-shell"), openForm));
+  byId("request-open").addEventListener("click", () => {
+    const shell = byId("request-shell");
+    keepInPlace(shell, () => { // an old message above it goes away
+      byId("request-message").textContent = "";
+    });
+    expandFrom(byId("request-open"), shell, openForm);
+  });
 
   form.addEventListener("submit", (event) => {
     event.preventDefault();
@@ -236,10 +242,9 @@ export function setUpRequestForm({ getUser, save, onPosted }) {
     if (user?.role !== "requester") {
       return; // only a recipient can post
     }
-    save(buildRequest(validateRequest(read()).values, user.id));
-    closeForm();
-    onPosted();
-    focusPostButton();
+    const posted = save(buildRequest(validateRequest(read()).values, user.id));
+    closeInPlace();
+    onPosted(posted);
   });
 
   viewedId = null;

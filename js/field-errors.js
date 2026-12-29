@@ -5,17 +5,9 @@
 // There are no rules here. `getErrors()` asks the form's own rules and returns
 // { fieldName: message } for every problem there is right now.
 
-import { t } from "./i18n.js";
-
-// "Problem: Please choose a city." (the icon comes from .field-error in style.css).
-// The word keeps an error different from a note without relying on colour.
+// Only the message itself: it says in words what is wrong.
 export function writeProblem(line, message) {
-  line.replaceChildren();
-  if (message) {
-    const label = document.createElement("strong");
-    label.textContent = t("errorLabel");
-    line.append(label, ` ${message}`);
-  }
+  line.textContent = message ?? "";
 }
 
 // `fields` is { name: { line, marks, focus } } in page order:

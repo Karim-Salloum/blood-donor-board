@@ -9,6 +9,7 @@ import { createSelfCheck } from "./self-check-form.js";
 import { writeProblem } from "./field-errors.js";
 import { createStepper } from "./step-view.js";
 import { firstProblemStep } from "./steps.js";
+import { focusQuietly, goToMistake, keepSection } from "./scroll.js";
 
 const FLOW = "retake";
 const byId = (id) => document.getElementById(id);
@@ -42,7 +43,7 @@ export function setUpRetakeForm({ onSave }) {
   function showProblems() {
     const first = selfCheck.showErrors(stepper.step().fields);
     writeProblem(summary, t("errSummary"));
-    first?.focus();
+    goToMistake(first);
   }
 
   function close() {
@@ -59,8 +60,8 @@ export function setUpRetakeForm({ onSave }) {
     stepper.show(stepper.step().id); // moves the focus to the first question
   });
   byId("retake-cancel").addEventListener("click", () => {
-    close();
-    button.focus();
+    keepSection(form.closest("section"), close);
+    focusQuietly(button);
   });
 
   const refresh = () => {
@@ -97,8 +98,10 @@ export function setUpRetakeForm({ onSave }) {
       return;
     }
     const result = evaluate(selfCheck.read());
-    close(); // forgets the answers
-    onSave(result);
+    keepSection(form.closest("section"), () => {
+      close(); // forgets the answers
+      onSave(result);
+    });
   });
 
   close();
