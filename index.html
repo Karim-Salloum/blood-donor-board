@@ -142,7 +142,9 @@
       <h2 id="request-title" data-i18n="requestTitle"></h2>
       <p id="request-message" class="form-success" role="status"></p>
 
-      <!-- The first thing a recipient sees. It opens the steps in the same place. -->
+      <!-- The first thing a recipient sees. It opens the steps in the same place:
+           this box grows from the button's size to its full size (js/expand.js). -->
+      <div id="request-shell" class="expand-box">
       <button type="button" id="request-open" class="primary-button post-button" data-i18n="postRequestButton"></button>
 
       <div id="request-body" hidden>
@@ -211,6 +213,7 @@
         </div>
         <button type="button" id="request-leave" class="secondary-button" data-skip-check data-i18n="leaveRequestButton"></button>
       </form>
+      </div>
       </div>
     </section>
 

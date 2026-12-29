@@ -16,6 +16,9 @@ import { myProfiles, shouldShowProfileSwitcher } from "./profiles.js";
 import { setUpRegisterForm } from "./register-form.js";
 import { setUpThemeToggle } from "./theme.js";
 import { prepareFade } from "./motion.js";
+import { noteCards, foldCards, noteNotice, foldNotice } from "./ghost.js";
+import { showSuccess } from "./tick.js";
+import { decodeHeadline } from "./decode.js";
 import { eligibilityRules } from "./eligibility-rules.js";
 import { currentEligibility, savedFields, switchState, pressSwitch } from "./eligibility.js";
 import { setUpRetakeForm } from "./retake-form.js";
@@ -27,13 +30,18 @@ let noticeTimer;
 
 // Shows a success message, replaces any other one, and removes it by itself
 // after a few seconds so it doesn't stay on the page until a refresh.
-function showNotice(elementId, text) {
+// With `drawTick`, a checkmark draws itself in front of it (js/tick.js).
+function showNotice(elementId, text, { drawTick = false } = {}) {
   clearTimeout(noticeTimer);
   for (const id of ["register-message", "reset-message", "request-message", "accept-message", "delete-message"]) {
     document.getElementById(id).textContent = "";
   }
   prepareFade(document.getElementById(elementId));
-  document.getElementById(elementId).textContent = text;
+  if (drawTick) {
+    showSuccess(document.getElementById(elementId), text);
+  } else {
+    document.getElementById(elementId).textContent = text;
+  }
   noticeTimer = setTimeout(() => {
     document.getElementById(elementId).textContent = "";
   }, NOTICE_SECONDS * 1000);
@@ -71,7 +79,7 @@ function acceptOnBoard(requestId) {
   drawBoard(); // shows the real state, also when the accept was refused
   renderDataSummary();
   document.getElementById("accept-message").className = result.ok ? "form-success" : "field-error";
-  showNotice("accept-message", result.ok ? t("requestAccepted") : t(`acceptRefused_${result.reason}`));
+  showNotice("accept-message", result.ok ? t("requestAccepted") : t(`acceptRefused_${result.reason}`), { drawTick: result.ok });
   // The button that had focus is gone: move focus to the "Accepted requests"
   // heading without jumping, then slide up to it slowly.
   const heading = document.getElementById("accepted-title");
@@ -81,11 +89,13 @@ function acceptOnBoard(requestId) {
 
 // Called only after the visitor pressed "Yes, cancel request" in the in-page question.
 function cancelOwnRequest(requestId) {
+  const cards = noteCards();
   if (!cancelRequest(requestId, getCurrentUser())) {
     drawBoard(); // not theirs, or already gone: just show the real board
     return;
   }
   drawBoard();
+  foldCards(cards, [requestId]); // the real card is gone: only a copy folds away
   renderDataSummary();
   showNotice("request-message", t("requestCancelled"));
   document.getElementById("board-title").focus(); // the card that had focus is gone
@@ -104,11 +114,14 @@ function drawNotices() {
 
 // Called when the donor presses "Got it": the notice (and the name in it) is removed from saved data.
 function dismissOwnNotice(noticeId) {
-  dismissNotice(noticeId, getCurrentUser());
+  const user = getCurrentUser();
+  const container = document.getElementById("notices");
+  const noted = noteNotice(container, noticesFor(getData(), user.id).findIndex((notice) => notice.id === noticeId));
+  dismissNotice(noticeId, user);
   drawNotices();
+  foldNotice(container, noted);
   // The button that had focus is gone: focus the notices, or the board when none are left.
-  const notices = document.getElementById("notices");
-  (notices.hidden ? document.getElementById("board-title") : notices).focus({ preventScroll: true });
+  (container.hidden ? document.getElementById("board-title") : container).focus({ preventScroll: true });
 }
 
 // --- "Viewing as" line in the header ---
@@ -296,7 +309,7 @@ function registerProfile(fields, check) {
   setCurrentUser(user.id);
   renderDataSummary();
   renderViewingAs();
-  showNotice("register-message", t("registerDone", { name: user.firstName }));
+  showNotice("register-message", t("registerDone", { name: user.firstName }), { drawTick: true });
   if (check) {
     showEligibility(check); // a donor sees the result
   } else {
@@ -341,13 +354,16 @@ function setUpDeleteButton() {
     hold: true,
     onConfirm() {
       const user = getCurrentUser();
+      const cards = noteCards();
+      const ownRequests = getData().requests.filter((request) => request.requesterId === user?.id).map((request) => request.id);
       const result = user ? deleteMyData(user.id) : { ok: false };
       renderDataSummary();
       renderViewingAs(); // switches to the next profile, or empties the header
       renderEligibility();
       registerForm.show(false); // opens the form again if no profile is left
       if (result.ok) {
-        showNotice("delete-message", result.nextUser ? t("deleteDoneNow", { name: result.nextUser.firstName }) : t("deleteDoneNone"));
+        foldCards(cards, ownRequests);
+        showNotice("delete-message", result.nextUser ? t("deleteDoneNow", { name: result.nextUser.firstName }) : t("deleteDoneNone"), { drawTick: true });
       }
       document.getElementById("board-title").focus(); // the button that had focus may be hidden now
     },
@@ -382,6 +398,7 @@ function setUpResetButton() {
 
 applyTranslations();
 setUpThemeToggle(document.getElementById("theme-toggle"));
+decodeHeadline(document.querySelector(".site-header h1"));
 loadData(); // damaged saved data is replaced by the seed here
 setUpResetButton(); // wired before anything is drawn, so it works even if drawing fails
 
@@ -393,7 +410,7 @@ try {
     onPosted() {
       drawBoard();
       renderDataSummary();
-      showNotice("request-message", t("requestPosted"));
+      showNotice("request-message", t("requestPosted"), { drawTick: true });
     },
   });
   setUpDeleteButton();

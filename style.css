@@ -384,7 +384,8 @@ main {
 
 /* Request cards */
 .request-list {
-  display: grid;
+  display: flex;
+  flex-direction: column;
   gap: var(--space-3);
   margin: 0;
   padding: 0;
@@ -399,7 +400,8 @@ main {
   box-shadow: var(--shadow-card);
 }
 
-#board-accepted .request-card {
+#board-accepted .request-card,
+.ghost .request-card {
   background: var(--color-success-soft);
   border-color: var(--color-success);
 }
@@ -717,6 +719,24 @@ main {
 .reset-message {
   color: var(--color-success-text);
   font-weight: 600;
+}
+
+/* The checkmark that draws itself (js/tick.js). It replaces the one above. */
+.form-success:has(.tick)::before {
+  display: none;
+}
+
+.success-line {
+  display: inline-block;
+}
+
+.tick {
+  margin-inline-end: var(--space-2);
+  vertical-align: -0.25em;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2.25;
+  stroke-linejoin: round;
 }
 
 #available-choice:has([aria-checked="true"]) ~ #availability-status {
@@ -1151,6 +1171,26 @@ main {
   background: var(--color-on-header-active);
 }
 
+/* --- A deleted card or notice that folds away (js/ghost.js) --- */
+.ghost {
+  overflow: hidden;
+  pointer-events: none;
+}
+
+/* --- The headline that decodes on load (js/decode.js) ---
+   The real text is see-through for a moment, the layer shows the letters. */
+.is-decoding {
+  position: relative;
+  color: transparent;
+}
+
+.decode-layer {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  color: var(--color-on-header);
+}
+
 /* --- The ink blot (js/ink.js) ---
    A copy of the old page on top of the live one. Clicks go through it.
    js/ink.js sets the clip-path of both .ink-view boxes in every frame; it also
@@ -1177,9 +1217,15 @@ main {
 }
 
 .ink-page *,
-.ink-page *::before {
+.ink-page *::before,
+.ink-page *::after {
   animation: none !important;
   transition: none !important;
+}
+
+/* Without its animation a copied ghost would stand up again */
+.ink-page .ghost {
+  display: none;
 }
 
 /* A copied bar would jump to full at once, so it only shows on the live page */
@@ -1305,8 +1351,93 @@ main {
 
   /* Set by js/motion.js, for example while the ink is spreading */
   .no-fade,
-  .no-fade .notice {
+  .no-fade .notice,
+  .no-fade .success-line,
+  .no-fade .tick path {
     animation: none;
+  }
+
+  /* Success: the circle closes, then the tick is drawn, and the line pulses once.
+     Each line is 100 long; the gap after it is a little longer, so nothing of it
+     shows before it starts. */
+  .success-line {
+    animation: success-pulse 300ms ease-out;
+  }
+
+  .tick path {
+    stroke-dasharray: 100 110;
+  }
+
+  .tick-circle {
+    animation: draw-line 180ms ease-out backwards;
+  }
+
+  .tick-mark {
+    animation: draw-line 140ms 160ms ease-out backwards;
+  }
+
+  @keyframes draw-line {
+    from {
+      stroke-dashoffset: 105;
+    }
+  }
+
+  @keyframes success-pulse {
+    50% {
+      transform: scale(1.03);
+    }
+  }
+
+  /* A ghost folds to nothing, and the space below it closes too. Its values are
+     set by js/ghost.js. */
+  .ghost {
+    animation: fold-away var(--ghost-time) ease-out forwards;
+  }
+
+  @keyframes fold-away {
+    from {
+      height: var(--ghost-height);
+      margin-block-end: var(--ghost-margin-from);
+    }
+    to {
+      height: 0;
+      margin-block-end: var(--ghost-margin-to);
+      padding-block: 0;
+      border-block-width: 0;
+      opacity: 0;
+    }
+  }
+
+  /* The box grows out of the button and loses the button's colour on the way.
+     It ends a little outside itself, so focus rings are not cut off. */
+  .expand-box.is-expanding {
+    position: relative;
+    animation: expand-box var(--expand-time) cubic-bezier(0.2, 0.7, 0.3, 1);
+  }
+
+  .expand-box.is-expanding::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: var(--color-primary);
+    pointer-events: none;
+    opacity: 0;
+    animation: expand-colour var(--expand-time) ease-out;
+  }
+
+  @keyframes expand-box {
+    from {
+      clip-path: inset(var(--from-top) var(--from-right) var(--from-bottom) var(--from-left) round var(--radius-field));
+    }
+    to {
+      clip-path: inset(-8px round var(--radius-field));
+    }
+  }
+
+  @keyframes expand-colour {
+    from {
+      opacity: 1;
+    }
   }
 
   @keyframes fade-in {

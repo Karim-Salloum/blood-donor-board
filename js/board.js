@@ -79,6 +79,7 @@ export function createRequestCard(request, { canCancel: cancellable = false, onC
   const urgency = URGENCIES.includes(request.urgency) ? request.urgency : "low";
   const card = document.createElement("li");
   card.className = "request-card";
+  card.dataset.requestId = request.id; // so js/ghost.js knows which card is which
   card.append(
     make("h4", "request-title", t("requestCardTitle", { bloodType: formatBloodType(String(request.bloodType)) })),
     make("p", `badge badge-${urgency}`, t("urgencyBadge", { level: t(`urgency_${urgency}`) })),

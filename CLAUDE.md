@@ -67,6 +67,10 @@ js/theme.js              – light or dark theme: the rule, the saved choice and
 js/theme-start.js        – plain script in the page head: sets the theme before anything is drawn
 js/ink.js                – the ink blot of the theme switch: its shape (pure functions) and the copy of the old page
 js/motion.js             – may an animation run now? (reduced motion, or the ink is spreading)
+js/ghost.js              – a deleted card or notice folds away: a copy with no names or contact
+js/tick.js               – the success line with a checkmark that draws itself
+js/expand.js             – "Post blood request" grows into the box with the steps
+js/decode.js             – the headline scrambles once on load (Latin text only)
 js/hold.js               – hold to confirm: timing, keyboard, and the countdown for reduced motion
 js/scroll.js             – slow smooth scroll used after accepting a request
 js/confirm-box.js        – the shared in-page "Are you sure?" box (Reset demo data, Cancel request, Delete my data)
@@ -252,6 +256,13 @@ Each step ends with a test. Don't start the next step until the current one work
     - **Hold to confirm:** 1 second with the mouse, a finger, Enter or Space. Letting go early changes nothing. Under reduced motion a 3, 2, 1 countdown replaces the filling bar. A click with no press before it (screen readers, voice control) confirms at once, because they often can't hold.
     - The slide after accepting takes 600 ms.
     - **Tests:** `tests/theme-tests.js`, `tests/ink-tests.js`, `tests/hold-tests.js` and the switch tests in `tests/availability-tests.js`.
+14c-2. **Motion details, milestone 2 (done).** No change to the saved data, the rules or any label.
+    - **Order:** save, draw the final page, move the focus, then animate on top. New animations take 300 ms at most (the headline 500 ms) and ask `canAnimate()` first.
+    - **Delete collapse** (`js/ghost.js`): for "Cancel request", "Delete my data" and "Dismiss notice", not for expiry or reset. A ghost is `aria-hidden` and inert, and is built only from a list of public lines, so it never holds a name or a contact. A notice's ghost is an empty box.
+    - **Success** (`js/tick.js`): registered, posted, accepted and deleted get a drawn checkmark and a small pulse of the message line.
+    - **Expand in place** (`js/expand.js`): `#request-shell` holds the button and the steps and opens with `clip-path: inset()`. Registration does not do this, because its button stays visible as "Close registration form".
+    - **Headline** (`js/decode.js`): the real text stays in the `h1`; the scramble is an `aria-hidden` layer. Any click ends it.
+    - **Tests:** `tests/ghost-tests.js`, `tests/tick-tests.js`, `tests/expand-tests.js` and `tests/decode-tests.js`.
 15. **Try-to-break-it testing pass.** Deliberately try to break everything and fix what breaks:
     - empty and invalid fields in every form, including the self-check (unanswered questions, future dates)
     - expired requests (deadline passes while the page is open, and while it's closed)

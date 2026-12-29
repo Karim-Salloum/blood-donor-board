@@ -13,6 +13,7 @@ import { createConfirmBox } from "./confirm-box.js";
 import { createFieldErrors, writeProblem } from "./field-errors.js";
 import { createStepper, drawReview } from "./step-view.js";
 import { firstProblemStep } from "./steps.js";
+import { expandFrom, stopExpanding } from "./expand.js";
 import { formatDeadline } from "./board.js";
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -101,6 +102,7 @@ function openForm() {
 
 // Closes the form and forgets everything typed in it.
 function closeForm() {
+  stopExpanding();
   leaveBox.close({ refocus: false });
   form.reset();
   dateBox.setDay("");
@@ -208,7 +210,8 @@ export function setUpRequestForm({ getUser, save, onPosted }) {
   });
   leaveButton.after(leaveBox.element);
 
-  byId("request-open").addEventListener("click", openForm);
+  // The box around the button and the steps grows out of the button.
+  byId("request-open").addEventListener("click", () => expandFrom(byId("request-open"), byId("request-shell"), openForm));
 
   form.addEventListener("submit", (event) => {
     event.preventDefault();
