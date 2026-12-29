@@ -59,7 +59,7 @@ export function setUpThemeToggle(button) {
     knob.replaceChildren(createIcon(theme === "dark" ? "moon" : "sun"));
   }
 
-  // For browsers without masks: the colours change at once and the content fades in.
+  // For browsers without clip-path: path(): the colours change at once and the content fades in.
   function fade() {
     root.classList.add("theme-fade");
     clearTimeout(timer);

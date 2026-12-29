@@ -2,7 +2,8 @@
 //
 // The live page changes theme at once. A picture of the old page (a copy that
 // can't be clicked or read out) lies on top, and growing ink eats holes in it.
-// The ink is drawn in an SVG mask: white keeps the old picture, black removes it.
+// The holes are cut with clip-path: path(), written again in every frame. (An SVG
+// mask was used before, but it did not move on an iPhone.)
 
 export const INK_MS = 1000;
 const POINTS = 144; // around the edge of the main blob
@@ -39,6 +40,7 @@ export function createInk({ x, y, width, height, seed }) {
 
   // Just big enough to have passed every point on the window's sides in time.
   const ink = { x, y, waves, fingers, reach: 1, droplets: [] };
+  const droplets = [];
   ink.reach = 1.02 * Math.max(...windowSides(width, height).map(([sideX, sideY]) => (
     Math.hypot(sideX - x, sideY - y) / edgeRadius(ink, Math.atan2(sideY - y, sideX - x), COVERED))));
 
@@ -57,8 +59,9 @@ export function createInk({ x, y, width, height, seed }) {
     const distance = Math.hypot(dropX - x, dropY - y);
     // Lands when the longest finger is still well short of it.
     const lead = stray ? between(0.3, 0.45) : between(0.4, 0.62);
-    ink.droplets.push({ x: dropX, y: dropY, size, from: progressAt((distance * lead) / ink.reach), path: dropletPath(size, random) });
+    droplets.push({ x: dropX, y: dropY, size, from: progressAt((distance * lead) / ink.reach), points: dropletPoints(size, random) });
   }
+  ink.droplets = withoutOverlaps(droplets);
   return ink;
 }
 
@@ -107,35 +110,52 @@ export function smoothPath(points) {
 }
 
 // A droplet is a slightly squashed, uneven dot around (0, 0).
-function dropletPath(size, random) {
+function dropletPoints(size, random) {
   const squash = 0.75 + random() * 0.25;
-  return smoothPath(Array.from({ length: 9 }, (_, index) => {
+  return Array.from({ length: 9 }, (_, index) => {
     const angle = (index / 9) * TURN;
     const radius = size * (0.85 + random() * 0.35);
     return [Math.cos(angle) * radius, Math.sin(angle) * radius * squash];
+  });
+}
+
+// Two holes on top of each other would cancel out (see clipAround), so a droplet
+// that would touch an earlier one is left out. 1.2 is the widest a droplet gets.
+export function withoutOverlaps(droplets) {
+  const kept = [];
+  for (const drop of droplets) {
+    if (kept.every((other) => Math.hypot(drop.x - other.x, drop.y - other.y) > 1.2 * (drop.size + other.size))) {
+      kept.push(drop);
+    }
+  }
+  return kept;
+}
+
+// The window as an outline with holes in it. "evenodd" means: inside the window
+// but also inside a hole is cut away.
+export function outlineAround(width, height, holes) {
+  return `M0 0H${width}V${height}H0Z${holes.join("")}`;
+}
+
+// The blob and the droplets are two separate clips, because they do overlap.
+export function blobOutline(ink, progress, width, height) {
+  return outlineAround(width, height, [smoothPath(edgePoints(ink, progress))]);
+}
+
+export function dropletOutline(ink, progress, width, height) {
+  const landed = ink.droplets.filter((droplet) => dropletScale(droplet, progress) > 0);
+  return outlineAround(width, height, landed.map((droplet) => {
+    const scale = dropletScale(droplet, progress);
+    return smoothPath(droplet.points.map(([x, y]) => [droplet.x + x * scale, droplet.y + y * scale]));
   }));
 }
 
-// The mask's id in one frame: never the same in two frames in a row (see draw).
-export function maskId(frameNumber) {
-  return `ink-mask-${frameNumber}`;
-}
+const clipAround = (outline) => `path(evenodd, "${outline}")`;
 
 // --- On the page ---
 
-const SVG = "http://www.w3.org/2000/svg";
-
-function svg(tag, attributes, parent) {
-  const element = document.createElementNS(SVG, tag);
-  for (const [name, value] of Object.entries(attributes)) {
-    element.setAttribute(name, value);
-  }
-  parent.append(element);
-  return element;
-}
-
 export function canSpreadInk() {
-  return CSS.supports("mask-image", "url(#ink)") || CSS.supports("-webkit-mask-image", "url(#ink)");
+  return CSS.supports("clip-path", clipAround("M0 0H1V1Z"));
 }
 
 // Fills `page` with a copy of the page as it looks now (without the ink itself).
@@ -168,34 +188,22 @@ export function spreadInk({ x, y, oldTheme }) {
   host.className = "ink";
   host.inert = true; // no focus
   host.setAttribute("aria-hidden", "true"); // and not read out
-  const view = document.createElement("div");
-  view.className = "ink-view";
+  const blobView = document.createElement("div");
+  const dropletView = document.createElement("div");
+  blobView.className = "ink-view";
+  dropletView.className = "ink-view";
   const page = document.createElement("div");
   page.className = "ink-page";
   page.dataset.theme = oldTheme;
-  view.append(page);
+  dropletView.append(page);
+  blobView.append(dropletView);
+  host.append(blobView);
   copyPage(page, host);
-  const drawing = svg("svg", { width: 0, height: 0 }, host);
-  const mask = svg("mask", { maskUnits: "userSpaceOnUse", x: 0, y: 0, width, height }, drawing);
-  svg("rect", { width, height, fill: "#fff" }, mask);
-  const blob = svg("path", { fill: "#000" }, mask);
-  const drops = ink.droplets.map((droplet) => svg("path", { fill: "#000", d: droplet.path }, mask));
-  host.append(view);
 
-  let drawn = 0;
   function draw(progress) {
     page.style.setProperty("--ink-scroll", `${-window.scrollY}px`); // the copy scrolls along
-    blob.setAttribute("d", smoothPath(edgePoints(ink, progress)));
-    ink.droplets.forEach((droplet, index) => {
-      drops[index].setAttribute("transform", `translate(${droplet.x.toFixed(1)} ${droplet.y.toFixed(1)}) scale(${dropletScale(droplet, progress).toFixed(3)})`);
-    });
-    // Safari (every browser on an iPhone) may not repaint when only the shapes
-    // inside a mask change (WebKit bug 327381). A new id in every frame changes
-    // the style of the picture itself, which makes it paint again.
-    drawn += 1;
-    mask.id = maskId(drawn);
-    view.style.webkitMaskImage = `url("#${mask.id}")`;
-    view.style.maskImage = `url("#${mask.id}")`;
+    blobView.style.clipPath = clipAround(blobOutline(ink, progress, width, height));
+    dropletView.style.clipPath = clipAround(dropletOutline(ink, progress, width, height));
   }
 
   // When the visitor does something meanwhile, the ink carries on and the copy is

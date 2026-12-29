@@ -1,7 +1,7 @@
 // Automatic tests for the ink blot of the theme switch (js/ink.js): that it is
 // ink and not a circle, and that the copy of the old page never gets in the way.
 
-import { INK_MS, createInk, edgePoints, edgeRadius, dropletScale, isInkRunning, maskId, spreadInk, windowSides } from "../js/ink.js";
+import { INK_MS, blobOutline, canSpreadInk, createInk, dropletOutline, edgePoints, edgeRadius, dropletScale, isInkRunning, outlineAround, spreadInk, windowSides, withoutOverlaps } from "../js/ink.js";
 import { mayAnimate, canAnimate, prepareFade } from "../js/motion.js";
 
 const WINDOWS = [{ x: 1180, y: 80, width: 1280, height: 800 }, { x: 60, y: 130, width: 360, height: 740 }];
@@ -59,6 +59,10 @@ async function withInk(run) {
   }
 }
 
+// Is the old picture still there at this point? Asks the browser's own path code.
+const pen = document.createElement("canvas").getContext("2d");
+const keeps = (outline, { x, y }) => pen.isPointInPath(new Path2D(outline), x, y, "evenodd");
+
 const circle = Array.from({ length: 360 }, (_, i) => [Math.cos((i * Math.PI) / 180), Math.sin((i * Math.PI) / 180)]);
 
 export const tests = [
@@ -88,17 +92,35 @@ export const tests = [
     const shape = (seed) => JSON.stringify(createInk({ ...WINDOWS[0], seed }));
     return shape(5) === shape(5) && shape(5) !== shape(6);
   }],
-  ["Ink: the mask's id is a new one in every frame", () => {
-    const ids = Array.from({ length: 200 }, (_, frame) => maskId(frame));
-    return new Set(ids).size === ids.length && ids.every((id) => /^ink-mask-\d+$/.test(id));
+  ["Ink: a hole is cut out of the window, the rest stays", () => {
+    const outline = outlineAround(100, 80, ["M10 10H30V30H10Z"]);
+    return !keeps(outline, { x: 20, y: 20 }) && keeps(outline, { x: 50, y: 50 }) && !keeps(outline, { x: 120, y: 50 });
   }],
-  ["Ink: the picture always uses the current mask, and changes its style so Safari repaints it", () => withInk(async () => {
-    const mask = document.querySelector(".ink mask");
-    const used = () => getComputedStyle(document.querySelector(".ink-view")).maskImage;
-    const first = used();
-    const firstFits = first.includes(`#${mask.id}"`);
-    await frames(3);
-    return firstFits && used() !== first && used().includes(`#${mask.id}"`);
+  ["Ink: at the start the whole old picture is there", () => everyInk((ink, { width, height }) =>
+    [[5, 5], [width - 5, height - 5], [width / 2, height / 2]].every(([x, y]) =>
+      keeps(blobOutline(ink, 0, width, height), { x, y }) && keeps(dropletOutline(ink, 0, width, height), { x, y })))],
+  ["Ink: the blob's hole starts at the switch and is everywhere at the end", () => everyInk((ink, { width, height }) =>
+    !keeps(blobOutline(ink, 0.1, width, height), ink) &&
+    [0.02, 0.25, 0.5, 0.75, 0.98].every((a) => [0.02, 0.25, 0.5, 0.75, 0.98].every((b) =>
+      !keeps(blobOutline(ink, 1, width, height), { x: a * width, y: b * height }))))],
+  ["Ink: every landed droplet is a hole of its own", () => everyInk((ink, { width, height }) => {
+    const before = ink.droplets.every((drop) => keeps(dropletOutline(ink, 0, width, height), drop));
+    const after = dropletOutline(ink, 1, width, height);
+    return before && ink.droplets.every((drop) => !keeps(after, drop));
+  })],
+  ["Ink: droplets never overlap, and most of them are kept", () => everyInk((ink) => ink.droplets.length >= 16 &&
+    ink.droplets.every((a, i) => ink.droplets.every((b, j) => i === j || Math.hypot(a.x - b.x, a.y - b.y) > 1.2 * (a.size + b.size))))],
+  ["Ink: of two overlapping droplets the first one stays", () => {
+    const [a, b, c] = [{ x: 0, y: 0, size: 10 }, { x: 15, y: 0, size: 10 }, { x: 40, y: 0, size: 10 }];
+    const kept = withoutOverlaps([a, b, c]);
+    return kept.length === 2 && kept[0] === a && kept[1] === c;
+  }],
+  ["Ink: this browser accepts the clip, and the page copy gets a new one while it spreads", () => withInk(async () => {
+    const clips = () => [...document.querySelectorAll(".ink-view")].map((view) => getComputedStyle(view).clipPath);
+    const first = clips();
+    await frames(5);
+    const later = clips();
+    return canSpreadInk() && first.length === 2 && [...first, ...later].every((clip) => clip.startsWith("path(evenodd")) && later[0] !== first[0];
   })],
   ["Ink: the copy of the page can't be clicked, focused or read out", () => withInk(({ part }) => {
     const host = document.querySelector(".ink");
