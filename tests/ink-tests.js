@@ -78,6 +78,16 @@ async function copyLacks(texts) {
   }
 }
 
+// The box around the blanked contact is still drawn, with its label.
+async function copyKeepsContactBox() {
+  const stop = spreadInk({ x: 10, y: 10, oldTheme: "light" });
+  try {
+    return document.querySelector(".ink-page .contact-line .contact-label").textContent === "Email";
+  } finally {
+    stop();
+  }
+}
+
 // Starts the ink over the real forms, filled in as a donor, and ends it afterwards.
 function withFormsAndInk(run) {
   return withForms(async () => {
@@ -239,7 +249,7 @@ export const tests = [
       { view: { state: "owner", contact: { name: "Sam Smith", method: "email", value: "sam.card@example.com" } } });
     document.body.append(card);
     try {
-      return card.textContent.includes("sam.card@example.com") && await copyLacks(["sam.card@example.com"]);
+      return card.textContent.includes("sam.card@example.com") && await copyLacks(["sam.card@example.com"]) && await copyKeepsContactBox();
     } finally {
       card.remove();
     }

@@ -4,9 +4,10 @@
 
 import { checkAccept, withAcceptance, acceptanceView, acceptanceFor, myAcceptedRequests } from "../js/acceptance.js";
 import { withoutRequest, withoutExpired } from "../js/requests.js";
-import { renderBoard, renderAccepted } from "../js/board.js";
+import { createRequestCard, renderBoard, renderAccepted } from "../js/board.js";
 import { isValidData, parseStoredData } from "../js/data-check.js";
 import { createSeedData } from "../js/seed.js";
+import { runAll } from "./form-fixture.js";
 
 const VERSION = 4;
 const NOW = new Date();
@@ -28,6 +29,25 @@ const accept = (data, requestId, donorId) => withAcceptance(data, requestId, use
 const afterAccept = () => { const data = dataWith(); return accept(data, "r1", "u1").data; };
 const RAMI_PHONE = "+961 00 000 001";
 const SARA_PHONE = "+961 00 000 007";
+
+const contactBox = (contact) => createRequestCard(createSeedData().requests[0], { view: { state: "owner", contact } }).querySelector(".contact-line");
+
+// Replaces the clipboard for one test. `run` gets the list of what was copied.
+async function withClipboard(run, { refuse = false, missing = false } = {}) {
+  const copied = [];
+  const writeText = async (text) => {
+    if (refuse) {
+      throw new Error("refused");
+    }
+    copied.push(text);
+  };
+  Object.defineProperty(navigator, "clipboard", { value: missing ? undefined : { writeText }, configurable: true });
+  try {
+    return await run(copied);
+  } finally {
+    delete navigator.clipboard;
+  }
+}
 
 function withBoardElements(run) {
   const created = [];
@@ -122,6 +142,38 @@ export const tests = [
     () => { const data = afterAccept(); const { html } = drawFor(data, user(data, "u7")); return allContacts(data).filter((value) => value !== RAMI_PHONE).every((value) => !html.includes(value)); }],
   ["Page: the seed's accepted request shows 'already accepted' to a donor, with no contact",
     () => { const data = dataWith(createSeedData().acceptances); const { html } = drawFor(data, user(data, "u2")); return html.includes("Already accepted by a donor.") && allContacts(data).every((value) => !html.includes(value)); }],
+
+  // --- The contact box ---
+  ["Contact box: a label, the whole value, and no link", () => {
+    const box = contactBox({ name: "Rami", method: "phone", value: RAMI_PHONE });
+    return box.querySelector(".contact-label").textContent === "Phone" && box.querySelector(".contact-value").textContent === RAMI_PHONE && box.querySelector("a") === null;
+  }],
+  ["Contact box: an email is labelled Email, and shown as plain text", () => {
+    const box = contactBox({ name: "Rami", method: "email", value: "<b>x</b>@example.com" });
+    return box.querySelector(".contact-label").textContent === "Email" && box.querySelector("b") === null && box.textContent.includes("<b>x</b>@example.com");
+  }],
+  ["Contact box: the value is in no attribute, also not of the Copy button",
+    () => [...contactBox({ name: "Rami", method: "phone", value: RAMI_PHONE }).querySelectorAll("*")].every((element) => [...element.attributes].every(({ value }) => !value.includes(RAMI_PHONE)))],
+  ["Contact box: Copy copies exactly the value, only when pressed, and says so", () => withClipboard(async (copied) => {
+    const box = contactBox({ name: "Rami", method: "phone", value: RAMI_PHONE });
+    const button = box.querySelector(".contact-copy");
+    const before = copied.length === 0 && button.textContent === "Copy" && button.getAttribute("aria-label") === "Copy phone";
+    button.click();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    return before && copied.join() === RAMI_PHONE && button.textContent === "Copied" && box.querySelector("[role=status]").textContent === "Copied";
+  })],
+  ["Contact box: a refused copy says so", () => withClipboard(async () => {
+    const button = contactBox({ name: "Rami", method: "phone", value: RAMI_PHONE }).querySelector(".contact-copy");
+    button.click();
+    await new Promise((resolve) => setTimeout(resolve, 20));
+    return button.textContent === "Not copied";
+  }, { refuse: true })],
+  ["Contact box: without clipboard access there is no Copy button", () => withClipboard(
+    () => contactBox({ name: "Rami", method: "phone", value: RAMI_PHONE }).querySelector("button") === null, { missing: true })],
+  ["Contact box: nobody but the owner gets one, or a Copy button", () => {
+    const data = afterAccept();
+    return ["u1", "u2", "u8", null].every((id) => !drawFor(data, id && user(data, id)).html.includes("contact-"));
+  }],
 
   // --- The Accept button ---
   ["Button: Rami (matches r1, r2 and r5) gets 3 Accept buttons; the expired r4 and accepted r7 get none",
@@ -218,14 +270,4 @@ export const tests = [
 ];
 
 // Runs every test and returns [{ name, passed }]. A test that crashes counts as failed.
-export function runTests() {
-  return tests.map(([name, test]) => {
-    let passed = false;
-    try {
-      passed = test() === true;
-    } catch (error) {
-      console.error(`Test crashed: ${name}`, error);
-    }
-    return { name, passed };
-  });
-}
+export const runTests = () => runAll(tests);

@@ -6,6 +6,7 @@
 import { createIcon } from "./icons.js";
 import { canSpreadInk, isInkRunning, spreadInk } from "./ink.js";
 import { duration } from "./motion.js";
+import { stopExpanding } from "./expand.js";
 import { setSwitch } from "./switch.js";
 
 export const THEME_KEY = "bloodDonorBoard.theme";
@@ -86,6 +87,7 @@ export function setUpThemeToggle(button) {
     if (calm.matches) {
       apply();
     } else if (canSpreadInk()) {
+      stopExpanding(); // a form that is opening or closing is finished first
       const box = knob.parentElement.getBoundingClientRect();
       try {
         spreadInk({ x: box.left + box.width / 2, y: box.top + box.height / 2, oldTheme }); // copies the old look first

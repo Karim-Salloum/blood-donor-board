@@ -70,6 +70,58 @@ function createCancelControls(request, onCancel) {
   return area;
 }
 
+const COPIED_MS = 2000; // how long the button says "Copied"
+
+// The donor's contact: an icon, "Email" or "Phone", the value, and a Copy button.
+// No mailto: or tel: link, because every contact is made up.
+function createContactBox({ method, value }) {
+  const kind = method === "email" ? "email" : "phone";
+  const box = make("div", "request-line contact-line", "");
+  const icon = make("span", "contact-icon", "");
+  icon.append(createIcon(kind === "email" ? "mail" : "phone"));
+  const text = make("div", "contact-text", "");
+  text.append(
+    make("p", "contact-label", t(kind === "email" ? "contactMethodEmail" : "contactMethodPhone")),
+    make("p", "contact-value", String(value)),
+  );
+  box.append(icon, text);
+  if (navigator.clipboard?.writeText) { // only on https and localhost
+    box.append(...createCopyButton(kind, String(value)));
+  }
+  return box;
+}
+
+// The value stays in this function: it is not in an attribute of the button.
+function createCopyButton(kind, value) {
+  const button = make("button", "secondary-button contact-copy", "");
+  button.type = "button";
+  button.setAttribute("aria-label", t(`copyContactAria_${kind}`));
+  const label = make("span", "", t("copyContact"));
+  button.append(createIcon("copy"), label);
+  const status = make("span", "visually-hidden", "");
+  status.setAttribute("role", "status");
+  let timer = 0;
+
+  const say = (text) => {
+    clearTimeout(timer);
+    label.textContent = text;
+    status.textContent = text;
+    timer = setTimeout(() => {
+      label.textContent = t("copyContact");
+      status.textContent = "";
+    }, COPIED_MS);
+  };
+  button.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(value);
+      say(t("copiedContact"));
+    } catch {
+      say(t("copyContactFailed")); // the browser refused
+    }
+  });
+  return [button, status];
+}
+
 // One request as a card. It has no contact details and no names. With
 // `canCancel: true` (the recipient who posted it) it also has a cancel button.
 // `view` says what the viewer may know about an acceptance (see acceptanceView in
@@ -92,8 +144,7 @@ export function createRequestCard(request, { canCancel: cancellable = false, onC
   }
   if (view?.state === "owner") {
     card.append(make("p", "request-line accepted-line", t("acceptedOwner", { name: String(view.contact.name) })));
-    const method = t(view.contact.method === "email" ? "contactMethodEmail" : "contactMethodPhone");
-    card.append(make("p", "request-line contact-line", t("acceptedContact", { method, value: String(view.contact.value) })));
+    card.append(createContactBox(view.contact));
   } else if (view?.state === "mine") {
     card.append(make("p", "request-line accepted-line", t("acceptedByYou")));
   } else if (view?.state === "taken") {

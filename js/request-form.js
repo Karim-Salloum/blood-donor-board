@@ -13,7 +13,7 @@ import { createConfirmBox } from "./confirm-box.js";
 import { createFieldErrors, writeProblem } from "./field-errors.js";
 import { createStepper, drawReview } from "./step-view.js";
 import { firstProblemStep } from "./steps.js";
-import { expandFrom, stopExpanding } from "./expand.js";
+import { collapseInto, expandFrom, stopExpanding } from "./expand.js";
 import { focusQuietly, goToMistake, keepInPlace, keepSection } from "./scroll.js";
 import { formatDeadline } from "./board.js";
 
@@ -113,9 +113,13 @@ function closeForm() {
   byId("request-open").hidden = false;
 }
 
-// Closes the form, but stays at this section although it gets much shorter.
-function closeInPlace() {
-  keepSection(byId("request-panel"), closeForm);
+// Closes the form back into its button, but stays at this section although it gets
+// much shorter. `redraw` changes the rest of the page in the same moment.
+function closeInPlace(redraw = () => {}) {
+  collapseInto(byId("request-open"), byId("request-shell"), () => keepSection(byId("request-panel"), () => {
+    closeForm();
+    redraw();
+  }));
   focusQuietly(byId("request-open"));
 }
 
@@ -132,9 +136,9 @@ export function renderRequestPanel(user) {
 }
 
 // `getUser()` returns the profile being viewed, `save(request)` stores a finished
-// request, and `onPosted(request)` redraws the page and
-// shows the new card.
-export function setUpRequestForm({ getUser, save, onPosted }) {
+// request, `onPosted(request)` redraws the page while the form closes, and
+// `showCard(request)` then goes to the new card.
+export function setUpRequestForm({ getUser, save, onPosted, showCard = () => {} }) {
   form = document.getElementById("request-form");
 
   fillSelect(form.elements.bloodType, t("bloodTypePlaceholder"), BLOOD_TYPES.map((type) => [formatBloodType(type), type]));
@@ -206,7 +210,7 @@ export function setUpRequestForm({ getUser, save, onPosted }) {
     confirmLabel: t("leaveConfirmYes"),
     keepLabel: t("leaveConfirmKeep"),
     shouldAsk: () => Object.values(read()).some((value) => value !== ""),
-    onConfirm: closeInPlace,
+    onConfirm: () => closeInPlace(),
   });
   leaveButton.after(leaveBox.element);
 
@@ -243,8 +247,8 @@ export function setUpRequestForm({ getUser, save, onPosted }) {
       return; // only a recipient can post
     }
     const posted = save(buildRequest(validateRequest(read()).values, user.id));
-    closeInPlace();
-    onPosted(posted);
+    closeInPlace(() => onPosted(posted));
+    showCard(posted);
   });
 
   viewedId = null;

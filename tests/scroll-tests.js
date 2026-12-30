@@ -13,7 +13,7 @@ const STAY = [
   "availability-changed", "registered", "self-check-saved", "notice-dismissed", "theme-changed", "request-cancelled", "profile-deleted", "data-reset",
   "profile-switched", "box-opened", "box-closed", "form-left", "request-expired", "message-cleared", "accept-refused", "date-typed", "", "toString",
 ];
-const TIMES = ["headline", "success", "fold", "expand", "slide", "fade", "theme-fade", "switch", "step", "press"];
+const TIMES = ["headline", "success", "fold", "expand", "box", "slide", "fade", "theme-fade", "switch", "step", "press"];
 
 // A tall piece of page with things to scroll to. The page is put back afterwards.
 async function withPage(test) {

@@ -5,6 +5,9 @@
 import { t } from "./i18n.js";
 import { formatBloodType } from "./matching.js";
 import { createIcon } from "./icons.js";
+import { unfold } from "./fold.js";
+
+const shown = new WeakMap(); // container -> the ids of the notices in it
 
 function noticeText(notice) {
   if (notice.kind === "cancelled") {
@@ -19,23 +22,30 @@ function noticeText(notice) {
 }
 
 // Fills `container` with one banner per notice, and hides it when there are none.
+// A notice that was not there before unfolds.
 // `onDismiss(noticeId)` is called when "Got it" is pressed.
 export function renderNotices(container, notices, onDismiss) {
-  container.replaceChildren(
-    ...notices.map((notice) => {
-      const banner = document.createElement("div");
-      banner.className = "notice";
-      const text = document.createElement("p");
-      text.className = "notice-text";
-      text.textContent = noticeText(notice);
-      const button = document.createElement("button");
-      button.type = "button";
-      button.className = "secondary-button";
-      button.textContent = t("noticeGotIt");
-      button.addEventListener("click", () => onDismiss?.(notice.id));
-      banner.append(createIcon("info"), text, button);
-      return banner;
-    }),
-  );
+  const before = shown.get(container) ?? [];
+  const banners = notices.map((notice) => {
+    const banner = document.createElement("div");
+    banner.className = "notice";
+    const text = document.createElement("p");
+    text.className = "notice-text";
+    text.textContent = noticeText(notice);
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "secondary-button";
+    button.textContent = t("noticeGotIt");
+    button.addEventListener("click", () => onDismiss?.(notice.id));
+    banner.append(createIcon("info"), text, button);
+    return banner;
+  });
+  container.replaceChildren(...banners);
   container.hidden = notices.length === 0;
+  shown.set(container, notices.map(({ id }) => id));
+  notices.forEach(({ id }, index) => {
+    if (!before.includes(id)) {
+      unfold(banners[index], { time: "--time-fold" });
+    }
+  });
 }

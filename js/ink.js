@@ -162,7 +162,7 @@ export function canSpreadInk() {
 // A copy with these would double every id, and tie its labels to the live fields.
 const LINKS = ["id", "name", "for", "aria-labelledby", "aria-describedby", "aria-controls"];
 // Lines that repeat what was typed: the reviews, and a donor's contact on a card.
-const TYPED_LINES = ".review-section dd, .contact-line";
+const TYPED_LINES = ".review-section dd, .contact-value";
 
 // Makes a copied part of the page only a picture: no links, and nothing typed.
 // The style rules must therefore use classes, never ids.

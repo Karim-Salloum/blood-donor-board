@@ -8,6 +8,8 @@
   <meta http-equiv="Content-Security-Policy"
         content="default-src 'self'; img-src 'self' data:; base-uri 'none'; form-action 'none'">
   <meta name="color-scheme" content="light dark">
+  <!-- The phone numbers are fake, so an iPhone must not turn them into call links -->
+  <meta name="format-detection" content="telephone=no">
   <title>Blood Donor Matching Board</title>
   <!-- Empty icon so the browser doesn't ask for a missing favicon.ico -->
   <link rel="icon" href="data:,">
@@ -107,6 +109,8 @@
       <p><strong id="eligibility-outcome" class="eligibility-outcome"></strong></p>
       <div id="eligibility-advice"></div>
       <p id="eligibility-notice" class="form-notice" role="note"></p>
+      <!-- This box grows from the button's size to the form's, and back (js/expand.js) -->
+      <div id="retake-shell" class="expand-box">
       <button type="button" id="retake-button" class="primary-button"></button>
 
       <form id="retake-form" novalidate autocomplete="off" hidden>
@@ -122,6 +126,7 @@
         </div>
         <button type="button" id="retake-cancel" class="secondary-button" data-skip-check data-i18n="cancelButton"></button>
       </form>
+      </div>
     </section>
 
     <!-- "Available now" switch (hidden for recipients and when nobody is viewed) -->

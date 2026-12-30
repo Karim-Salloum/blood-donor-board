@@ -13,6 +13,7 @@
 import { createIcon } from "./icons.js";
 import { ignoreRepeats, setUpHold } from "./hold.js";
 import { focusQuietly } from "./scroll.js";
+import { bareCopy, foldAway, unfold } from "./fold.js";
 
 let boxCount = 0;
 
@@ -22,6 +23,23 @@ function makeButton(className, text) {
   button.className = className;
   button.textContent = text;
   return button;
+}
+
+// The picture of a box that folds away: its fixed texts, and nothing to press.
+function boxCopy(element) {
+  const copy = bareCopy(element);
+  for (const part of element.children) {
+    if (!part.matches(".visually-hidden")) {
+      const line = bareCopy(part, { withText: true, tag: part.tagName === "BUTTON" ? "div" : part.tagName });
+      line.classList.remove("is-holding", "is-pressed");
+      const icon = part.querySelector(".icon");
+      if (icon) {
+        line.prepend(icon.cloneNode(true));
+      }
+      copy.append(line);
+    }
+  }
+  return copy;
 }
 
 // `trigger` is the button that opens the box. Put `element` in the page
@@ -49,6 +67,7 @@ export function createConfirmBox({ trigger, message, confirmLabel, keepLabel, on
 
   let opened = false;
   let holding = null; // only with `hold: true`
+  let ghost = null; // the picture of the box while it folds away
 
   function confirm() {
     close({ refocus: false }); // the caller decides where the focus goes next
@@ -91,9 +110,12 @@ export function createConfirmBox({ trigger, message, confirmLabel, keepLabel, on
       return;
     }
     opened = true;
+    ghost?.remove();
+    const from = trigger.getBoundingClientRect().height;
     trigger.hidden = true;
     element.hidden = false;
     focusQuietly(keepButton);
+    unfold(element, { from }); // it grows out of the button's place
     document.addEventListener("pointerdown", onOutsidePress, true);
     document.addEventListener("keydown", onKey);
   }
@@ -104,8 +126,10 @@ export function createConfirmBox({ trigger, message, confirmLabel, keepLabel, on
     }
     opened = false;
     holding?.reset(); // Escape or a click outside also stops a hold
-    element.hidden = true;
-    trigger.hidden = false;
+    ghost = foldAway(element, () => {
+      element.hidden = true;
+      trigger.hidden = false;
+    }, { copy: boxCopy(element), instead: trigger });
     document.removeEventListener("pointerdown", onOutsidePress, true);
     document.removeEventListener("keydown", onKey);
     if (refocus) {

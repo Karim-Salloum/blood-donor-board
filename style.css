@@ -147,10 +147,11 @@
   /* Decoration: change these freely */
   --time-headline: 1400ms; /* the headline settles on load */
   --time-success: 550ms; /* checkmark and pulse together */
-  --time-fold: 400ms; /* a deleted card or notice folds away */
-  --time-expand: 450ms; /* "Post blood request" opens */
+  --time-fold: 400ms; /* a deleted card or notice folds away, a new notice unfolds */
+  --time-expand: 450ms; /* the request, retake and registration forms open and close */
+  --time-box: 250ms; /* question boxes, messages and extra fields unfold and fold */
   --time-slide: 900ms; /* the page slides to something */
-  --time-fade: 300ms; /* messages and notices appear */
+  --time-fade: 300ms; /* messages appear */
   --time-theme-fade: 375ms; /* theme change without the ink */
   --time-step: 225ms; /* the progress bar changes colour */
 
@@ -752,12 +753,61 @@ main {
   color: var(--color-success-text);
 }
 
+/* The donor's contact (createContactBox in js/board.js) */
 .contact-line {
-  margin-block-start: var(--space-2);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-3);
+  margin-block-start: var(--space-3);
   padding: var(--space-3);
   background: var(--color-surface);
-  border: 1px solid var(--color-success);
-  border-radius: var(--radius-field);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+}
+
+.contact-icon {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  color: var(--color-success-text);
+  background: var(--color-success-soft);
+  border-radius: var(--radius-pill);
+}
+
+.contact-icon .icon {
+  margin: 0;
+}
+
+.contact-text {
+  flex: 1 1 9rem;
+  min-width: 0;
+}
+
+.contact-label,
+.contact-value {
+  margin-block: 0;
+}
+
+.contact-label {
+  font-size: var(--font-size-small);
+  color: var(--color-text-muted);
+}
+
+.contact-value {
+  font-size: var(--font-size-card-title);
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+
+/* Wide enough for "Not copied", so nothing moves when its text changes */
+.contact-copy {
+  min-width: 9rem;
+  margin-block-start: 0;
+  padding-inline: var(--space-3);
 }
 
 /* --- Success and status messages --- */
@@ -1264,10 +1314,40 @@ main {
   background: var(--color-on-header-pressed);
 }
 
-/* --- A deleted card or notice that folds away (js/ghost.js) --- */
+/* --- What folds away (js/fold.js and js/ghost.js) --- */
 .ghost {
   overflow: hidden;
   pointer-events: none;
+}
+
+/* --- A form that closes (js/expand.js) ---
+   The space is part of the page, so what is below moves up with it and is never
+   covered. The frame stays inside: in the box of the button, behind it, or in the
+   space itself. */
+.closing-space {
+  position: relative;
+  height: 0;
+  pointer-events: none;
+}
+
+.is-collapsing {
+  position: relative;
+  isolation: isolate;
+}
+
+.closing-frame {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  opacity: 0;
+  pointer-events: none;
+  background: var(--color-surface);
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-field);
+}
+
+.closing-space > .closing-frame {
+  z-index: auto;
 }
 
 /* --- The headline that decodes on load (js/decode.js) ---
@@ -1317,7 +1397,9 @@ main {
 }
 
 /* Without its animation a copied ghost would stand up again */
-.ink-page .ghost {
+.ink-page .ghost,
+.ink-page .closing-space,
+.ink-page .closing-frame {
   display: none;
 }
 
@@ -1435,8 +1517,7 @@ main {
     animation: fade-in var(--time-theme-fade) ease-out;
   }
 
-  /* Banners and messages fade in */
-  .notice,
+  /* Messages fade in */
   .form-success,
   .reset-message {
     animation: fade-in var(--time-fade) ease-out;
@@ -1444,7 +1525,6 @@ main {
 
   /* Set by js/motion.js, for example while the ink is spreading */
   .no-fade,
-  .no-fade .notice,
   .no-fade .success-line,
   .no-fade .tick path {
     animation: none;
@@ -1484,7 +1564,7 @@ main {
   /* A ghost folds to nothing, and the space below it closes too. Its values are
      set by js/ghost.js. */
   .ghost {
-    animation: fold-away var(--time-fold) ease-out forwards;
+    animation: fold-away var(--ghost-time) ease-out forwards;
   }
 
   @keyframes fold-away {
@@ -1494,10 +1574,95 @@ main {
     }
     to {
       height: 0;
+      margin-block-start: 0;
       margin-block-end: var(--ghost-margin-to);
       padding-block: 0;
       border-block-width: 0;
       opacity: 0;
+    }
+  }
+
+  /* The reverse: something new grows into its place. Its values are set by js/fold.js. */
+  .is-unfolding {
+    overflow: hidden;
+    animation: unfold var(--unfold-time) ease-out;
+  }
+
+  @keyframes unfold {
+    from {
+      height: var(--unfold-from);
+      margin-block: var(--unfold-start) var(--unfold-end);
+      padding-block: 0;
+      border-block-width: 0;
+      opacity: 0;
+    }
+    to {
+      height: var(--unfold-to);
+    }
+  }
+
+  /* The registration form rolls down below its button */
+  .is-rolling {
+    animation: roll-down var(--time-expand) cubic-bezier(0.3, 0, 0.2, 1);
+  }
+
+  @keyframes roll-down {
+    from {
+      clip-path: inset(-8px -8px 100%);
+      opacity: 0;
+    }
+    to {
+      clip-path: inset(-8px);
+    }
+  }
+
+  /* A closing form: its space shrinks, and the frame with it. If it ends in a button,
+     the frame takes the button's place and colour, the reverse of opening. */
+  .closing-space {
+    animation: close-space var(--time-expand) cubic-bezier(0.3, 0, 0.2, 1);
+  }
+
+  .closing-frame {
+    animation: close-fade var(--time-expand) linear;
+  }
+
+  .closing-frame-button {
+    animation: close-frame var(--time-expand) cubic-bezier(0.3, 0, 0.2, 1),
+      close-fade var(--time-expand) linear, close-colour var(--time-expand) linear;
+  }
+
+  @keyframes close-space {
+    from {
+      height: var(--closing-height);
+    }
+  }
+
+  @keyframes close-frame {
+    to {
+      top: var(--to-top);
+      right: var(--to-right);
+      bottom: var(--to-bottom);
+      left: var(--to-left);
+    }
+  }
+
+  @keyframes close-fade {
+    0%,
+    75% {
+      opacity: 1;
+    }
+  }
+
+  @keyframes close-colour {
+    0%,
+    40% {
+      background-color: var(--color-surface);
+      border-color: var(--color-border-strong);
+    }
+    75%,
+    100% {
+      background-color: var(--color-primary);
+      border-color: var(--color-primary-edge);
     }
   }
 

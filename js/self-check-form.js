@@ -7,6 +7,7 @@ import { eligibilityRules } from "./eligibility-rules.js";
 import { ONGOING, fillText, formatDayInput, monthChoices, parseDay, validateAnswers } from "./eligibility.js";
 import { createDateField } from "./date-field.js";
 import { createFieldErrors } from "./field-errors.js";
+import { setShown } from "./fold.js";
 import { drawReview } from "./step-view.js";
 
 // Makes an element, e.g. make("p", { className: "field-hint" }, "Hello").
@@ -89,12 +90,13 @@ export function createSelfCheck(container, prefix, { review, titleId, onEdit }) 
   // The notice is on every question, below the answers.
   container.replaceChildren(...screens.values(), notice(), privacy);
 
-  function showMonthBoxes() {
+  // `animate`: the visitor just gave the answer.
+  function showMonthBoxes({ animate }) {
     for (const { question, box, radios } of monthBoxes) {
-      box.hidden = !radios.some((radio) => radio.checked && radio.value === question.failAnswer);
+      setShown(box, radios.some((radio) => radio.checked && radio.value === question.failAnswer), { animate });
     }
   }
-  container.addEventListener("change", showMonthBoxes);
+  container.addEventListener("change", () => showMonthBoxes({ animate: true }));
 
   // { age: "yes", ..., tattooMonth: "2026-09", lastDonation: "" }
   function read() {
@@ -181,7 +183,7 @@ export function createSelfCheck(container, prefix, { review, titleId, onEdit }) 
       }
       dateField?.box.setDay("");
       errors.clear();
-      showMonthBoxes();
+      showMonthBoxes({ animate: false });
     },
   };
 }

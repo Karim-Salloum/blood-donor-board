@@ -11,6 +11,7 @@ import { firstOnScreen, focusQuietly, keepInPlace, placeAt, scrollFor } from "./
 import { renderNotices } from "./notice-banner.js";
 import { noticesFor } from "./notices.js";
 import { createConfirmBox } from "./confirm-box.js";
+import { bareCopy, foldAway, unfold } from "./fold.js";
 import { setUpRequestForm, renderRequestPanel } from "./request-form.js";
 import { myProfiles, shouldShowProfileSwitcher } from "./profiles.js";
 import { setUpRegisterForm } from "./register-form.js";
@@ -30,14 +31,48 @@ import { setUpRetakeForm } from "./retake-form.js";
 const NOTICE_SECONDS = 6;
 let noticeTimer;
 
+// These messages say the name of a profile, so their ghost is empty.
+const MESSAGES_WITH_NAME = ["register-message", "delete-message"];
+
+// Takes a message away and lets it fold. `anchor` is what must stay where it is on
+// the screen: if that comes after the message, folding would move it, so the
+// message goes at once.
+function foldMessage(message, anchor, hide) {
+  const anchorIsBelow = anchor && (message.compareDocumentPosition(anchor) & Node.DOCUMENT_POSITION_FOLLOWING);
+  if (message.textContent === "" || anchorIsBelow) {
+    hide();
+    return;
+  }
+  const inList = message.parentElement.matches(".request-list") && message.parentElement.children.length > 1;
+  foldAway(message, hide, {
+    copy: MESSAGES_WITH_NAME.includes(message.id) ? undefined : bareCopy(message, { withText: true }),
+    marginTo: inList ? "calc(-1 * var(--space-3))" : undefined,
+  });
+}
+
+// Takes a line away after the time every message has.
+function removeLater(line) {
+  setTimeout(() => {
+    const anchor = firstOnScreen();
+    keepInPlace(anchor, () => foldMessage(line, anchor, () => line.remove()));
+  }, NOTICE_SECONDS * 1000);
+}
+
 // Shows a success message, replaces any other one, and removes it by itself
 // after a few seconds so it doesn't stay on the page until a refresh.
 // With `drawTick`, a checkmark draws itself in front of it (js/tick.js).
 function showNotice(elementId, text, { drawTick = false } = {}) {
   clearTimeout(noticeTimer);
-  keepInPlace(firstOnScreen(), () => {
+  const anchor = firstOnScreen();
+  keepInPlace(anchor, () => {
     for (const id of ["register-message", "reset-message", "request-message", "accept-message", "delete-message"]) {
-      document.getElementById(id).textContent = "";
+      const message = document.getElementById(id);
+      const clear = () => { message.textContent = ""; };
+      if (id === elementId) {
+        clear(); // the new text takes its place
+      } else {
+        foldMessage(message, anchor, clear);
+      }
     }
   });
   prepareFade(document.getElementById(elementId));
@@ -47,9 +82,9 @@ function showNotice(elementId, text, { drawTick = false } = {}) {
     document.getElementById(elementId).textContent = text;
   }
   noticeTimer = setTimeout(() => {
-    keepInPlace(firstOnScreen(), () => {
-      document.getElementById(elementId).textContent = "";
-    });
+    const message = document.getElementById(elementId);
+    const first = firstOnScreen();
+    keepInPlace(first, () => foldMessage(message, first, () => { message.textContent = ""; }));
   }, NOTICE_SECONDS * 1000);
 }
 
@@ -66,8 +101,8 @@ function showPostedCard(request) {
   line.setAttribute("aria-hidden", "true");
   prepareFade(line);
   showSuccess(line, t("requestPosted"));
-  card.prepend(line);
-  setTimeout(() => keepInPlace(firstOnScreen(), () => line.remove()), NOTICE_SECONDS * 1000);
+  keepInPlace(firstOnScreen(), () => card.prepend(line));
+  removeLater(line);
   card.tabIndex = -1;
   focusQuietly(card);
   scrollFor("request-posted", card);
@@ -135,12 +170,11 @@ function refuseAccept(place, cardTop, text) {
   if (message.parentElement === place.list) { // the card is gone, for example expired
     placeAt(message, cardTop);
   }
+  unfold(message);
   status.textContent = text;
   focusQuietly(document.getElementById("board-title"));
-  setTimeout(() => {
-    status.textContent = "";
-    keepInPlace(firstOnScreen(), () => message.remove());
-  }, NOTICE_SECONDS * 1000);
+  setTimeout(() => { status.textContent = ""; }, NOTICE_SECONDS * 1000);
+  removeLater(message);
 }
 
 // Called only after the visitor pressed "Yes, cancel request" in the in-page question.
@@ -164,7 +198,6 @@ function drawNotices() {
   const user = getCurrentUser();
   const container = document.getElementById("notices");
   container.setAttribute("aria-label", t("noticesLabel"));
-  prepareFade(container);
   renderNotices(container, user?.role === "donor" ? noticesFor(getData(), user.id) : [], dismissOwnNotice);
 }
 
@@ -469,8 +502,8 @@ try {
       keepInPlace(document.getElementById("request-panel"), drawBoard);
       renderDataSummary();
       showNotice("request-message", t("requestPosted"), { drawTick: true });
-      showPostedCard(request);
     },
+    showCard: showPostedCard,
   });
   setUpDeleteButton();
   renderViewingAs();

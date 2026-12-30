@@ -4,6 +4,7 @@
 //   focusQuietly(element)   moves the focus without scrolling (use it for every focus)
 //   keepInPlace(...)        redraws something without the page moving under the visitor
 //   keepSection(...)        the same for a section that gets much shorter
+//   keepScroll(...)         the same while something is replaced by its closing picture
 //
 // A slide stops at once if the visitor scrolls or presses a key. It is one instant
 // move for people who asked for reduced motion, or while the ink is spreading.
@@ -175,6 +176,16 @@ export function keepSection(section, redraw) {
   const before = section.getBoundingClientRect().top;
   redraw();
   placeAt(section, before);
+}
+
+// Runs `change`, which may make the page shorter for a moment, and scrolls back if the
+// browser moved the page because of it. Nothing is drawn in between.
+export function keepScroll(change) {
+  const before = window.scrollY;
+  change();
+  if (window.scrollY !== before) {
+    window.scrollTo(0, before);
+  }
 }
 
 // Puts `element` this far from the top of the screen, or at the edge if that is above it.

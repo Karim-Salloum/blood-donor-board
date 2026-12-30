@@ -9,6 +9,7 @@ import { createSelfCheck } from "./self-check-form.js";
 import { writeProblem } from "./field-errors.js";
 import { createStepper } from "./step-view.js";
 import { firstProblemStep } from "./steps.js";
+import { collapseInto, expandFrom, stopExpanding } from "./expand.js";
 import { focusQuietly, goToMistake, keepSection } from "./scroll.js";
 
 const FLOW = "retake";
@@ -18,6 +19,7 @@ const byId = (id) => document.getElementById(id);
 export function setUpRetakeForm({ onSave }) {
   const form = byId("retake-form");
   const button = byId("retake-button");
+  const shell = byId("retake-shell"); // grows out of the button, and back into it
   const summary = byId("retake-summary");
   form.setAttribute("aria-label", eligibilityRules.messages.heading);
 
@@ -47,20 +49,23 @@ export function setUpRetakeForm({ onSave }) {
   }
 
   function close() {
+    stopExpanding();
     form.hidden = true;
     button.hidden = false;
     selfCheck.reset();
     stepper.restart(); // also empties the review
   }
 
-  button.addEventListener("click", () => {
+  function open() {
     close(); // a retake starts blank: nothing carries over
     form.hidden = false;
     button.hidden = true;
     stepper.show(stepper.step().id); // moves the focus to the first question
-  });
+  }
+
+  button.addEventListener("click", () => expandFrom(button, shell, open));
   byId("retake-cancel").addEventListener("click", () => {
-    keepSection(form.closest("section"), close);
+    collapseInto(button, shell, () => keepSection(form.closest("section"), close));
     focusQuietly(button);
   });
 
@@ -98,10 +103,10 @@ export function setUpRetakeForm({ onSave }) {
       return;
     }
     const result = evaluate(selfCheck.read());
-    keepSection(form.closest("section"), () => {
+    collapseInto(button, shell, () => keepSection(form.closest("section"), () => {
       close(); // forgets the answers
       onSave(result);
-    });
+    }));
   });
 
   close();

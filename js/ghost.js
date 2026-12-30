@@ -5,7 +5,8 @@
 // A ghost can't be clicked, focused or read out, and it is built from a short
 // list of public lines only: never a name, a contact, or any attribute.
 
-import { canAnimate, duration } from "./motion.js";
+import { canAnimate } from "./motion.js";
+import { bareCopy, haunt } from "./fold.js";
 
 const PUBLIC_LINES = ".request-title, .badge, .request-line:not(.accepted-line, .contact-line)";
 const LISTS = ["board-accepted", "board-positive", "board-negative"];
@@ -19,16 +20,6 @@ export function gapsToClose(ghosts, liveRows) {
 }
 
 // --- Building a ghost ---
-
-// Only the tag, the classes and (if asked) the text: no ids, labels or titles.
-function bareCopy(element, { withText = false } = {}) {
-  const copy = document.createElement(element.tagName);
-  copy.className = element.className;
-  if (withText) {
-    copy.textContent = element.textContent;
-  }
-  return copy;
-}
 
 function cardCopy(card) {
   const copy = bareCopy(card);
@@ -46,19 +37,6 @@ function sectionCopy(section, cards) {
   list.className = "request-list";
   list.append(...cards);
   copy.append(bareCopy(section.querySelector("h2"), { withText: true }), list);
-  return copy;
-}
-
-// Makes `copy` a ghost that starts `height` pixels tall. The two margins (CSS
-// lengths) are the space below it at the start and at the end.
-function haunt(copy, height, { marginFrom = "0px", marginTo = "0px" } = {}) {
-  copy.classList.add("ghost");
-  copy.inert = true;
-  copy.setAttribute("aria-hidden", "true");
-  copy.style.setProperty("--ghost-height", `${height}px`);
-  copy.style.setProperty("--ghost-margin-from", marginFrom);
-  copy.style.setProperty("--ghost-margin-to", marginTo);
-  setTimeout(() => copy.remove(), duration("--time-fold"));
   return copy;
 }
 

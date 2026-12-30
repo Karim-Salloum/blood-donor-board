@@ -67,9 +67,10 @@ js/theme.js              – light or dark theme: the rule, the saved choice and
 js/theme-start.js        – plain script in the page head: sets the theme before anything is drawn
 js/ink.js                – the ink blot of the theme switch: its shape (pure functions) and the copy of the old page
 js/motion.js             – may an animation run now, and how long is it? (reads the Timing block in style.css)
+js/fold.js               – unfolds what appears and folds away what goes (boxes, notices, messages, fields)
 js/ghost.js              – a deleted card or notice folds away: a copy with no names or contact
 js/tick.js               – the success line with a checkmark that draws itself
-js/expand.js             – "Post blood request" grows into the box with the steps
+js/expand.js             – the forms open from their button and close back into it
 js/decode.js             – the headline scrambles once on load (Latin text only)
 js/hold.js               – hold to confirm: timing, keyboard, and the countdown for reduced motion
 js/scroll.js             – the only four events that may scroll the page, and keeping it in place otherwise
@@ -276,6 +277,12 @@ Each step ends with a test. Don't start the next step until the current one work
     - **Switches** take 200 ms (`--time-switch`). Both edges of the knob must keep the same timing, or spamming stretches it into a blob. The stretch is one replaceable animation in `js/switch.js`.
     - **The theme switch ignores presses while the ink runs** (`pressTheme` in `js/theme.js`), on every device. A timer in `js/ink.js` ends an ink that can't finish, so the lock never gets stuck.
     - **Tests:** `tests/scroll-tests.js`, `tests/press-tests.js`, `tests/switch-tests.js` and the lock tests in `tests/theme-tests.js`.
+14c-4. **Contact box, and every popup animates in and out (done).** No change to the saved data or the rules.
+    - **Contact box** (`createContactBox` in `js/board.js`): icon, "Email" or "Phone", the value and a Copy button (only where the browser has clipboard access). No `mailto:` or `tel:` link, and the value is in no attribute.
+    - **Order:** the final state comes first. What goes is gone at once, and only a picture folds: `aria-hidden`, inert, and never with a name, a contact or anything typed.
+    - **Boxes, notices, messages and extra fields** use `js/fold.js`. **Forms** use `js/expand.js`: request and retake shrink into their button; registration rolls up below its own. Whatever closes takes up space that shrinks to nothing, so it never covers what is below: never use an overlay for this.
+    - **No animation** off the screen, under reduced motion, while the ink runs, or for a message above what the visitor is looking at. Expiry and reset still don't fold cards or notices.
+    - **Tests:** `tests/fold-tests.js`, "Collapse" in `tests/expand-tests.js` and "Contact box" in `tests/accept-tests.js`.
 15. **Try-to-break-it testing pass.** Deliberately try to break everything and fix what breaks:
     - empty and invalid fields in every form, including the self-check (unanswered questions, future dates)
     - expired requests (deadline passes while the page is open, and while it's closed)
@@ -310,10 +317,9 @@ Rough timing: days 1–2 steps 1–4, days 3–5 steps 5–7, days 6–8 steps 8
 
 ## Status and next steps
 
-Done through step 14c-3, plus the fix for duplicate ids in the ink's page copy. Still open, in this order:
+Done through step 14c-4. Still open, in this order:
 
-1. **Step 14c-4:** redesign the accepted-card contact box, and give every popup and panel an in and out animation (the request form has none when closing).
-2. **Step 11c:** a donor can withdraw an accepted request by choosing a reason from a fixed list. The reason is shown only in the recipient's temporary notice. Update the privacy wording to match.
-3. **Step 15:** try-to-break-it testing, with one `/ultrareview` run.
-4. **Step 16:** README with screenshots, the compatibility chart, the live link and a recruiter-friendly intro; a 60 to 90 second demo video; and cache-busting (version numbers on script and CSS links, since an old cached copy broke loading on an iPhone).
-5. **Step 13 (Arabic)** is skipped for now and mentioned in the README as planned.
+1. **Step 11c:** a donor can withdraw an accepted request by choosing a reason from a fixed list. The reason is shown only in the recipient's temporary notice. Update the privacy wording to match.
+2. **Step 15:** try-to-break-it testing, with one `/ultrareview` run.
+3. **Step 16:** README with screenshots, the compatibility chart, the live link and a recruiter-friendly intro; a 60 to 90 second demo video; and cache-busting (version numbers on script and CSS links, since an old cached copy broke loading on an iPhone).
+4. **Step 13 (Arabic)** is skipped for now and mentioned in the README as planned.

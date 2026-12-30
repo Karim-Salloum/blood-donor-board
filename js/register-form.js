@@ -12,6 +12,8 @@ import { createSelfCheck } from "./self-check-form.js";
 import { createFieldErrors, writeProblem } from "./field-errors.js";
 import { createStepper, drawReview } from "./step-view.js";
 import { firstProblemStep } from "./steps.js";
+import { rollDown, rollUp } from "./expand.js";
+import { setShown } from "./fold.js";
 import { focusQuietly, goToMistake, keepInPlace, keepSection } from "./scroll.js";
 
 const byId = (id) => document.getElementById(id);
@@ -30,6 +32,7 @@ export function setUpRegisterForm({ hasProfile, onRegister }) {
   const form = byId("register-form");
   const body = byId("register-body");
   const toggle = byId("register-toggle");
+  const section = body.closest("section");
   const summary = byId("register-summary");
   const review = byId("register-review");
   const inputs = form.elements;
@@ -145,18 +148,22 @@ export function setUpRegisterForm({ hasProfile, onRegister }) {
   // --- Fields that depend on other fields ---
 
   // Donors and recipients both give a blood type, so the field shows once a role is chosen.
-  function updateRoleFields() {
-    byId("blood-type-field").hidden = inputs.role.value === "";
+  // `animate`: the visitor just chose it.
+  function updateRoleFields(animate = false) {
+    setShown(byId("blood-type-field"), inputs.role.value !== "", { animate });
     byId("contact-note").textContent = t(isDonor() ? "contactHiddenNote" : "contactHiddenNoteRecipient");
   }
 
   // The contact box depends on phone or email: phone shows "+961" in front and
   // takes 8 digits; email takes up to 60 characters.
-  function updateContactField() {
+  function updateContactField(animate = false) {
     const method = inputs.contactMethod.value;
     const input = inputs.contactValue;
     const hints = { phone: "contactHintPhone", email: "contactHintEmail" };
-    byId("contact-value-field").hidden = !method; // only after choosing a method
+    const showField = () => setShown(byId("contact-value-field"), Boolean(method), { animate }); // only after choosing a method
+    if (!method) {
+      showField(); // before its texts go, so it folds from its full height
+    }
     byId("hint-contact-value").textContent = method ? t(hints[method]) : "";
 
     const prefix = byId("phone-prefix");
@@ -165,6 +172,7 @@ export function setUpRegisterForm({ hasProfile, onRegister }) {
     input.maxLength = method === "phone" ? PHONE_DIGITS : 60;
     input.inputMode = method === "phone" ? "numeric" : method === "email" ? "email" : "text";
     input.placeholder = method === "phone" ? "00000123" : method === "email" ? "sam@example.com" : "";
+    showField();
   }
 
   for (const radio of inputs.role) {
@@ -173,7 +181,7 @@ export function setUpRegisterForm({ hasProfile, onRegister }) {
         selfCheck.reset(); // a recipient has no self-check: forget the answers at once
       }
       errors.clear(["contactMethod", "contactValue"]); // they may be on another step now
-      updateRoleFields();
+      updateRoleFields(true);
       stepper.refresh();
     });
   }
@@ -181,7 +189,7 @@ export function setUpRegisterForm({ hasProfile, onRegister }) {
   inputs.contactMethod.addEventListener("change", () => {
     inputs.contactValue.value = "";
     errors.clear(["contactValue"]);
-    updateContactField();
+    updateContactField(true);
   });
   // For a phone, only digits can be typed or pasted.
   inputs.contactValue.addEventListener("input", () => {
@@ -240,10 +248,16 @@ export function setUpRegisterForm({ hasProfile, onRegister }) {
   }
 
   toggle.addEventListener("click", () => {
-    keepInPlace(toggle, () => { // the message above the button goes away
+    const change = () => keepInPlace(toggle, () => { // the message above the button goes away
       byId("register-message").textContent = "";
       show(body.hidden);
     });
+    if (body.hidden) {
+      change();
+      rollDown(body);
+    } else {
+      rollUp(toggle, body, change);
+    }
   });
 
   form.addEventListener("submit", (event) => {
@@ -272,11 +286,11 @@ export function setUpRegisterForm({ hasProfile, onRegister }) {
     const check = isDonor() ? evaluate(selfCheck.read()) : null;
     // The visitor stays at this section, although the form closes and the board
     // and the panels above it change.
-    keepSection(body.closest("section"), () => {
+    rollUp(toggle, body, () => keepSection(section, () => {
       onRegister({ ...buildUser(values), ...(check && savedFields(check)) }, check);
       reset();
       show(false);
-    });
+    }));
     focusQuietly(byId("register-title"));
   });
 
