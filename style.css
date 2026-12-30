@@ -212,8 +212,8 @@ p {
 .badge-high::before,
 .badge-critical::before,
 .step-list .step-done::before,
-#eligibility-outcome[data-outcome="may-donate"]::before,
-#available-choice:has([aria-checked="true"]) ~ #availability-status::before {
+.eligibility-outcome[data-outcome="may-donate"]::before,
+.available-choice:has([aria-checked="true"]) ~ .availability-status::before {
   content: "";
   display: inline-block;
   width: 1.15em;
@@ -236,8 +236,8 @@ p {
 
 .form-success,
 .accepted-line,
-#eligibility-outcome,
-#availability-status {
+.eligibility-outcome,
+.availability-status {
   --icon: var(--icon-check);
 }
 
@@ -435,7 +435,7 @@ main {
   box-shadow: var(--shadow-card);
 }
 
-#board-accepted .request-card,
+.accepted-list .request-card,
 .ghost .request-card {
   background: var(--color-success-soft);
   border-color: var(--color-success);
@@ -454,7 +454,7 @@ main {
 /* One badge look for urgency and outcomes. Urgency is always written in words;
    High and Critical also get an icon. */
 .badge,
-#eligibility-outcome {
+.eligibility-outcome {
   display: inline-block;
   padding-block: var(--space-1);
   padding-inline: var(--space-3);
@@ -487,12 +487,12 @@ main {
 }
 
 /* The donor's self-check result: neutral, and green only for "may donate" */
-#eligibility-outcome {
+.eligibility-outcome {
   font-size: var(--font-size-body);
   border-radius: var(--radius-field);
 }
 
-#eligibility-outcome[data-outcome="may-donate"] {
+.eligibility-outcome[data-outcome="may-donate"] {
   color: var(--color-success-text);
   background: var(--color-success-soft);
   border-color: var(--color-success);
@@ -790,7 +790,7 @@ main {
   stroke-linejoin: round;
 }
 
-#available-choice:has([aria-checked="true"]) ~ #availability-status {
+.available-choice:has([aria-checked="true"]) ~ .availability-status {
   color: var(--color-success-text);
   font-weight: 600;
 }
@@ -1202,12 +1202,12 @@ main {
 
 /* A soft ring around the track, so its own colour keeps meaning on or off */
 @media (hover: hover) {
-  #available-toggle:not([aria-disabled="true"]):hover .switch-track {
+  .available-toggle:not([aria-disabled="true"]):hover .switch-track {
     box-shadow: 0 0 0 4px var(--color-neutral-soft);
   }
 }
 
-#available-toggle:not([aria-disabled="true"]):is(:active, .is-pressed) .switch-track {
+.available-toggle:not([aria-disabled="true"]):is(:active, .is-pressed) .switch-track {
   box-shadow: 0 0 0 4px var(--color-border);
 }
 

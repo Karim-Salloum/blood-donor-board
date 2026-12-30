@@ -3,6 +3,8 @@
 
 import { INK_MS, blobOutline, canSpreadInk, createInk, dropletOutline, edgePoints, edgeRadius, dropletScale, isInkRunning, outlineAround, spreadInk, windowSides, withoutOverlaps } from "../js/ink.js";
 import { mayAnimate, canAnimate, prepareFade } from "../js/motion.js";
+import { createRequestCard } from "../js/board.js";
+import { $, DONOR, RECIPIENT, SAFE, answerCheck, fillProfile, fillRequest, finishCheck, next, type, withForms } from "./form-fixture.js";
 
 const WINDOWS = [{ x: 1180, y: 80, width: 1280, height: 800 }, { x: 60, y: 130, width: 360, height: 740 }];
 const SEEDS = [1, 2, 3, 42, 99, 12345, 777777, 4000000000];
@@ -35,12 +37,13 @@ async function frames(count) {
   }
 }
 
-const copyOf = (part) => document.querySelector(`.ink-page #${part.id}`);
+const copyOf = (part) => document.querySelector(`.ink-page .${part.className}`); // a copy has no ids
 
 // Starts the ink over a small piece of page, and ends it afterwards.
 async function withInk(run) {
   const part = document.createElement("div");
   part.id = "ink-test-part";
+  part.className = "ink-test-part";
   const line = document.createElement("p");
   line.textContent = "sam@example.com";
   const select = document.createElement("select");
@@ -57,6 +60,37 @@ async function withInk(run) {
     stop();
     part.remove();
   }
+}
+
+// Is this text anywhere in the copy: in its text, an attribute or a field?
+const holds = (page, text) => page.outerHTML.includes(text) || [...page.querySelectorAll("input")].some(({ value }) => value.includes(text));
+
+async function copyLacks(texts) {
+  const stop = spreadInk({ x: 10, y: 10, oldTheme: "light" });
+  try {
+    const page = document.querySelector(".ink-page");
+    const clean = () => page.children.length > 0 && texts.every((text) => !holds(page, text));
+    const atOnce = clean();
+    await frames(3);
+    return atOnce && clean();
+  } finally {
+    stop();
+  }
+}
+
+// Starts the ink over the real forms, filled in as a donor, and ends it afterwards.
+function withFormsAndInk(run) {
+  return withForms(async () => {
+    fillProfile(DONOR);
+    answerCheck(SAFE);
+    fillRequest();
+    const stop = spreadInk({ x: 10, y: 10, oldTheme: "light" });
+    try {
+      return await run(document.querySelector(".ink-page"));
+    } finally {
+      stop();
+    }
+  });
 }
 
 // Is the old picture still there at this point? Asks the browser's own path code.
@@ -153,6 +187,70 @@ export const tests = [
     await frames(3);
     return copyOf(part).querySelector("select").value === "b";
   })],
+
+  // --- The copy is only a picture ---
+  ["Ink copy: no id is on the page twice while the ink runs", () => withFormsAndInk((page) => {
+    const ids = [...document.querySelectorAll("[id]")].map(({ id }) => id);
+    return ids.length > 50 && page.querySelector("form") !== null && new Set(ids).size === ids.length;
+  })],
+  ["Ink copy: it has no ids, names or links to other elements", () => withFormsAndInk((page) =>
+    page.querySelectorAll("input").length > 20 &&
+    page.querySelector("[id], [name], [for], [aria-labelledby], [aria-describedby], [aria-controls]") === null)],
+  ["Ink copy: a live field keeps only its own label", () => withFormsAndInk((page) =>
+    $("reg-contact-value").labels.length === 1 && !page.contains($("reg-contact-value").labels[0]))],
+  ["Ink copy: it holds nothing typed, ticked or chosen in a form, and the live form keeps it all", () => withFormsAndInk((page) => {
+    const empty = [...page.querySelectorAll("input")].every((input) => (input.type === "radio" ? !input.checked : input.value === "")) &&
+      [...page.querySelectorAll("form select")].every((select) => select.selectedIndex <= 0);
+    return empty && $("reg-contact-value").value === DONOR.contactValue && $("req-city").value === "Beirut" &&
+      $("register-form").querySelector('[name="weight"]:checked').value === "yes";
+  })],
+  ["Ink copy: the review's typed contact and name are not in it", () => withForms(async () => {
+    fillProfile(RECIPIENT);
+    next();
+    next();
+    const typed = [RECIPIENT.contactValue, RECIPIENT.firstName];
+    const shown = typed.every((text) => $("register-review").textContent.includes(text));
+    return shown && await copyLacks(typed) && typed.every((text) => $("register-review").textContent.includes(text));
+  })],
+  ["Ink copy: the reviewed self-check answers are not in it", () => withForms(async () => {
+    fillProfile(DONOR);
+    next();
+    answerCheck(SAFE);
+    finishCheck();
+    $("register-form").querySelector("[data-step-back]").click(); // back to the answers
+    const live = $("register-check-review").querySelectorAll("dd").length;
+    const stop = spreadInk({ x: 10, y: 10, oldTheme: "light" });
+    try {
+      const lines = [...document.querySelectorAll(".ink-page .answer-review dd")];
+      return live > 0 && lines.length === live && lines.every((line) => line.textContent.trim() === "");
+    } finally {
+      stop();
+    }
+  })],
+  ["Ink copy: a contact typed while the ink runs stays out of it", () => withFormsAndInk(async (page) => {
+    await frames(2);
+    type($("reg-contact-value"), "00000999");
+    await frames(3);
+    return isInkRunning() && !holds(page, "00000999");
+  })],
+  ["Ink copy: a revealed donor contact on a card is not in it", async () => {
+    const card = createRequestCard(
+      { id: "r1", bloodType: "A+", hospital: "Cedar Demo Hospital", city: "Beirut", urgency: "low", deadline: "2099-01-01T10:00:00.000Z" },
+      { view: { state: "owner", contact: { name: "Sam Smith", method: "email", value: "sam.card@example.com" } } });
+    document.body.append(card);
+    try {
+      return card.textContent.includes("sam.card@example.com") && await copyLacks(["sam.card@example.com"]);
+    } finally {
+      card.remove();
+    }
+  }],
+  ["Ink copy: the app's styles use no ids, so the copy looks the same", () => {
+    const selectors = (rules) => [...rules].flatMap((rule) => [rule.selectorText ?? "", ...selectors(rule.cssRules ?? [])]);
+    const sheet = [...document.styleSheets].find(({ href }) => href?.includes("style.css"));
+    const all = selectors(sheet.cssRules);
+    return all.length > 100 && all.every((selector) => !selector.includes("#"));
+  }],
+
   ["Ink: a second blot replaces the first", () => withInk(({ restart }) => {
     restart();
     return document.querySelectorAll(".ink").length === 1;

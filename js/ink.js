@@ -159,16 +159,44 @@ export function canSpreadInk() {
   return CSS.supports("clip-path", clipAround("M0 0H1V1Z"));
 }
 
+// A copy with these would double every id, and tie its labels to the live fields.
+const LINKS = ["id", "name", "for", "aria-labelledby", "aria-describedby", "aria-controls"];
+// Lines that repeat what was typed: the reviews, and a donor's contact on a card.
+const TYPED_LINES = ".review-section dd, .contact-line";
+
+// Makes a copied part of the page only a picture: no links, and nothing typed.
+// The style rules must therefore use classes, never ids.
+function cleanCopy(copy) {
+  for (const element of [copy, ...copy.querySelectorAll("*")]) {
+    LINKS.forEach((name) => element.removeAttribute(name));
+  }
+  for (const input of copy.querySelectorAll("input")) {
+    if (input.type === "radio" || input.type === "checkbox") {
+      input.checked = false; // its value is fixed, only the tick is an answer
+    } else {
+      input.value = "";
+    }
+  }
+  for (const select of copy.querySelectorAll("form select")) {
+    select.selectedIndex = 0;
+  }
+  for (const line of copy.querySelectorAll(TYPED_LINES)) {
+    line.textContent = "\u00a0"; // an empty line that keeps its height
+  }
+}
+
 // Fills `page` with a copy of the page as it looks now (without the ink itself).
+// The copy is cleaned before it is put in the page.
 function copyPage(page, host) {
   const parts = [...document.body.children].filter((part) => part !== host && part.tagName !== "SCRIPT");
   const copies = parts.map((part) => part.cloneNode(true));
-  // A copied dropdown forgets its choice.
+  // A copied dropdown forgets its choice. The ones in a form are emptied by cleanCopy.
   const selectsIn = (elements) => elements.flatMap((element) => [...element.querySelectorAll("select")]);
   const selects = selectsIn(parts);
   selectsIn(copies).forEach((select, index) => {
     select.selectedIndex = selects[index].selectedIndex;
   });
+  copies.forEach(cleanCopy);
   page.replaceChildren(...copies);
 }
 
@@ -209,9 +237,8 @@ export function spreadInk({ x, y, oldTheme }) {
   }
 
   // When the visitor does something meanwhile, the ink carries on and the copy is
-  // made again in the next frame, so it never shows anything out of date (such
-  // as a contact typed on the review step). Typing changes no elements, so the
-  // events are needed as well.
+  // made again in the next frame, so it never shows anything out of date. Picking
+  // from a dropdown changes no elements, so the events are needed as well.
   let outOfDate = false;
   const onChange = () => {
     outOfDate = true;

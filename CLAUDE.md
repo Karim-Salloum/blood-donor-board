@@ -254,6 +254,7 @@ Each step ends with a test. Don't start the next step until the current one work
     - **Tests:** `tests/self-check-flow-tests.js`, and the question tests in `tests/steps-tests.js`.
 14c. **Motion details and dark mode, milestone 1 (done).** No change to the saved data or to any eligibility rule.
     - **Dark mode:** a second set of values for the color variables (`[data-theme="dark"]` in `style.css`). Text is at least 4.5:1, borders of controls and buttons at least 3:1. Main buttons use the red, because burgundy is only 1.8:1 on a dark card. The first load follows `prefers-color-scheme`; the header switch saves a choice. The live page changes at once; for 1 second a click-through copy of the old page lies on top and an ink blot (`js/ink.js`) eats it away. The holes are cut with `clip-path: path()`, written again in every frame: one clip for the blob and one for the droplets, because overlapping holes in one clip would cancel out. An SVG mask was used before, but it did not move on an iPhone. View Transitions were not used, because Edge sends clicks to the page root while one runs. If the page changes meanwhile, the copy is refreshed in the next frame and the ink carries on. Other animations are skipped while it runs (`mayAnimate` in `js/motion.js`). Without `clip-path: path()` support the content fades in; under reduced motion the change is instant.
+    - **The ink's page copy is only a picture** (`cleanCopy` in `js/ink.js`): no `id`, `name`, `for` or `aria-labelledby/describedby/controls`, and nothing typed, ticked or chosen in a form, no review values and no donor contact. So `style.css` must use classes, never ids. Tests: "Ink copy" in `tests/ink-tests.js`.
     - **"Available now" switch:** a `role="switch"` button. It is now shown but disabled (`aria-disabled`, with the reason) for a donor who must wait, must ask a blood bank or has not taken the self-check; a "not eligible" donor still doesn't see the section. The rules are `switchState` and `pressSwitch` in `js/eligibility.js`.
     - **Hold to confirm:** 1 second with the mouse, a finger, Enter or Space. Letting go early changes nothing. Under reduced motion a 3, 2, 1 countdown replaces the filling bar. A click with no press before it (screen readers, voice control) confirms at once, because they often can't hold.
     - The slide after accepting: see 14c-3.
@@ -309,11 +310,10 @@ Rough timing: days 1–2 steps 1–4, days 3–5 steps 5–7, days 6–8 steps 8
 
 ## Status and next steps
 
-Done through step 14c-3 (last commit `7fc55c8`). Still open, in this order:
+Done through step 14c-3, plus the fix for duplicate ids in the ink's page copy. Still open, in this order:
 
-1. **Fix duplicate form field ids** that appear while the ink page copy runs.
-2. **Step 14c-4:** redesign the accepted-card contact box, and give every popup and panel an in and out animation (the request form has none when closing).
-3. **Step 11c:** a donor can withdraw an accepted request by choosing a reason from a fixed list. The reason is shown only in the recipient's temporary notice. Update the privacy wording to match.
-4. **Step 15:** try-to-break-it testing, with one `/ultrareview` run.
-5. **Step 16:** README with screenshots, the compatibility chart, the live link and a recruiter-friendly intro; a 60 to 90 second demo video; and cache-busting (version numbers on script and CSS links, since an old cached copy broke loading on an iPhone).
-6. **Step 13 (Arabic)** is skipped for now and mentioned in the README as planned.
+1. **Step 14c-4:** redesign the accepted-card contact box, and give every popup and panel an in and out animation (the request form has none when closing).
+2. **Step 11c:** a donor can withdraw an accepted request by choosing a reason from a fixed list. The reason is shown only in the recipient's temporary notice. Update the privacy wording to match.
+3. **Step 15:** try-to-break-it testing, with one `/ultrareview` run.
+4. **Step 16:** README with screenshots, the compatibility chart, the live link and a recruiter-friendly intro; a 60 to 90 second demo video; and cache-busting (version numbers on script and CSS links, since an old cached copy broke loading on an iPhone).
+5. **Step 13 (Arabic)** is skipped for now and mentioned in the README as planned.

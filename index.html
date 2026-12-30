@@ -74,7 +74,7 @@
     <section id="accepted-section" class="board" aria-labelledby="accepted-title" hidden>
       <h2 id="accepted-title" tabindex="-1" data-i18n="acceptedTitle"></h2>
       <p id="accept-message" class="form-success" role="status"></p>
-      <ul id="board-accepted" class="request-list"></ul>
+      <ul id="board-accepted" class="request-list accepted-list"></ul>
       <p id="board-accepted-empty" class="board-empty" data-i18n="acceptedEmpty"></p>
     </section>
 
@@ -104,7 +104,7 @@
     <!-- The current donor's self-check result (hidden for everyone else) -->
     <section id="eligibility-panel" class="register" aria-labelledby="eligibility-title" tabindex="-1" hidden>
       <h2 id="eligibility-title" data-i18n="eligibilityTitle"></h2>
-      <p><strong id="eligibility-outcome"></strong></p>
+      <p><strong id="eligibility-outcome" class="eligibility-outcome"></strong></p>
       <div id="eligibility-advice"></div>
       <p id="eligibility-notice" class="form-notice" role="note"></p>
       <button type="button" id="retake-button" class="primary-button"></button>
@@ -127,14 +127,14 @@
     <!-- "Available now" switch (hidden for recipients and when nobody is viewed) -->
     <section id="availability-panel" class="register" aria-labelledby="availability-title" hidden>
       <h2 id="availability-title" data-i18n="availabilityTitle"></h2>
-      <div id="available-choice">
-        <button type="button" id="available-toggle" class="switch" role="switch"
+      <div id="available-choice" class="available-choice">
+        <button type="button" id="available-toggle" class="switch available-toggle" role="switch"
                 aria-checked="false" aria-describedby="availability-note">
           <span class="switch-track" aria-hidden="true"><span class="switch-knob"></span></span>
           <span data-i18n="availabilityLabel"></span>
         </button>
       </div>
-      <p id="availability-status" role="status"></p>
+      <p id="availability-status" class="availability-status" role="status"></p>
       <!-- Why the switch can't be used, in plain text -->
       <p><strong id="availability-note"></strong></p>
     </section>
