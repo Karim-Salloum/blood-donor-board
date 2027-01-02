@@ -32,10 +32,11 @@ A portfolio demo for LinkedIn: a board where blood donors register and recipient
 - **No real sign-in.** The profile you register is the one you are "viewing as". The red header shows nothing until someone registers, then shows a "Viewing as: …" line for that profile. The fake seed users stay in storage as background data (marked `isSeed`) so the board and matching have content, but nobody can view as one. Only the chosen user's id is remembered (localStorage key `bloodDonorBoard.currentUserId`), and "Reset demo data" clears it along with any registered profiles.
   - **Profile switcher:** a visitor can register several profiles (for example a donor and a recipient) and switch between them with a "Switch profile" dropdown in the red header. It appears only with 2 or more registered profiles (or with 1 profile while nobody is being viewed) and lists **only the visitor's own registered profiles, never the fake users**. This is how one visitor sees both sides of the accept-and-reveal flow (step 11).
 - **Language:** English. Arabic with a right-to-left layout is an optional stretch goal (step 13). Even so, keep all interface text in `js/i18n.js` from the start (eligibility question text lives in `js/eligibility-rules.js`) and use CSS logical properties (`margin-inline-start`, etc.), so adding Arabic later is easy.
-- **Run locally:** `python -m http.server 8080` in this folder, then open http://localhost:8080 (modules don't work when the file is opened directly).
+- **Run locally:** `python tools/serve.py` in this folder (it keeps the browser from using old copies), then open http://localhost:8080 (modules don't work when the file is opened directly).
 - **Hosting:** GitHub Pages, published from the `main` branch (root folder).
   - Repository: https://github.com/Karim-Salloum/blood-donor-board
   - Live site: https://karim-salloum.github.io/blood-donor-board/
+  - **Before each commit that changes `js/` or `style.css`, run `python tools/stamp.py`.** It writes a code for each file into `index.html` (an import map, and its hash in the security policy), so a browser never mixes old and new files. `tests/stamp-tests.js` fails if it was forgotten. It is a small helper, not a build step: the site runs without it.
   - To update the live site, commit and then run `git push` in cmd; it rebuilds in 1–2 minutes.
 
 ### Planned files
@@ -336,5 +337,5 @@ Rough timing: days 1–2 steps 1–4, days 3–5 steps 5–7, days 6–8 steps 8
 Done through step 14d, and step 11c. Still open, in this order:
 
 1. **Step 15:** try-to-break-it testing, with one `/ultrareview` run.
-2. **Step 16:** README with screenshots, the compatibility chart, the live link and a recruiter-friendly intro; a 60 to 90 second demo video; and cache-busting (version numbers on script and CSS links, since an old cached copy broke loading on an iPhone).
+2. **Step 16:** README with screenshots, the compatibility chart, the live link and a recruiter-friendly intro; and a 60 to 90 second demo video.
 3. **Step 13 (Arabic)** is skipped for now and mentioned in the README as planned.

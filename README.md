@@ -64,7 +64,9 @@ A blood request uses your profile's blood type, and the field is locked. Tick "T
 ## Run it locally
 
 ```
-python -m http.server 8080
+python tools/serve.py
 ```
 
 Then open http://localhost:8080. Automatic tests are at http://localhost:8080/tests.html.
+
+After changing a script or `style.css`, run `python tools/stamp.py`. It writes a short code for each file into `index.html`, so a browser never mixes old and new files. A test fails if this was forgotten.

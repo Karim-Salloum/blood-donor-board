@@ -42,6 +42,7 @@
     import { runTests as runDeleteTests } from "./tests/delete-tests.js";
     import { runTests as runNoticeTests } from "./tests/notice-tests.js";
     import { runTests as runWithdrawTests } from "./tests/withdraw-tests.js";
+    import { runTests as runStampTests } from "./tests/stamp-tests.js";
     import { runTests as runStepsTests } from "./tests/steps-tests.js";
     import { runTests as runInlineValidationTests } from "./tests/inline-validation-tests.js";
     import { runTests as runSelfCheckFlowTests } from "./tests/self-check-flow-tests.js";
@@ -62,7 +63,7 @@
     document.getElementById("disclaimer-label").textContent = t("disclaimerLabel");
     document.getElementById("disclaimer").textContent = t("disclaimer");
 
-    const results = [...runRegistrationTests(), ...runProfileTests(), ...runEligibilityTests(), ...runAvailabilityTests(), ...runStorageTests(), ...runRequestTests(), ...runCancelTests(), ...runExpiryTests(), ...runMatchingTests(), ...runConfirmBoxTests(), ...await runAcceptTests(), ...runDeleteTests(), ...runNoticeTests(), ...await runWithdrawTests(), ...runStepsTests(), ...await runInlineValidationTests(), ...await runFormFlowTests(), ...await runSelfCheckFlowTests(), ...await runThemeTests(), ...await runHoldTests(), ...await runInkTests(), ...await runGhostTests(), ...await runFoldTests(), ...await runTickTests(), ...await runExpandTests(), ...await runDecodeTests(), ...await runScrollTests(), ...await runPressTests(), ...await runSwitchTests()];
+    const results = [...runRegistrationTests(), ...runProfileTests(), ...runEligibilityTests(), ...runAvailabilityTests(), ...runStorageTests(), ...runRequestTests(), ...runCancelTests(), ...runExpiryTests(), ...runMatchingTests(), ...runConfirmBoxTests(), ...await runAcceptTests(), ...runDeleteTests(), ...runNoticeTests(), ...await runWithdrawTests(), ...runStepsTests(), ...await runInlineValidationTests(), ...await runFormFlowTests(), ...await runSelfCheckFlowTests(), ...await runThemeTests(), ...await runHoldTests(), ...await runInkTests(), ...await runGhostTests(), ...await runFoldTests(), ...await runTickTests(), ...await runExpandTests(), ...await runDecodeTests(), ...await runScrollTests(), ...await runPressTests(), ...await runSwitchTests(), ...await runStampTests()];
     const failed = results.filter((result) => !result.passed).length;
     document.getElementById("summary").textContent =
       failed === 0 ? `All ${results.length} tests passed.` : `${failed} of ${results.length} tests FAILED.`;
