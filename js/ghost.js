@@ -88,7 +88,7 @@ export function foldCards(noted, removedIds) {
   }
 }
 
-// --- Cancel notices ---
+// --- Notices ---
 
 // Call this BEFORE the notices are redrawn. A notice may hold a name, so its
 // ghost is only the empty box.

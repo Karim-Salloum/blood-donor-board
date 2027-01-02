@@ -7,7 +7,7 @@
 // Pure functions only (no page or storage code), so tests.html can test them.
 
 import { withoutRequest } from "./requests.js";
-import { withGenericNotices, withoutNameInNotices, withoutDonorNotices } from "./notices.js";
+import { withGenericNotices, withoutNameInNotices, withoutUserNotices } from "./notices.js";
 
 // The visitor's own profiles, in the order they were registered.
 export function myProfiles(users) {
@@ -38,7 +38,7 @@ export function profileAfterDelete(users, deletedId) {
 //     (the same clean-up as cancelling a request: withoutRequest),
 //   - every acceptance where they are the donor. The request they accepted stays
 //     on the board, open again,
-//   - their notices (as a donor), and their name in anybody else's notices: those
+//   - their notices, every withdrawal notice they caused as a donor, and their name in anybody else's notices: those
 //     become generic ones. The donors whose accepted request disappears because
 //     this recipient was deleted get a generic notice ("A request you accepted was
 //     cancelled.") with no name and no request details.
@@ -58,7 +58,7 @@ export function withoutUser(data, userId, now = new Date()) {
   for (const requestId of requestIds) {
     result = withoutRequest(result, requestId);
   }
-  result = withoutDonorNotices(result, userId);
+  result = withoutUserNotices(result, userId);
   return {
     ...result,
     users: result.users.filter((candidate) => candidate.id !== userId),

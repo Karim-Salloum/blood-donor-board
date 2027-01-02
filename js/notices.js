@@ -1,12 +1,16 @@
-// Cancel notices (step 11b): telling a donor that a request they accepted was
-// cancelled. Pure functions only (no page or storage code, no hidden clock): the
+// Notices: telling a donor that a request they accepted was cancelled (step 11b), and
+// telling a recipient that the donor withdrew (step 11c). Pure functions only (no page or storage code, no hidden clock): the
 // data and "now" are always passed in, so tests.html can test them.
 //
-// A notice is saved as one of two shapes:
+// A notice is saved as one of three shapes:
 //   full:    { id, donorId, kind: "cancelled", requesterName, bloodType, hospital, city, createdAt }
 //   generic: { id, donorId, kind: "generic", createdAt }   (no name, no request details)
-// It never holds contact details and never a reason. The recipient's made-up
-// name is only kept in a full notice, and only for NOTICE_DAYS days at most.
+//   withdrawn: { id, recipientId, donorId, kind: "withdrawn", bloodType, hospital, city, reason, createdAt }
+// The first two are for the donor, the last one is for the recipient. None holds
+// contact details. The recipient's made-up name is only kept in a full notice, and
+// only for NOTICE_DAYS days at most. A withdrawn notice never holds the donor's name:
+// `donorId` is only there so it can be removed when that donor deletes their data.
+// `reason` is one of WITHDRAW_REASONS, and is saved nowhere else.
 //
 // Every function returns new data: the data passed in is not changed.
 
@@ -22,9 +26,14 @@ function nextId(notices) {
   return `n${highest + 1}`;
 }
 
-// The notices that belong to one donor, oldest first.
-export function noticesFor(data, donorId) {
-  return data.notices.filter((notice) => notice.donorId === donorId);
+// The id of the person a notice is for: only they see it and can dismiss it.
+export function noticeOwnerId(notice) {
+  return notice.kind === "withdrawn" ? notice.recipientId : notice.donorId;
+}
+
+// The notices for one person, oldest first.
+export function noticesFor(data, userId) {
+  return data.notices.filter((notice) => noticeOwnerId(notice) === userId);
 }
 
 // The data with a full notice added for the donor who accepted this request (if
@@ -44,6 +53,30 @@ export function withCancelNotice(data, requestId, now) {
     bloodType: request.bloodType,
     hospital: request.hospital,
     city: request.city,
+    createdAt: now.toISOString(),
+  };
+  return { ...data, notices: [...data.notices, notice] };
+}
+
+// The data with a notice for the recipient whose donor withdrew (step 11c). Call it
+// BEFORE the acceptance is removed, and only after checkWithdraw said yes. Nobody can
+// view as a fake recipient, so those get none: it would never be read.
+export function withWithdrawNotice(data, requestId, reason, now) {
+  const request = data.requests.find((candidate) => candidate.id === requestId);
+  const acceptance = acceptanceFor(data.acceptances, requestId);
+  const recipient = data.users.find((user) => user.id === request?.requesterId);
+  if (!acceptance || !recipient || recipient.isSeed) {
+    return data;
+  }
+  const notice = {
+    id: nextId(data.notices),
+    recipientId: recipient.id,
+    donorId: acceptance.donorId,
+    kind: "withdrawn",
+    bloodType: request.bloodType,
+    hospital: request.hospital,
+    city: request.city,
+    reason,
     createdAt: now.toISOString(),
   };
   return { ...data, notices: [...data.notices, notice] };
@@ -83,9 +116,10 @@ export function withoutNotice(data, noticeId) {
   return { ...data, notices: data.notices.filter((notice) => notice.id !== noticeId) };
 }
 
-// The data without a donor's notices (used when that donor deletes their profile).
-export function withoutDonorNotices(data, donorId) {
-  return { ...data, notices: data.notices.filter((notice) => notice.donorId !== donorId) };
+// The data without every notice that is for this person or caused by them (used when
+// they delete their profile).
+export function withoutUserNotices(data, userId) {
+  return { ...data, notices: data.notices.filter((notice) => notice.donorId !== userId && notice.recipientId !== userId) };
 }
 
 // A notice that is NOTICE_DAYS days old (or older) is too old to keep.

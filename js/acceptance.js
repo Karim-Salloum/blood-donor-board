@@ -10,9 +10,16 @@
 //     contact, and only through contactFor() below. Every other viewer gets no
 //     contact at all, so none is ever put in the page for them.
 //
+//   - The donor who accepted can withdraw before the deadline (step 11c), with a
+//     reason from WITHDRAW_REASONS. The request is then open again.
+//
 // "Hidden" means hidden in the interface: the data in localStorage is not secret.
 
 import { matchingDonors } from "./matching.js";
+
+// Why a donor withdraws: only these values are ever accepted or saved (the words are
+// in i18n.js, as withdrawReason_...). Never free text, and nothing about health.
+export const WITHDRAW_REASONS = ["cant-get-there", "no-longer-available", "by-mistake", "other"];
 
 // The acceptance for one request, or undefined.
 export function acceptanceFor(acceptances, requestId) {
@@ -54,6 +61,41 @@ export function withAcceptance(data, requestId, donor, now) {
   }
   const acceptance = { requestId, donorId: donor.id, acceptedAt: now.toISOString() };
   return { ok: true, data: { ...data, acceptances: [...data.acceptances, acceptance] } };
+}
+
+// Can this donor withdraw from this request now, for this reason? Returns { ok: true }
+// or { ok: false, reason } where reason is one of:
+//   "badReason", "notDonor", "noRequest", "expired", "notYours"
+export function checkWithdraw(data, requestId, donor, withdrawReason, now) {
+  if (!WITHDRAW_REASONS.includes(withdrawReason)) {
+    return { ok: false, reason: "badReason" };
+  }
+  if (donor?.role !== "donor") {
+    return { ok: false, reason: "notDonor" };
+  }
+  const request = data.requests.find((candidate) => candidate.id === requestId);
+  if (!request) {
+    return { ok: false, reason: "noRequest" };
+  }
+  if (Date.parse(request.deadline) <= now.getTime()) {
+    return { ok: false, reason: "expired" };
+  }
+  if (acceptanceFor(data.acceptances, requestId)?.donorId !== donor.id) {
+    return { ok: false, reason: "notYours" };
+  }
+  return { ok: true };
+}
+
+// The data without that acceptance, or why it was refused. The request itself is
+// untouched, so it is open again with the same deadline. The reason is not in the
+// result: it goes only into the recipient's notice (withWithdrawNotice in notices.js).
+// Returns { ok: true, data } or { ok: false, reason }. The data passed in is not changed.
+export function withWithdrawal(data, requestId, donor, withdrawReason, now) {
+  const check = checkWithdraw(data, requestId, donor, withdrawReason, now);
+  if (!check.ok) {
+    return check;
+  }
+  return { ok: true, data: { ...data, acceptances: data.acceptances.filter((acceptance) => acceptance.requestId !== requestId) } };
 }
 
 // What one viewer may know about one request's acceptance. The board uses only

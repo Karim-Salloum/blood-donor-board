@@ -47,6 +47,8 @@ const translations = {
     noticeCancelled:
       "Request cancelled: {name} cancelled the request for {bloodType} blood at {hospital}, {city}. Thank you for offering to help.",
     noticeGeneric: "A request you accepted was cancelled. Thank you for offering to help.",
+    noticeWithdrawn:
+      "Your request for {bloodType} blood at {hospital}, {city} is open again, because the donor withdrew. Reason given: {reason}.",
     noticeGotIt: "Dismiss notice",
     startupError: "Something went wrong while drawing the page. Press “Reset demo data”, then refresh the page.",
 
@@ -157,6 +159,23 @@ const translations = {
     acceptRefused_alreadyYours: "You have already accepted this request.",
     acceptRefused_taken: "Another donor has already accepted this request.",
     acceptRefused_notMatching: "You no longer match this request, so it can't be accepted.",
+    withdrawButton: "Withdraw my acceptance",
+    withdrawAria: "Withdraw my acceptance of the request for {bloodType} at {hospital}",
+    withdrawConfirmText: "Withdraw your acceptance? The request will be open again, and the recipient will no longer see your contact.",
+    withdrawConfirmYes: "Withdraw my acceptance",
+    withdrawConfirmKeep: "Keep my acceptance",
+    withdrawReasonLabel: "Why are you withdrawing? The recipient will see this reason.",
+    "withdrawReason_cant-get-there": "I can't get there in time",
+    "withdrawReason_no-longer-available": "I'm no longer available",
+    "withdrawReason_by-mistake": "I accepted by mistake",
+    withdrawReason_other: "Another reason",
+    errWithdrawReasonRequired: "Please choose a reason.",
+    withdrawDone: "You withdrew. The request is open again.",
+    withdrawRefused_badReason: "Please choose a reason from the list.",
+    withdrawRefused_notDonor: "Only the donor who accepted can withdraw.",
+    withdrawRefused_noRequest: "That request is no longer on the board.",
+    withdrawRefused_expired: "That request has passed its deadline, so there is nothing left to withdraw from.",
+    withdrawRefused_notYours: "You have no acceptance on that request any more.",
 
     // "Available now" switch (donors only)
     availabilityTitle: "Availability",

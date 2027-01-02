@@ -1,19 +1,19 @@
 // Loads and saves data in localStorage, loads the seed data and resets the demo.
 //
 // Everything is kept as ONE JSON text under one localStorage key:
-//   { version, users: [...], requests: [...], acceptances: [...] }
+//   { version, users: [...], requests: [...], acceptances: [...], notices: [...] }
 // localStorage can only hold text, so we turn the object into text with
 // JSON.stringify when saving and back into an object with JSON.parse when loading.
 
 import { createSeedData } from "./seed.js";
 import { parseStoredData } from "./data-check.js";
 import { canCancel, withoutRequest, withoutExpired } from "./requests.js";
-import { withCancelNotice, withGenericNotices, withoutNameInNotices, withoutNotice, withoutDonorNotices, withoutOldNotices } from "./notices.js";
-import { withAcceptance } from "./acceptance.js";
+import { withCancelNotice, withGenericNotices, withoutNameInNotices, withoutNotice, withoutOldNotices, withWithdrawNotice, noticeOwnerId } from "./notices.js";
+import { withAcceptance, withWithdrawal } from "./acceptance.js";
 import { withoutUser, profileAfterDelete } from "./profiles.js";
 
 const STORAGE_KEY = "bloodDonorBoard.data";
-const DATA_VERSION = 4; // bump this if the data shape changes (and add an upgrade in data-check.js, or old data is reseeded)
+const DATA_VERSION = 5; // bump this if the data shape changes (and add an upgrade in data-check.js, or old data is reseeded)
 
 // The data currently in use. Filled by loadData().
 let data = null;
@@ -55,7 +55,7 @@ export function loadData() {
     setCurrentUser(null); // the remembered profile no longer exists
   }
   removeExpiredRequests(); // requests whose deadline passed while the page was closed
-  removeOldNotices(); // notices the donor never dismissed within a week
+  removeOldNotices(); // notices nobody dismissed within a week
   return data;
 }
 
@@ -71,11 +71,11 @@ export function removeOldNotices(now = new Date()) {
   return removed;
 }
 
-// "Got it": removes one notice, but only if it belongs to the donor being viewed.
+// "Got it": removes one notice, but only if it is for the person being viewed.
 // Returns true if it was removed.
 export function dismissNotice(noticeId, user) {
   const notice = data.notices.find((candidate) => candidate.id === noticeId);
-  if (!notice || user?.role !== "donor" || notice.donorId !== user.id) {
+  if (!notice || !user || noticeOwnerId(notice) !== user.id) {
     return false;
   }
   data.notices = withoutNotice(data, noticeId).notices;
@@ -166,6 +166,21 @@ export function cancelRequest(requestId, user, now = new Date()) {
 export function acceptRequest(requestId, donor, now = new Date()) {
   const result = withAcceptance(data, requestId, donor, now);
   if (result.ok) {
+    data.acceptances = result.data.acceptances;
+    saveData();
+  }
+  return { ok: result.ok, reason: result.reason };
+}
+
+// The donor withdraws from a request they accepted (step 11c). `withdrawReason` must
+// be one of WITHDRAW_REASONS. The acceptance goes and the recipient's notice comes in
+// one save. Returns { ok: true }, or { ok: false, reason } (see acceptance.js) and
+// changes nothing.
+export function withdrawAcceptance(requestId, donor, withdrawReason, now = new Date()) {
+  const result = withWithdrawal(data, requestId, donor, withdrawReason, now);
+  if (result.ok) {
+    // The notice is made from the data that still has the acceptance.
+    data.notices = withWithdrawNotice(data, requestId, withdrawReason, now).notices;
     data.acceptances = result.data.acceptances;
     saveData();
   }

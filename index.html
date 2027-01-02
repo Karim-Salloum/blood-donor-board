@@ -69,7 +69,7 @@
   <main>
     <p id="delete-message" class="form-success" role="status"></p>
 
-    <!-- Cancel notices for the donor being viewed (js/notice-banner.js) -->
+    <!-- Notices for the person being viewed (js/notice-banner.js) -->
     <div id="notices" class="notices" role="region" tabindex="-1" hidden></div>
     <!-- Requests a donor has accepted, above the open ones. The recipient who posted
          one sees the donor's contact here. Drawn by js/board.js (renderAccepted). -->
@@ -82,7 +82,8 @@
 
     <section class="board" aria-labelledby="board-title">
       <h2 id="board-title" tabindex="-1" data-i18n="boardTitle"></h2>
-      <!-- Reads out why an accept was refused. The visible message is put where the
+      <p id="withdraw-message" class="form-success" role="status"></p>
+      <!-- Reads out why an accept or a withdrawal was refused. The visible message is put where the
            visitor pressed (showRefusal in js/board.js). -->
       <p id="refused-status" class="visually-hidden" role="alert"></p>
 

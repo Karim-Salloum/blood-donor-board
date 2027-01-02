@@ -7,7 +7,8 @@ A portfolio demo for LinkedIn: a board where blood donors register and recipient
 - **Fake data only.** Never add real names, phone numbers, emails or hospitals' private contacts. All names are made up: the registration form asks for a made-up full name (first and family name), and the seed users have invented first names only. Seed data uses `@example.com` emails and clearly fake phone numbers (e.g. `+961 00 000 001`). Never commit real personal information.
 - **Demo banner and disclaimer on every page.** A visible banner says this is a demo with fake data, and the disclaimer says the app does not replace a hospital or blood bank (in an emergency, contact them directly). Both appear in every language the app supports.
 - **Contact details stay hidden** until a donor accepts a specific request. Only the recipient who posted that request can then see that donor's contact method. Apart from that, contact is never shown to anyone else; the visitor's own typed value appears only on the review step, before saving, and is removed from the page when they leave that step.
-- **Users can delete their data.** "Delete my data" removes the user's profile and everything linked to them (their requests, their acceptances, their notices, their eligibility outcome and last donation date, and their name in anyone's cancel notice). The light or dark theme (localStorage key `bloodDonorBoard.theme`) is a preference of the browser, not personal data, so neither this nor "Reset demo data" clears it.
+- **Users can delete their data.** "Delete my data" removes the user's profile and everything linked to them (their requests, their acceptances, their notices, their eligibility outcome and last donation date, their name in anyone's cancel notice, and every withdrawal notice they caused or received). The light or dark theme (localStorage key `bloodDonorBoard.theme`) is a preference of the browser, not personal data, so neither this nor "Reset demo data" clears it.
+- **A withdrawal reason is stored in one place only:** as a fixed-list value inside the recipient's temporary withdrawal notice (step 11c). It is never free text, never about health, and never saved with the donor, the request or the acceptance. It goes when the notice goes. The notice never holds the donor's name or contact, only their internal id, so that it can be removed when they delete their data.
 - **Requests expire automatically** after their deadline: hide them from the board and remove them from storage.
 - **Eligibility self-check rules** (see the section below):
   - Based on Lebanon's Ministry of Public Health (MoPH) donor criteria. The source and its verification status are noted in the rules file.
@@ -90,7 +91,7 @@ tests.html + tests/      – automatic tests for registration and the profile sw
   - `eligibility` = `{ outcome: "may-donate" | "wait" | "ask-blood-bank" | "not-eligible", waitUntil: date (only when outcome is "wait"), askBloodBank: true (only on a wait where an "ask" rule also applied) }`
 - **request**: `id, requesterId, bloodType, hospital, city, urgency (low|medium|high|critical), deadline, createdAt`
 - **acceptance**: `requestId, donorId, acceptedAt`
-- **notice** (step 11b): `id, donorId, kind ("cancelled"|"generic"), createdAt`, plus `requesterName, bloodType, hospital, city` on a `cancelled` one only. It is removed after 7 days at the latest.
+- **notice** (steps 11b and 11c): `id, donorId, kind ("cancelled"|"generic"|"withdrawn"), createdAt`, plus `requesterName, bloodType, hospital, city` on a `cancelled` one, or `recipientId, bloodType, hospital, city, reason` on a `withdrawn` one. `cancelled` and `generic` are for the donor, `withdrawn` is for the recipient. It is removed after 7 days at the latest.
 
 The self-check answers (including any tattoo, piercing, surgery, transfusion or birth month) are **not** part of the data model on purpose.
 
@@ -217,7 +218,7 @@ Each step ends with a test. Don't start the next step until the current one work
     - **One donor per request.** A second accept (by the same or another donor) is refused with a message. The saved-data check refuses two acceptances for one request.
     - **Who sees what:** the recipient who posted it sees "Accepted by [name]" and that donor's contact method and value; the accepting donor sees "You accepted this request" and no contact; everyone else sees "Already accepted by a donor." The contact is only put in the page for the recipient who posted the request (never in a hidden element or attribute).
     - **Accepted requests section:** accepted requests are shown in their own "Accepted requests" section above "Open requests" (same cards and same visibility rules). It lists only the viewer's own: the requests this donor accepted, or this recipient's accepted ones. It is hidden when there are none. Requests accepted by or for somebody else stay in the open columns as "Already accepted by a donor." After an accept the page slides slowly up to that section (`js/scroll.js`) instead of jumping; the "Available now" switch and a retaken self-check redraw the board straight away.
-    - **Removal:** cancelling a request (8b) or its deadline passing (9) removes the request and its acceptance, so the contact disappears. There is no withdrawing after accepting yet (see "Later").
+    - **Removal:** cancelling a request (8b) or its deadline passing (9) removes the request and its acceptance, so the contact disappears. A donor can also withdraw (step 11c): the acceptance goes and the request stays, open again.
     - **Seed:** r7 (Sara, O+, Beirut) is already accepted by Rami. Fake users can't be viewed as, so the revealed state is seen through the manual test below. Saved data shape is unchanged, so `DATA_VERSION` stays 3; the new seed row appears after "Reset demo data".
     *Test:* register a donor and a recipient, post a request as the recipient, switch to the donor and accept it. Before accepting, the contact is hidden for everyone; after, switching to the recipient shows the donor's contact, and switching back to the donor does not show the recipient's contact (or any other profile's).
 12. **Delete my data (done).** Removes the current user and everything linked to them, after an in-page confirmation (the shared box in `js/confirm-box.js`, not a browser popup; "Keep it" is the default). For a recipient, "everything linked" includes each request they posted (removed the same way as a cancelled request in step 8b, together with its acceptances); for a donor it includes their acceptances. It removes only the profile being viewed, not the visitor's other registered profiles. Afterwards the app switches to the visitor's most recently registered remaining profile if there is one, and otherwise shows nothing in the header (no "Viewing as" line). The "Switch profile" dropdown is updated either way.
@@ -307,25 +308,33 @@ A donor who accepted a request is told in the page when it is cancelled. Built a
 
 - **In-page banner, never a browser popup** (`js/notice-banner.js`, drawn at the top of the page for the donor being viewed). It shows on load and when switching to that donor profile, e.g. "Request cancelled: Dana Demo cancelled the request for B+ blood at Cedar Demo Hospital, Beirut. Thank you for offering to help." Each notice has its own "Got it" button.
 - **Only the donor who had accepted that request** is notified. Nobody else.
-- **Two shapes of notice** (saved in `notices`, see the data model): a full one when the recipient presses "Cancel request", and a generic one ("A request you accepted was cancelled. Thank you for offering to help.", with no name, hospital, blood type or city) when a recipient uses "Delete my data" and had accepted requests. A notice never holds contact details or a reason.
+- **Two shapes of notice** (saved in `notices`, see the data model): a full one when the recipient presses "Cancel request", and a generic one ("A request you accepted was cancelled. Thank you for offering to help.", with no name, hospital, blood type or city) when a recipient uses "Delete my data" and had accepted requests. These two notices never hold contact details or a reason.
 - **Expiry never notifies.** A request reaching its deadline just disappears.
 - **A notice is cleared** by "Got it", by the donor's "Delete my data", by "Reset demo data", and automatically after 7 days (`withoutOldNotices(data, now)` in `js/notices.js`, which takes `now` like request expiry; it runs on load and in the 60-second check). A donor who never returns therefore never leaves a recipient's name in storage for more than 7 days.
 - **When a recipient deletes their profile**, any full notice that names them (matched by their made-up name) is turned into a generic one in the same step, so their name does not stay behind. If two recipients share a name, both lose their detail, which is the safe direction.
 - **Data version 4.** Saved version 3 data is upgraded, not reseeded: it keeps its profiles, requests and acceptances and gets `notices: []` (`upgradeSavedData` in `js/data-check.js`). `data-check.js` checks each notice field by field and requires it to point at an existing donor.
 - **Files:** `js/notices.js` (pure rules), `js/notice-banner.js` (drawing), `store.js` (`cancelRequest`, `deleteMyData`, `dismissNotice`, `removeOldNotices`), `js/profiles.js` (`withoutUser`), tests in `tests/notice-tests.js`.
 
+## Step 11c: withdrawing an acceptance (done)
+
+- **Who and when:** only the donor who accepted, and only before the deadline. They can accept again later if they still match.
+- **The box:** the shared in-page box with a fixed list of reasons (`WITHDRAW_REASONS` in `js/acceptance.js`). Nothing happens until one is chosen, and the code checks it against the list again. A normal click, no hold.
+- **After it:** the acceptance is removed, the request is open again with the same deadline, and the recipient no longer sees the contact.
+- **The notice:** the recipient gets a `withdrawn` notice with the blood type, hospital, city and reason, and never the donor's name or contact. Fake recipients get none, because nobody can view as one.
+- **It is cleared** by "Dismiss notice", after 7 days, when either person deletes their data, and by "Reset demo data". Expiry and deleting a profile never create one.
+- **Data version 5.** Version 3 and 4 data is upgraded and keeps everything.
+- **Tests:** `tests/withdraw-tests.js`.
+
 ## Later (not planned yet)
 
-- A donor withdrawing after accepting (the acceptance is removed and the request is open again).
 - A guided demo flow, so a visitor can see the revealed contact without registering two profiles by hand.
 
 Rough timing: days 1–2 steps 1–4, days 3–5 steps 5–7, days 6–8 steps 8–10, day 9 steps 11–12, days 10–11 step 13 (if on schedule), day 12 step 14 (design pass), day 13 step 15 (testing pass), day 14 step 16. If step 13 is skipped, the design pass can use days 10–11 instead.
 
 ## Status and next steps
 
-Done through step 14d. Still open, in this order:
+Done through step 14d, and step 11c. Still open, in this order:
 
-1. **Step 11c:** a donor can withdraw an accepted request by choosing a reason from a fixed list. The reason is shown only in the recipient's temporary notice. Update the privacy wording to match.
-2. **Step 15:** try-to-break-it testing, with one `/ultrareview` run.
-3. **Step 16:** README with screenshots, the compatibility chart, the live link and a recruiter-friendly intro; a 60 to 90 second demo video; and cache-busting (version numbers on script and CSS links, since an old cached copy broke loading on an iPhone).
-4. **Step 13 (Arabic)** is skipped for now and mentioned in the README as planned.
+1. **Step 15:** try-to-break-it testing, with one `/ultrareview` run.
+2. **Step 16:** README with screenshots, the compatibility chart, the live link and a recruiter-friendly intro; a 60 to 90 second demo video; and cache-busting (version numbers on script and CSS links, since an old cached copy broke loading on an iPhone).
+3. **Step 13 (Arabic)** is skipped for now and mentioned in the README as planned.

@@ -2,7 +2,7 @@
 // and wires up the buttons. Later steps will add more wiring here.
 
 import { t, getLanguage } from "./i18n.js";
-import { loadData, getData, resetDemoData, getCurrentUser, setCurrentUser, addUser, addRequest, updateUser, cancelRequest, acceptRequest, deleteMyData, removeExpiredRequests, removeOldNotices, dismissNotice } from "./store.js";
+import { loadData, getData, resetDemoData, getCurrentUser, setCurrentUser, addUser, addRequest, updateUser, cancelRequest, acceptRequest, withdrawAcceptance, deleteMyData, removeExpiredRequests, removeOldNotices, dismissNotice } from "./store.js";
 import { checkExpiry, EXPIRY_CHECK_SECONDS } from "./requests.js";
 import { formatBloodType, matchingDonors } from "./matching.js";
 import { acceptanceView, myAcceptedRequests } from "./acceptance.js";
@@ -65,7 +65,7 @@ function showNotice(elementId, text, { drawTick = false } = {}) {
   clearTimeout(noticeTimer);
   const anchor = firstOnScreen();
   keepInPlace(anchor, () => {
-    for (const id of ["register-message", "reset-message", "request-message", "accept-message", "delete-message"]) {
+    for (const id of ["register-message", "reset-message", "request-message", "accept-message", "withdraw-message", "delete-message"]) {
       const message = document.getElementById(id);
       const clear = () => { message.textContent = ""; };
       if (id === elementId) {
@@ -123,7 +123,7 @@ function drawBoard() {
   const accepted = myAcceptedRequests(getData(), user, now);
   const open = getData().requests.filter((request) => !accepted.includes(request));
   const viewOf = (request) => acceptanceView(getData(), request, user, now);
-  renderAccepted(accepted, { user, onCancel: cancelOwnRequest, viewOf });
+  renderAccepted(accepted, { user, onCancel: cancelOwnRequest, viewOf, onWithdraw: withdrawOwnAcceptance });
   document.getElementById("accepted-section").hidden = accepted.length === 0;
   renderBoard(open, {
     user,
@@ -134,12 +134,16 @@ function drawBoard() {
   });
 }
 
-// Called only after the visitor pressed "Yes, accept request" in the in-page question.
-function acceptOnBoard(requestId) {
+// Where a card is now, so a refusal can be shown there after the board is drawn again.
+function placeOfCard(requestId) {
   const card = document.querySelector(`.request-card:not(.ghost)[data-request-id="${requestId}"]`);
   const list = card.parentElement;
-  const place = { list, index: [...list.children].indexOf(card), id: requestId };
-  const cardTop = card.getBoundingClientRect().top;
+  return { place: { list, index: [...list.children].indexOf(card), id: requestId }, cardTop: card.getBoundingClientRect().top };
+}
+
+// Called only after the visitor pressed "Yes, accept request" in the in-page question.
+function acceptOnBoard(requestId) {
+  const { place, cardTop } = placeOfCard(requestId);
   const boardTitle = document.getElementById("board-title");
 
   const result = acceptRequest(requestId, getCurrentUser());
@@ -153,7 +157,7 @@ function acceptOnBoard(requestId) {
   });
   renderDataSummary();
   if (!result.ok) {
-    refuseAccept(place, cardTop, t(`acceptRefused_${result.reason}`));
+    showRefusalAt(place, cardTop, t(`acceptRefused_${result.reason}`));
     return;
   }
   // The button that had focus is gone: move focus to the "Accepted requests"
@@ -164,10 +168,10 @@ function acceptOnBoard(requestId) {
 }
 
 // The message stays where the visitor pressed, for a few seconds. Nothing slides.
-function refuseAccept(place, cardTop, text) {
+function showRefusalAt(place, cardTop, text) {
   const status = document.getElementById("refused-status");
   const message = showRefusal(place, text);
-  if (message.parentElement === place.list) { // the card is gone, for example expired
+  if (!message.closest(".request-card")) { // the card is gone, for example expired
     placeAt(message, cardTop);
   }
   unfold(message);
@@ -191,17 +195,34 @@ function cancelOwnRequest(requestId) {
   focusQuietly(document.getElementById("board-title")); // the card that had focus is gone
 }
 
-// --- Cancel notices (donors only) ---
+// Called only after the donor picked a reason and pressed "Withdraw my acceptance" in
+// the in-page question. The store checks the reason again.
+function withdrawOwnAcceptance(requestId, reason) {
+  const { place, cardTop } = placeOfCard(requestId);
+  const cards = noteCards();
+  const result = withdrawAcceptance(requestId, getCurrentUser(), reason);
+  drawBoard(); // the real state, also when it was refused
+  renderDataSummary();
+  if (!result.ok) {
+    showRefusalAt(place, cardTop, t(`withdrawRefused_${result.reason}`));
+    return;
+  }
+  foldCards(cards, [requestId]); // the real card is back on the open board or gone: only a copy folds away
+  showNotice("withdraw-message", t("withdrawDone"), { drawTick: true });
+  focusQuietly(document.getElementById("board-title")); // the card that had focus is gone
+}
 
-// Shows the notices of the donor being viewed (nothing for anybody else).
+// --- Notices (cancelled requests for donors, withdrawals for recipients) ---
+
+// Shows the notices of the person being viewed (each person sees only their own).
 function drawNotices() {
   const user = getCurrentUser();
   const container = document.getElementById("notices");
   container.setAttribute("aria-label", t("noticesLabel"));
-  renderNotices(container, user?.role === "donor" ? noticesFor(getData(), user.id) : [], dismissOwnNotice);
+  renderNotices(container, user ? noticesFor(getData(), user.id) : [], dismissOwnNotice);
 }
 
-// Called when the donor presses "Got it": the notice (and the name in it) is removed from saved data.
+// Called when "Dismiss notice" is pressed: the notice (and a name or reason in it) is removed from saved data.
 function dismissOwnNotice(noticeId) {
   const user = getCurrentUser();
   const container = document.getElementById("notices");
@@ -233,7 +254,7 @@ function renderViewingAs() {
   document.getElementById("delete-area").hidden = !user; // only a viewed profile can be deleted
   renderRequestPanel(user); // only recipients see "Post blood request"
   drawBoard(); // and only the owner of a request sees its cancel button
-  drawNotices(); // and only a donor sees the notices about their cancelled requests
+  drawNotices(); // and everybody sees only their own notices
 }
 
 // The "Switch profile" dropdown lists only the profiles this visitor registered.

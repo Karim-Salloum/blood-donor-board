@@ -1,12 +1,15 @@
 // A small in-page "Are you sure?" box, used instead of the browser's confirm()
 // popup. Shared by "Cancel request", "Reset demo data", "Delete my data",
-// "Accept this request" and "Leave without posting".
+// "Accept this request", "Withdraw my acceptance" and "Leave without posting".
 //
 // It sits right next to the button that opens it. While it is open the button
 // is hidden. "Keep it" is the safe default: it gets the focus when the box
 // opens. Pressing Escape, pressing "Keep it", or clicking anywhere outside the
 // box all close it WITHOUT doing anything. Only the destructive button calls
 // `onConfirm`. With `hold: true` that button must be held for a second (js/hold.js).
+//
+// With `choices` the visitor must first pick one of a fixed list (step 11c). Until then
+// the destructive button looks switched off, and pressing it only says what is missing.
 //
 // Text is set with textContent (never innerHTML).
 
@@ -25,11 +28,60 @@ function makeButton(className, text) {
   return button;
 }
 
-// The picture of a box that folds away: its fixed texts, and nothing to press.
+// The radio buttons of a box. Returns { element, value, reset, complain }.
+function makeChoices({ label, options, missing }, name) {
+  const element = document.createElement("fieldset");
+  element.className = "confirm-choices";
+  element.setAttribute("role", "radiogroup"); // so it can be marked invalid as a whole
+  const title = document.createElement("legend");
+  title.textContent = label;
+  const error = document.createElement("p");
+  error.className = "field-error";
+  error.id = `${name}-error`;
+  element.setAttribute("aria-describedby", error.id);
+  const radios = options.map(({ value }) => Object.assign(document.createElement("input"), { type: "radio", name, value }));
+  const labels = radios.map((radio, index) => {
+    const choice = document.createElement("label");
+    choice.className = "choice";
+    choice.append(radio, options[index].label);
+    return choice;
+  });
+  element.append(title, ...labels, error);
+
+  const showError = (text) => {
+    error.textContent = text;
+    if (text) {
+      element.setAttribute("aria-invalid", "true");
+    } else {
+      element.removeAttribute("aria-invalid");
+    }
+  };
+  element.addEventListener("change", () => showError(""));
+  return {
+    element,
+    value: () => radios.find((radio) => radio.checked)?.value ?? null,
+    reset() {
+      radios.forEach((radio) => { radio.checked = false; });
+      showError("");
+    },
+    complain() {
+      showError(missing);
+      unfold(error);
+      focusQuietly(radios[0]);
+    },
+  };
+}
+
+// The picture of a box that folds away: its fixed texts, and nothing to press. It
+// doesn't show which choice was picked.
 function boxCopy(element) {
   const copy = bareCopy(element);
   for (const part of element.children) {
-    if (!part.matches(".visually-hidden")) {
+    if (part.matches(".confirm-choices")) {
+      const list = bareCopy(part, { tag: "div" });
+      list.append(...[...part.children].map((line) => bareCopy(line, { withText: true, tag: "div" })));
+      copy.append(list);
+    } else if (!part.matches(".visually-hidden")) {
       const line = bareCopy(part, { withText: true, tag: part.tagName === "BUTTON" ? "div" : part.tagName });
       line.classList.remove("is-holding", "is-pressed");
       const icon = part.querySelector(".icon");
@@ -44,8 +96,9 @@ function boxCopy(element) {
 
 // `trigger` is the button that opens the box. Put `element` in the page
 // (for example `trigger.after(box.element)`). Returns { element, open, close, isOpen }.
+// `choices` is { label, options: [{ value, label }], missing }: onConfirm then gets the value.
 // `shouldAsk()` may return false when there is nothing to lose: the trigger then acts at once.
-export function createConfirmBox({ trigger, message, confirmLabel, keepLabel, onConfirm, calm = false, hold = false, shouldAsk = () => true }) {
+export function createConfirmBox({ trigger, message, confirmLabel, keepLabel, onConfirm, calm = false, hold = false, icon = "trash", choices = null, shouldAsk = () => true }) {
   boxCount += 1;
   const element = document.createElement("div");
   element.className = calm ? "confirm-box confirm-box-calm" : "confirm-box"; // calm: a question that isn't destructive
@@ -61,17 +114,30 @@ export function createConfirmBox({ trigger, message, confirmLabel, keepLabel, on
   const confirmButton = makeButton(calm ? "primary-button" : "danger-button", confirmLabel);
   const keepButton = makeButton("secondary-button", keepLabel);
   if (!calm) {
-    confirmButton.prepend(createIcon("trash"));
+    confirmButton.prepend(createIcon(icon));
   }
   element.append(question, confirmButton, keepButton);
+
+  const picker = choices && makeChoices(choices, `confirm-choice-${boxCount}`);
+  const markConfirm = () => confirmButton.setAttribute("aria-disabled", String(picker.value() === null));
+  if (picker) {
+    question.after(picker.element);
+    picker.element.addEventListener("change", markConfirm);
+    markConfirm();
+  }
 
   let opened = false;
   let holding = null; // only with `hold: true`
   let ghost = null; // the picture of the box while it folds away
 
   function confirm() {
+    const choice = picker?.value();
+    if (picker && choice === null) {
+      picker.complain();
+      return;
+    }
     close({ refocus: false }); // the caller decides where the focus goes next
-    onConfirm();
+    onConfirm(choice);
   }
 
   if (hold) {
@@ -130,6 +196,10 @@ export function createConfirmBox({ trigger, message, confirmLabel, keepLabel, on
       element.hidden = true;
       trigger.hidden = false;
     }, { copy: boxCopy(element), instead: trigger });
+    if (picker) { // the choice is forgotten
+      picker.reset();
+      markConfirm();
+    }
     document.removeEventListener("pointerdown", onOutsidePress, true);
     document.removeEventListener("keydown", onKey);
     if (refocus) {

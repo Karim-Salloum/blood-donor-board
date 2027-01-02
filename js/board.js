@@ -9,6 +9,7 @@ import { formatBloodType } from "./matching.js";
 import { URGENCIES, columnFor, sortRequests, canCancel } from "./requests.js";
 import { createConfirmBox } from "./confirm-box.js";
 import { createIcon } from "./icons.js";
+import { WITHDRAW_REASONS } from "./acceptance.js";
 
 // The "Accept this request" button and its in-page question (the shared box in
 // confirm-box.js). Only "Yes, accept request" calls onAccept.
@@ -70,6 +71,34 @@ function createCancelControls(request, onCancel) {
   return area;
 }
 
+// "Withdraw my acceptance" for the donor who accepted, with the same box. A reason from
+// the fixed list must be picked first. Only the box's own button calls onWithdraw.
+function createWithdrawControls(request, onWithdraw) {
+  const area = document.createElement("div");
+  area.className = "withdraw-area";
+  const button = make("button", "danger-outline-button", t("withdrawButton"));
+  button.type = "button";
+  button.prepend(createIcon("undo"));
+  button.setAttribute("aria-label", t("withdrawAria", {
+    bloodType: formatBloodType(String(request.bloodType)), hospital: String(request.hospital),
+  }));
+  const box = createConfirmBox({
+    trigger: button,
+    message: t("withdrawConfirmText"),
+    confirmLabel: t("withdrawConfirmYes"),
+    keepLabel: t("withdrawConfirmKeep"),
+    icon: "undo",
+    choices: {
+      label: t("withdrawReasonLabel"),
+      options: WITHDRAW_REASONS.map((value) => ({ value, label: t(`withdrawReason_${value}`) })),
+      missing: t("errWithdrawReasonRequired"),
+    },
+    onConfirm: (reason) => onWithdraw?.(request.id, reason),
+  });
+  area.append(button, box.element);
+  return area;
+}
+
 const COPIED_MS = 2000; // how long the button says "Copied"
 
 // The donor's contact: an icon, "Email" or "Phone", the value, and a Copy button.
@@ -127,7 +156,7 @@ function createCopyButton(kind, value) {
 // `view` says what the viewer may know about an acceptance (see acceptanceView in
 // acceptance.js). Contact is drawn ONLY from view.contact, which exists only for
 // the recipient who posted the request: nobody else's page ever holds it.
-export function createRequestCard(request, { canCancel: cancellable = false, onCancel, matchCount, view, onAccept } = {}) {
+export function createRequestCard(request, { canCancel: cancellable = false, onCancel, matchCount, view, onAccept, onWithdraw } = {}) {
   const urgency = URGENCIES.includes(request.urgency) ? request.urgency : "low";
   const card = document.createElement("li");
   card.className = "request-card";
@@ -147,6 +176,7 @@ export function createRequestCard(request, { canCancel: cancellable = false, onC
     card.append(createContactBox(view.contact));
   } else if (view?.state === "mine") {
     card.append(make("p", "request-line accepted-line", t("acceptedByYou")));
+    card.append(createWithdrawControls(request, onWithdraw));
   } else if (view?.state === "taken") {
     card.append(make("p", "request-line accepted-line", t("acceptedByOther")));
   } else if (view?.state === "open" && view.canAccept) {
@@ -177,24 +207,29 @@ export function renderBoard(requests, { user = null, onCancel, countMatches, vie
 // Fills the "Accepted requests" list (above the open board) with requests that a
 // donor has accepted. Same cards as the board, so the same rules apply: only the
 // recipient who posted a request sees the donor's contact, and only they can cancel it.
-export function renderAccepted(requests, { user = null, onCancel, viewOf } = {}) {
+// Only the donor who accepted can withdraw.
+export function renderAccepted(requests, { user = null, onCancel, viewOf, onWithdraw } = {}) {
   const cards = sortRequests(requests).map((request) =>
-    createRequestCard(request, { canCancel: canCancel(request, user), onCancel, view: viewOf?.(request) }),
+    createRequestCard(request, { canCancel: canCancel(request, user), onCancel, view: viewOf?.(request), onWithdraw }),
   );
   document.getElementById("board-accepted").replaceChildren(...cards);
   document.getElementById("board-accepted-empty").hidden = cards.length > 0;
 }
 
-// Why an accept was refused, shown where the visitor pressed. `place` is
+// Why an accept or a withdrawal was refused, shown where the visitor pressed. `place` is
 // { list, index, id }: where the card was before the board was drawn again. If the
 // card is still there the message goes at its end, where the button was. If it is
-// gone, the message takes its place in the list. Returns the message.
+// gone, the message takes its place in the list, or in front of the section if that is
+// hidden now. Returns the message.
 export function showRefusal({ list, index, id }, text) {
   const card = list.querySelector(`.request-card:not(.ghost)[data-request-id="${CSS.escape(id)}"]`);
-  const message = make(card ? "p" : "li", "field-error refusal", text);
+  const hiddenSection = list.closest("section[hidden]");
+  const message = make(card || hiddenSection ? "p" : "li", "field-error refusal", text);
   message.setAttribute("aria-hidden", "true"); // #refused-status reads it out
   if (card) {
     card.append(message);
+  } else if (hiddenSection) {
+    hiddenSection.before(message);
   } else {
     list.insertBefore(message, list.children[index] ?? null);
   }

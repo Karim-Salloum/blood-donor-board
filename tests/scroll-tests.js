@@ -41,6 +41,8 @@ const settle = () => new Promise((resolve) => setTimeout(resolve, duration("--ti
 const near = (a, b) => Math.abs(a - b) <= 1;
 
 const tests = [
+  ["Scroll: the browser may not move the page by itself (overflow-anchor is off on html and body)",
+    () => [document.documentElement, document.body].every((element) => !CSS.supports("overflow-anchor", "none") || getComputedStyle(element).overflowAnchor === "none")],
   // --- Which events may scroll ---
   ["Scroll: exactly four events may scroll", () => ["request-accepted", ...NEEDED].every(mayScroll)],
   ...STAY.map((event) => [`Scroll: never for "${event}"`, () => !mayScroll(event) && distance(event, box(-500)) === 0 && distance(event, box(2000)) === 0]),

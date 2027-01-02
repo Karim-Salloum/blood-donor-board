@@ -1,5 +1,6 @@
-// Draws the cancel notices (step 11b) for the donor being viewed, as in-page
-// banners (never a browser popup). Each has its own "Dismiss notice" button.
+// Draws the notices of the person being viewed, as in-page banners (never a browser
+// popup): for a donor about a cancelled request (step 11b), for a recipient about a
+// donor who withdrew (step 11c). Each has its own "Dismiss notice" button.
 // Everything is set with textContent, so a name is always shown as plain text.
 
 import { t } from "./i18n.js";
@@ -16,6 +17,14 @@ function noticeText(notice) {
       bloodType: formatBloodType(String(notice.bloodType)),
       hospital: String(notice.hospital),
       city: String(notice.city),
+    });
+  }
+  if (notice.kind === "withdrawn") {
+    return t("noticeWithdrawn", {
+      bloodType: formatBloodType(String(notice.bloodType)),
+      hospital: String(notice.hospital),
+      city: String(notice.city),
+      reason: t(`withdrawReason_${notice.reason}`),
     });
   }
   return t("noticeGeneric");

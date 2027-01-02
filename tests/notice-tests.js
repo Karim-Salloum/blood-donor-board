@@ -5,7 +5,7 @@
 
 import {
   NOTICE_DAYS, noticesFor, withCancelNotice, withGenericNotices, withoutNameInNotices,
-  withoutNotice, withoutDonorNotices, isOldNotice, withoutOldNotices,
+  withoutNotice, isOldNotice, withoutOldNotices,
 } from "../js/notices.js";
 import { withoutUser } from "../js/profiles.js";
 import { withoutRequest, withoutExpired } from "../js/requests.js";
@@ -52,7 +52,7 @@ function makeData(notices = []) {
     { requestId: "r9", donorId: "u11", acceptedAt: ago(0) },
     { requestId: "r11", donorId: "u9", acceptedAt: ago(0) },
   ];
-  return { version: 4, users, requests, acceptances, notices };
+  return { version: 5, users, requests, acceptances, notices };
 }
 
 const full = (id, donorId, createdAt = ago(0), name = "Dana Demo") =>
@@ -162,16 +162,16 @@ export const tests = [
 
   // --- Upgrading saved version 3 data ---
   ["Upgrade: version 3 data keeps its profiles, requests and acceptances, and gets an empty notices list",
-    () => { const old = makeData(); old.version = 3; delete old.notices; const upgraded = parseStoredData(json(old), 4);
-      return upgraded !== null && upgraded.version === 4 && Array.isArray(upgraded.notices) && upgraded.notices.length === 0 &&
+    () => { const old = makeData(); old.version = 3; delete old.notices; const upgraded = parseStoredData(json(old), 5);
+      return upgraded !== null && upgraded.version === 5 && Array.isArray(upgraded.notices) && upgraded.notices.length === 0 &&
         json(upgraded.users) === json(old.users) && json(upgraded.requests) === json(old.requests) && json(upgraded.acceptances) === json(old.acceptances); }],
-  ["Upgrade: damaged version 3 data is still refused", () => { const old = makeData(); old.version = 3; delete old.notices; old.users[0].bloodType = "Z"; return parseStoredData(json(old), 4) === null; }],
-  ["Upgrade: version 3 data that already has a notices list is refused (it isn't a real version 3)", () => { const old = makeData(); old.version = 3; return parseStoredData(json(old), 4) === null; }],
-  ["Upgrade: version 2 data is still refused", () => { const old = makeData(); old.version = 2; delete old.notices; return parseStoredData(json(old), 4) === null; }],
+  ["Upgrade: damaged version 3 data is still refused", () => { const old = makeData(); old.version = 3; delete old.notices; old.users[0].bloodType = "Z"; return parseStoredData(json(old), 5) === null; }],
+  ["Upgrade: version 3 data that already has a notices list is refused (it isn't a real version 3)", () => { const old = makeData(); old.version = 3; return parseStoredData(json(old), 5) === null; }],
+  ["Upgrade: version 2 data is still refused", () => { const old = makeData(); old.version = 2; delete old.notices; return parseStoredData(json(old), 5) === null; }],
   ["Upgrade: the app keeps a visitor's registered profiles when it loads version 3 saved data",
     () => { const old = makeData(); old.version = 3; delete old.notices;
-      return withStorage(json(old), "u9", () => getData().version === 4 && user("u9") !== undefined && user("u10") !== undefined && getCurrentUser()?.id === "u9" &&
-        JSON.parse(localStorage.getItem(DATA_KEY)).version === 4 && JSON.parse(localStorage.getItem(DATA_KEY)).notices.length === 0); }],
+      return withStorage(json(old), "u9", () => getData().version === 5 && user("u9") !== undefined && user("u10") !== undefined && getCurrentUser()?.id === "u9" &&
+        JSON.parse(localStorage.getItem(DATA_KEY)).version === 5 && JSON.parse(localStorage.getItem(DATA_KEY)).notices.length === 0); }],
 
   // --- The real store (restores your saved data afterwards) ---
   ["Store: cancelling a request saves a notice for the donor who accepted",
@@ -186,7 +186,7 @@ export const tests = [
       const raw = localStorage.getItem(DATA_KEY); return !raw.includes("requesterName") && JSON.parse(raw).notices.length === 0; })],
   ["Store: the recipient's name is not in a notice after they delete their profile",
     () => withStorage(json(makeData()), "u10", () => { cancelRequest("r8", user("u10"), NOW); deleteMyData("u10", NOW);
-      const raw = localStorage.getItem(DATA_KEY); return !raw.includes("Dana Demo") && !raw.includes("requesterName") && parseStoredData(raw, 4) !== null; })],
+      const raw = localStorage.getItem(DATA_KEY); return !raw.includes("Dana Demo") && !raw.includes("requesterName") && parseStoredData(raw, 5) !== null; })],
   ["Store: deleting a recipient saves generic notices for the donors",
     () => withStorage(json(makeData()), "u10", () => { deleteMyData("u10", NOW); const { notices } = JSON.parse(localStorage.getItem(DATA_KEY)); return notices.length === 2 && notices.every((n) => n.kind === "generic"); })],
   ["Store: deleting a donor removes their notices from saved data",

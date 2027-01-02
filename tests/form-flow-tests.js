@@ -41,7 +41,7 @@ const requestToReview = () => { $("request-open").click(); fillRequest(); next(R
 // Fake data shaped like what the app saves.
 function savedData() {
   const data = createSeedData();
-  data.version = 4;
+  data.version = 5;
   data.users.forEach((user) => { user.isSeed = true; });
   return data;
 }
@@ -470,8 +470,8 @@ const tests = [
   ["Corrupted: saved data with self-check answers in it, or cut off halfway, is refused (the app then restores the fake data)", () => {
     const withAnswers = savedData();
     withAnswers.users[0].answers = { tattoo: "yes" };
-    return parseStoredData(JSON.stringify(withAnswers), 4) === null &&
-      parseStoredData(JSON.stringify(savedData()).slice(0, -20), 4) === null && parseStoredData(JSON.stringify(savedData()), 4) !== null;
+    return parseStoredData(JSON.stringify(withAnswers), 5) === null &&
+      parseStoredData(JSON.stringify(savedData()).slice(0, -20), 5) === null && parseStoredData(JSON.stringify(savedData()), 5) !== null;
   }],
   ["Saved: a profile and a request made with the steps pass the saved-data check", () => withForms((app) => {
     donorToReview();
@@ -483,7 +483,7 @@ const tests = [
     const data = savedData();
     data.users.push({ id: "u101", ...app.registered[0] }, { id: "u102", ...app.registered[1] });
     data.requests.push({ id: "r101", ...app.posted[0], requesterId: "u102" });
-    return parseStoredData(JSON.stringify(data), 4) !== null;
+    return parseStoredData(JSON.stringify(data), 5) !== null;
   })],
 ];
 

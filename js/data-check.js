@@ -7,7 +7,8 @@
 //
 // It also acts as a privacy guard: a user may only have the fields listed
 // below, and an eligibility may only hold the outcome, a wait-until date and
-// `askBloodBank: true`. A saved "reason" or answer would be refused.
+// `askBloodBank: true`. A saved "reason" or answer would be refused. The only reason
+// that may be saved is a withdrawal's, from a fixed list, inside the recipient's notice.
 //
 // Pure functions only (no page or storage code), so tests.html can test them.
 
@@ -15,6 +16,7 @@ import { BLOOD_TYPES } from "./matching.js";
 import { ROLES, CONTACT_METHODS, CITIES, LIMITS } from "./validation.js";
 import { OUTCOMES } from "./eligibility.js";
 import { hospitalsIn, URGENCIES } from "./requests.js";
+import { WITHDRAW_REASONS } from "./acceptance.js";
 
 const USER_FIELDS = [
   "id", "role", "firstName", "bloodType", "city", "contactMethod", "contactValue",
@@ -24,9 +26,11 @@ const ELIGIBILITY_FIELDS = ["outcome", "waitUntil", "askBloodBank"];
 const REQUEST_FIELDS = ["id", "requesterId", "bloodType", "hospital", "city", "urgency", "deadline", "createdAt"];
 const ACCEPTANCE_FIELDS = ["requestId", "donorId", "acceptedAt"];
 const NOTICE_ID = /^n\d+$/;
-const NOTICE_KINDS = ["cancelled", "generic"];
-const FULL_NOTICE_FIELDS = ["id", "donorId", "kind", "requesterName", "bloodType", "hospital", "city", "createdAt"];
-const GENERIC_NOTICE_FIELDS = ["id", "donorId", "kind", "createdAt"];
+const NOTICE_FIELDS = { // for each kind of notice
+  cancelled: ["id", "donorId", "kind", "requesterName", "bloodType", "hospital", "city", "createdAt"],
+  generic: ["id", "donorId", "kind", "createdAt"],
+  withdrawn: ["id", "recipientId", "donorId", "kind", "bloodType", "hospital", "city", "reason", "createdAt"],
+};
 const DAY = /^\d{4}-\d{2}-\d{2}$/;
 const USER_ID = /^u\d+$/;
 const REQUEST_ID = /^r\d+$/;
@@ -109,12 +113,13 @@ export function isValidAcceptance(acceptance, requestIds = new Set(), donorIds =
 }
 
 // A notice is exactly the fields of its kind (see notices.js) and must point at a
-// donor that exists. A generic notice has no name and no request details.
-export function isValidNotice(notice, donorIds = new Set()) {
-  if (!isObject(notice) || !NOTICE_KINDS.includes(notice.kind)) {
+// donor that exists. A generic notice has no name and no request details. A withdrawn
+// one must also point at a recipient that exists and have a reason from the fixed list.
+export function isValidNotice(notice, donorIds = new Set(), recipientIds = new Set()) {
+  if (!isObject(notice) || typeof notice.kind !== "string" || !Object.hasOwn(NOTICE_FIELDS, notice.kind)) {
     return false;
   }
-  const fields = notice.kind === "cancelled" ? FULL_NOTICE_FIELDS : GENERIC_NOTICE_FIELDS;
+  const fields = NOTICE_FIELDS[notice.kind];
   if (Object.keys(notice).length !== fields.length || !Object.keys(notice).every((field) => fields.includes(field))) {
     return false;
   }
@@ -125,9 +130,12 @@ export function isValidNotice(notice, donorIds = new Set()) {
   if (notice.kind === "generic") {
     return basics;
   }
+  const ownFields = notice.kind === "withdrawn"
+    ? typeof notice.recipientId === "string" && recipientIds.has(notice.recipientId) && WITHDRAW_REASONS.includes(notice.reason)
+    : isText(notice.requesterName, LIMITS.nameMax);
   return (
     basics &&
-    isText(notice.requesterName, LIMITS.nameMax) &&
+    ownFields &&
     BLOOD_TYPES.includes(notice.bloodType) &&
     CITIES.includes(notice.city) &&
     hospitalsIn(notice.city).includes(notice.hospital)
@@ -151,19 +159,24 @@ export function isValidData(data) {
     requestIds.size === data.requests.length && // no two requests share an id
     data.acceptances.every((acceptance) => isValidAcceptance(acceptance, requestIds, donorIds)) &&
     new Set(acceptedRequests).size === acceptedRequests.length && // a request is accepted by one donor only
-    data.notices.every((notice) => isValidNotice(notice, donorIds)) &&
+    data.notices.every((notice) => isValidNotice(notice, donorIds, recipientIds)) &&
     new Set(data.notices.map((notice) => notice?.id)).size === data.notices.length // no two notices share an id
   );
 }
 
 // Data saved by an older version of the app is upgraded instead of thrown away,
 // so visitors keep their profiles and requests. Version 3 had no notices list:
-// it gets an empty one. Anything else is returned unchanged.
+// it gets an empty one. Version 4 had no withdrawal notices: only the number changes.
+// Anything else is returned unchanged.
 export function upgradeSavedData(data, version) {
-  if (isObject(data) && version === 4 && data.version === 3 && !("notices" in data)) {
-    return { ...data, version: 4, notices: [] };
+  let result = data;
+  if (isObject(result) && version >= 4 && result.version === 3 && !("notices" in result)) {
+    result = { ...result, version: 4, notices: [] };
   }
-  return data;
+  if (isObject(result) && version >= 5 && result.version === 4) {
+    result = { ...result, version: 5 };
+  }
+  return result;
 }
 
 // Turns the saved text into data, or returns null if it is missing, not JSON,

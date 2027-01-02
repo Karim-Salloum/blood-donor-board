@@ -9,7 +9,7 @@ import { isValidData, parseStoredData } from "../js/data-check.js";
 import { createSeedData } from "../js/seed.js";
 import { runAll } from "./form-fixture.js";
 
-const VERSION = 4;
+const VERSION = 5;
 const NOW = new Date();
 
 // Seed data (with r4 already expired) and no acceptances, unless given.
