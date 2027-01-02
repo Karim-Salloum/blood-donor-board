@@ -283,6 +283,12 @@ Each step ends with a test. Don't start the next step until the current one work
     - **Boxes, notices, messages and extra fields** use `js/fold.js`. **Forms** use `js/expand.js`: request and retake shrink into their button; registration rolls up below its own. Whatever closes takes up space that shrinks to nothing, so it never covers what is below: never use an overlay for this.
     - **No animation** off the screen, under reduced motion, while the ink runs, or for a message above what the visitor is looking at. Expiry and reset still don't fold cards or notices.
     - **Tests:** `tests/fold-tests.js`, "Collapse" in `tests/expand-tests.js` and "Contact box" in `tests/accept-tests.js`.
+14d. **Own blood type by default in the request form (done).** No change to the matching rules or the saved data.
+    - The blood type is the recipient's own and locked (`disabled`, because a list can't be read-only in HTML). The checkbox "This request is for someone else" unlocks it; unticking puts the own type back.
+    - **Never saved:** whether a request is for someone else. The form never asks who it is for.
+    - The rules are `requestBloodType` and `hasDraft` in `js/requests.js`. The own type alone doesn't count as filled in for "Leave without posting"; the ticked box does.
+    - Closing the form or viewing another profile resets it. A locked field keeps full-strength text (at least 4.5:1), a dashed edge and a padlock.
+    - **Tests:** "Own type" and "For someone else" in `tests/form-flow-tests.js`, "Blood type" and "Draft" in `tests/request-tests.js`.
 15. **Try-to-break-it testing pass.** Deliberately try to break everything and fix what breaks:
     - empty and invalid fields in every form, including the self-check (unanswered questions, future dates)
     - expired requests (deadline passes while the page is open, and while it's closed)
@@ -317,7 +323,7 @@ Rough timing: days 1–2 steps 1–4, days 3–5 steps 5–7, days 6–8 steps 8
 
 ## Status and next steps
 
-Done through step 14c-4. Still open, in this order:
+Done through step 14d. Still open, in this order:
 
 1. **Step 11c:** a donor can withdraw an accepted request by choosing a reason from a fixed list. The reason is shown only in the recipient's temporary notice. Update the privacy wording to match.
 2. **Step 15:** try-to-break-it testing, with one `/ultrareview` run.

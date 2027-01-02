@@ -34,7 +34,7 @@ export async function withForms(test) {
   document.body.append(holder);
 
   try {
-    const app = { holder, registered: [], checks: [], posted: [], user: { id: "u9", role: "requester" } };
+    const app = { holder, registered: [], checks: [], posted: [], user: { id: "u9", role: "requester", bloodType: "B+" } };
     app.register = setUpRegisterForm({
       hasProfile: () => app.registered.length > 0,
       onRegister: (user, check) => { app.registered.push(user); app.checks.push(check); },
@@ -114,6 +114,14 @@ export function goToQuestion(id) {
   }
 }
 
+// "This request is for someone else": ticks or unticks it, like a click.
+export function setForOther(ticked) {
+  const box = $("request-form").elements.forSomeoneElse;
+  if (box.checked !== ticked) {
+    box.click();
+  }
+}
+
 // "dd/mm/yyyy" some days from now, on the visitor's own clock.
 export function dayFromNow(days) {
   const date = new Date();
@@ -124,6 +132,9 @@ export function dayFromNow(days) {
 export function fillRequest(changes = {}) {
   const values = { bloodType: "O+", city: "Beirut", hospital: "Cedar Demo Hospital", urgency: "high", date: dayFromNow(3), time: "12:30", ...changes };
   const { elements } = $("request-form");
+  if (values.bloodType !== elements.bloodType.value) {
+    setForOther(true); // the own type is locked
+  }
   for (const name of ["bloodType", "city", "hospital", "urgency"]) {
     type(elements[name], values[name]);
   }

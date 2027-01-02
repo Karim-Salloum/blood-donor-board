@@ -92,6 +92,9 @@ const translations = {
     requestNotice:
       "This is a demo. There is no space for patient names or medical details, on purpose: do not add any real information.",
     requestBloodTypeLabel: "Blood type needed",
+    requestForOtherLabel: "This request is for someone else",
+    requestOwnTypeHint: "This is your profile's blood type.",
+    requestOtherTypeHint: "Choose the blood type that is needed.",
     hospitalLabel: "Hospital (fake names only)",
     hospitalPlaceholder: "Choose a hospital",
     hospitalNeedsCity: "Choose a city first",

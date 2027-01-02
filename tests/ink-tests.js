@@ -209,9 +209,9 @@ export const tests = [
   ["Ink copy: a live field keeps only its own label", () => withFormsAndInk((page) =>
     $("reg-contact-value").labels.length === 1 && !page.contains($("reg-contact-value").labels[0]))],
   ["Ink copy: it holds nothing typed, ticked or chosen in a form, and the live form keeps it all", () => withFormsAndInk((page) => {
-    const empty = [...page.querySelectorAll("input")].every((input) => (input.type === "radio" ? !input.checked : input.value === "")) &&
+    const empty = [...page.querySelectorAll("input")].every((input) => (["radio", "checkbox"].includes(input.type) ? !input.checked : input.value === "")) &&
       [...page.querySelectorAll("form select")].every((select) => select.selectedIndex <= 0);
-    return empty && $("reg-contact-value").value === DONOR.contactValue && $("req-city").value === "Beirut" &&
+    return empty && $("request-form").elements.forSomeoneElse.checked && $("reg-contact-value").value === DONOR.contactValue && $("req-city").value === "Beirut" &&
       $("register-form").querySelector('[name="weight"]:checked').value === "yes";
   })],
   ["Ink copy: the review's typed contact and name are not in it", () => withForms(async () => {

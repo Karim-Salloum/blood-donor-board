@@ -42,6 +42,18 @@ function error(key, values = {}) {
   return { key, values };
 }
 
+// The blood type a request is for. Unless it is for someone else, that is always the
+// recipient's own type, whatever the list says.
+export function requestBloodType({ ownType, forSomeoneElse, chosen }) {
+  return forSomeoneElse ? chosen : ownType;
+}
+
+// Did the visitor fill in anything? The own blood type is there by itself, so it
+// doesn't count. `fields` are the typed values, as for validateRequest().
+export function hasDraft({ bloodType, ...others }, forSomeoneElse) {
+  return forSomeoneElse || Object.values(others).some((value) => value !== "");
+}
+
 // Checks the request form. `input` has the typed values (all strings):
 //   { bloodType, hospital, city, urgency, deadlineDate: "dd/mm/yyyy", deadlineTime: "HH:MM" }
 // Returns { ok, errors, values } like validateRegistration(). The deadline is

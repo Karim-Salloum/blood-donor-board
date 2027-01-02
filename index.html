@@ -166,8 +166,14 @@
       <form id="request-form" novalidate autocomplete="off">
         <div data-part="place">
         <div class="field">
+          <!-- Unlocks the list below. It is never saved, and never asks who it is for. -->
+          <label class="choice">
+            <input type="checkbox" name="forSomeoneElse">
+            <span data-i18n="requestForOtherLabel"></span>
+          </label>
           <label for="req-blood-type" data-i18n="requestBloodTypeLabel"></label>
-          <select id="req-blood-type" name="bloodType" aria-describedby="error-req-bloodType"></select>
+          <select id="req-blood-type" class="lockable" name="bloodType" aria-describedby="hint-req-bloodType error-req-bloodType" disabled></select>
+          <p class="field-hint lock-hint" id="hint-req-bloodType"></p>
           <p class="field-error" id="error-req-bloodType"></p>
         </div>
 

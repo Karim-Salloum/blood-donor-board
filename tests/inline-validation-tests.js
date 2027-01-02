@@ -3,7 +3,7 @@
 
 import { t } from "../js/i18n.js";
 import { eligibilityRules } from "../js/eligibility-rules.js";
-import { $, DONOR, choose, dayFromNow, fillProfile, fillRequest, goToQuestion, leave, next, runAll, tick, type, typeDate, withForms } from "./form-fixture.js";
+import { $, DONOR, choose, dayFromNow, fillProfile, fillRequest, goToQuestion, leave, next, runAll, setForOther, tick, type, typeDate, withForms } from "./form-fixture.js";
 
 const REG = "register-form";
 const reg = (name) => $(REG).elements[name];
@@ -84,7 +84,7 @@ const tests = [
 
   // --- Posting a request: every field ---
   fieldTest("request blood type", {
-    before: openRequest, line: "error-req-bloodType", mark: () => req("bloodType"), message: t("errBloodTypeRequired"), fix: () => type(req("bloodType"), "O+"),
+    before: () => { openRequest(); setForOther(true); req("bloodType").value = ""; }, line: "error-req-bloodType", mark: () => req("bloodType"), message: t("errBloodTypeRequired"), fix: () => type(req("bloodType"), "O+"),
   }),
   fieldTest("request city", { before: openRequest, line: "error-req-city", mark: () => req("city"), message: t("errCityRequired"), fix: () => type(req("city"), "Beirut") }),
   fieldTest("request hospital", {

@@ -6,7 +6,7 @@
 import { t } from "./i18n.js";
 import { BLOOD_TYPES, formatBloodType } from "./matching.js";
 import { CITIES } from "./validation.js";
-import { hospitalsIn, URGENCIES, DEADLINE_MAX_DAYS, validateRequest, buildRequest } from "./requests.js";
+import { hospitalsIn, URGENCIES, DEADLINE_MAX_DAYS, validateRequest, buildRequest, requestBloodType, hasDraft } from "./requests.js";
 import { createDateField } from "./date-field.js";
 import { toDay } from "./eligibility.js";
 import { createConfirmBox } from "./confirm-box.js";
@@ -25,6 +25,8 @@ let errors;
 let stepper;
 let leaveBox;
 let viewedId = null; // whose draft this is
+let getViewed = () => null; // returns the profile being viewed
+let ownType = ""; // the recipient's blood type while the form is open
 
 const byId = (id) => document.getElementById(id);
 
@@ -44,10 +46,25 @@ function fillHospitals() {
   select.disabled = city === "";
 }
 
+// "This request is for someone else" is only read here. It is never saved.
+const isForSomeoneElse = () => form.elements.forSomeoneElse.checked;
+
+// Locks the blood type to the recipient's own, or unlocks it. Unlocked, it starts
+// with the own type; locked again, it goes back to it.
+function updateBloodType() {
+  const select = form.elements.bloodType;
+  const locked = !isForSomeoneElse();
+  select.value = ownType;
+  select.disabled = locked; // a list can't be read-only in HTML
+  const hint = byId("hint-req-bloodType");
+  hint.textContent = t(locked ? "requestOwnTypeHint" : "requestOtherTypeHint");
+  hint.classList.toggle("is-locked", locked);
+}
+
 function read() {
   const fields = form.elements;
   return {
-    bloodType: fields.bloodType.value,
+    bloodType: requestBloodType({ ownType, forSomeoneElse: isForSomeoneElse(), chosen: fields.bloodType.value }),
     hospital: fields.hospital.value,
     city: fields.city.value,
     urgency: fields.urgency.value,
@@ -95,6 +112,8 @@ function fillReview() {
 }
 
 function openForm() {
+  ownType = getViewed()?.bloodType ?? "";
+  updateBloodType();
   byId("request-open").hidden = true;
   byId("request-body").hidden = false;
   stepper.show("place");
@@ -104,7 +123,9 @@ function openForm() {
 function closeForm() {
   stopExpanding();
   leaveBox.close({ refocus: false });
-  form.reset();
+  form.reset(); // also unticks "for someone else"
+  ownType = "";
+  updateBloodType();
   dateBox.setDay("");
   fillHospitals();
   clearProblems();
@@ -140,6 +161,7 @@ export function renderRequestPanel(user) {
 // `showCard(request)` then goes to the new card.
 export function setUpRequestForm({ getUser, save, onPosted, showCard = () => {} }) {
   form = document.getElementById("request-form");
+  getViewed = getUser;
 
   fillSelect(form.elements.bloodType, t("bloodTypePlaceholder"), BLOOD_TYPES.map((type) => [formatBloodType(type), type]));
   fillSelect(form.elements.city, t("cityPlaceholder"), CITIES.map((city) => [city, city]));
@@ -164,6 +186,10 @@ export function setUpRequestForm({ getUser, save, onPosted, showCard = () => {} 
   // Added before the listeners below, so the hospital list is already updated
   // when the messages are refreshed.
   form.elements.city.addEventListener("change", fillHospitals);
+  form.elements.forSomeoneElse.addEventListener("change", () => {
+    updateBloodType();
+    errors.clear(["bloodType"]);
+  });
 
   const field = (name, marks = [form.elements[name]]) => ({ line: byId(`error-req-${name}`), marks, focus: marks[0] });
   errors = createFieldErrors({
@@ -209,7 +235,7 @@ export function setUpRequestForm({ getUser, save, onPosted, showCard = () => {} 
     message: t("leaveConfirm"),
     confirmLabel: t("leaveConfirmYes"),
     keepLabel: t("leaveConfirmKeep"),
-    shouldAsk: () => Object.values(read()).some((value) => value !== ""),
+    shouldAsk: () => hasDraft(read(), isForSomeoneElse()),
     onConfirm: () => closeInPlace(),
   });
   leaveButton.after(leaveBox.element);

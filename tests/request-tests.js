@@ -4,7 +4,7 @@
 // into temporary elements that are removed afterwards.
 
 import {
-  HOSPITALS, HOSPITALS_BY_CITY, hospitalsIn, URGENCIES, DEADLINE_MAX_DAYS, validateRequest, buildRequest, columnFor, sortRequests,
+  HOSPITALS, HOSPITALS_BY_CITY, hospitalsIn, URGENCIES, DEADLINE_MAX_DAYS, validateRequest, buildRequest, columnFor, sortRequests, requestBloodType, hasDraft,
 } from "../js/requests.js";
 import { CITIES } from "../js/validation.js";
 import { createRequestCard, renderBoard } from "../js/board.js";
@@ -196,8 +196,22 @@ export const tests = [
   ["Saved data: two requests with the same id are refused", () => isValidData(dataWith((data) => { data.requests[1].id = data.requests[0].id; })) === false],
   ["Saved data: a request whose recipient is gone is refused", () => isValidData(dataWith((data) => { data.users = data.users.filter((user) => user.id !== "u7"); })) === false],
 
+  // --- Whose blood type, and what counts as filled in ---
+  ["Blood type: by default it is the recipient's own", () => requestBloodType({ ownType: "B+", forSomeoneElse: false, chosen: "B+" }) === "B+"],
+  ["Blood type: for someone else, it is the chosen one", () => requestBloodType({ ownType: "B+", forSomeoneElse: true, chosen: "O-" }) === "O-"],
+  ["Blood type: locked again, the choice no longer counts", () => requestBloodType({ ownType: "B+", forSomeoneElse: false, chosen: "O-" }) === "B+"],
+  ["Blood type: for someone else, nothing chosen stays empty and is refused", () => {
+    const bloodType = requestBloodType({ ownType: "B+", forSomeoneElse: true, chosen: "" });
+    return bloodType === "" && errorKey({ bloodType }, "bloodType") === "errBloodTypeRequired";
+  }],
+  ["Draft: the own blood type alone is not a draft", () => hasDraft({ bloodType: "B+", city: "", hospital: "", urgency: "", deadlineDate: "", deadlineTime: "" }, false) === false],
+  ["Draft: the ticked box or any other field is one",
+    () => hasDraft({ bloodType: "B+", city: "" }, true) && ["city", "hospital", "urgency", "deadlineDate", "deadlineTime"].every((field) => hasDraft({ bloodType: "B+", [field]: "x" }, false))],
+  ["Request form: a posted request never says it was for someone else",
+    () => !("forSomeoneElse" in buildRequest({ ...check().values, forSomeoneElse: true }, "u7", NOW))],
+
   ["Request form: all its text exists in i18n.js",
-    () => ["requestTitle", "requestNotice", "requestBloodTypeLabel", "hospitalLabel", "hospitalPlaceholder", "urgencyLabel", "urgencyPlaceholder",
+    () => ["requestTitle", "requestNotice", "requestBloodTypeLabel", "requestForOtherLabel", "requestOwnTypeHint", "requestOtherTypeHint", "hospitalLabel", "hospitalPlaceholder", "urgencyLabel", "urgencyPlaceholder",
       "urgency_low", "urgency_medium", "urgency_high", "urgency_critical", "deadlineDateLabel", "deadlineTimeLabel", "deadlineHint",
       "deadlineCalendarLabel", "postRequestButton", "requestPosted", "errHospitalRequired", "errUrgencyRequired", "errDeadlineDateRequired",
       "errDeadlineDateInvalid", "errDeadlineTimeRequired", "errDeadlineTimeInvalid", "errDeadlinePast", "errDeadlineTooFar",

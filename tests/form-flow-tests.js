@@ -7,7 +7,7 @@ import { parseStoredData } from "../js/data-check.js";
 import { createSeedData } from "../js/seed.js";
 import { renderRequestPanel } from "../js/request-form.js";
 import {
-  $, DONOR, RECIPIENT, SAFE, answerCheck, back, choose, dayFromNow, fillProfile, finishCheck, fillRequest, loadIndexPage, next, runAll, titleOf, type, typeDate, withForms,
+  $, DONOR, RECIPIENT, SAFE, answerCheck, back, choose, dayFromNow, fillProfile, finishCheck, fillRequest, loadIndexPage, next, runAll, setForOther, titleOf, type, typeDate, withForms,
 } from "./form-fixture.js";
 
 const REG = "register-form";
@@ -26,6 +26,16 @@ const stepNames = () => [...$("register-body").querySelectorAll("[data-step-list
 const donorToCheck = () => { fillProfile(DONOR); next(); };
 const donorToReview = (answers = SAFE) => { donorToCheck(); answerCheck(answers); finishCheck(); };
 const recipientToReview = () => { fillProfile(RECIPIENT); next(); next(); };
+const typeIs = (value, { locked }) => req("bloodType").value === value && req("bloodType").disabled === locked && $("hint-req-bloodType").classList.contains("is-locked") === locked;
+
+// The WCAG contrast of two "rgb(r, g, b)" colours.
+function contrast(...colours) {
+  const [light, dark] = colours.map((colour) => {
+    const [r, g, b] = colour.match(/[\d.]+/g).map((part) => part / 255).map((part) => (part <= 0.04045 ? part / 12.92 : ((part + 0.055) / 1.055) ** 2.4));
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  }).sort((one, two) => two - one);
+  return (light + 0.05) / (dark + 0.05);
+}
 const requestToReview = () => { $("request-open").click(); fillRequest(); next(REQ); next(REQ); };
 
 // Fake data shaped like what the app saves.
@@ -308,12 +318,14 @@ const tests = [
   })],
   ["Leave: with something filled in it asks, and 'Keep editing' has the focus", () => withForms(() => {
     $("request-open").click();
+    setForOther(true);
     type(req("bloodType"), "O+");
     $("request-leave").click();
     return !$("request-body").hidden && document.activeElement.textContent === "Keep editing" && req("bloodType").value === "O+";
   })],
   ["Leave: 'Keep editing' and Escape keep everything", () => withForms(() => {
     $("request-open").click();
+    setForOther(true);
     type(req("bloodType"), "O+");
     $("request-leave").click();
     button($(REQ), "Keep editing").click();
@@ -335,9 +347,123 @@ const tests = [
   })],
   ["Request: redrawing the same profile leaves a half-filled form alone", () => withForms((app) => {
     $("request-open").click();
+    setForOther(true);
     type(req("bloodType"), "O+");
     renderRequestPanel(app.user);
     return !$("request-body").hidden && req("bloodType").value === "O+";
+  })],
+
+  // --- The blood type is the recipient's own, unless the request is for someone else ---
+  ["Own type: the form opens with it, locked, and says why", () => withForms(() => {
+    $("request-open").click();
+    return typeIs("B+", { locked: true }) && !req("forSomeoneElse").checked && $("hint-req-bloodType").textContent === "This is your profile's blood type.";
+  })],
+  ["Own type: the locked list is linked to its hint and its message", () => withForms(() => {
+    const linked = req("bloodType").getAttribute("aria-describedby").split(" ");
+    return linked.includes("hint-req-bloodType") && linked.includes("error-req-bloodType");
+  })],
+  ["Own type: it is a real checkbox with a label, right before the list", () => withForms(() => {
+    const box = req("forSomeoneElse");
+    const order = [...$(REQ).elements];
+    return box.type === "checkbox" && box.labels[0].textContent.trim() === "This request is for someone else" && order.indexOf(req("bloodType")) === order.indexOf(box) + 1;
+  })],
+  ["Own type: the locked list stays readable (at least 4.5:1) and is not faded, in both themes", () => withForms(() => {
+    $("request-open").click();
+    const root = document.documentElement;
+    const theme = root.dataset.theme;
+    const readable = ["light", "dark"].every((name) => {
+      root.dataset.theme = name;
+      req("bloodType").getAnimations().forEach((animation) => animation.finish());
+      const { color, backgroundColor, opacity } = getComputedStyle(req("bloodType"));
+      return opacity === "1" && contrast(color, backgroundColor) >= 4.5;
+    });
+    root.dataset.theme = theme;
+    return readable;
+  })],
+  ["For someone else: ticking unlocks it, and the own type is still selected", () => withForms(() => {
+    $("request-open").click();
+    setForOther(true);
+    return typeIs("B+", { locked: false }) && $("hint-req-bloodType").textContent === "Choose the blood type that is needed.";
+  })],
+  ["For someone else: unticking puts the own type back and locks it", () => withForms(() => {
+    $("request-open").click();
+    setForOther(true);
+    type(req("bloodType"), "O-");
+    setForOther(false);
+    return typeIs("B+", { locked: true });
+  })],
+  ["For someone else: ticking moves neither the focus nor the page", () => withForms(() => {
+    $("request-open").click();
+    req("forSomeoneElse").focus();
+    const before = [window.scrollY, req("city").getBoundingClientRect().top];
+    setForOther(true);
+    return document.activeElement === req("forSomeoneElse") && window.scrollY === before[0] && Math.abs(req("city").getBoundingClientRect().top - before[1]) < 1;
+  })],
+  ["For someone else: an empty blood type is refused, and unticking takes the message away", () => withForms(() => {
+    $("request-open").click();
+    fillRequest({ bloodType: "" });
+    next(REQ);
+    const refused = requestTitle() === "Blood type and place" && document.activeElement === req("bloodType") && $("error-req-bloodType").textContent === t("errBloodTypeRequired");
+    setForOther(false);
+    return refused && $("error-req-bloodType").textContent === "" && !req("bloodType").hasAttribute("aria-invalid");
+  })],
+  ["Own type: without the box, the review and the posted request have it", () => withForms((app) => {
+    $("request-open").click();
+    fillRequest({ bloodType: "B+" });
+    const locked = !req("forSomeoneElse").checked;
+    next(REQ);
+    next(REQ);
+    const review = $("request-review").textContent.includes("B+");
+    next(REQ);
+    return locked && review && app.posted[0].bloodType === "B+";
+  })],
+  ["Own type: a list changed behind the lock is ignored", () => withForms((app) => {
+    $("request-open").click();
+    fillRequest({ bloodType: "B+" });
+    req("bloodType").value = "O-";
+    next(REQ);
+    next(REQ);
+    next(REQ);
+    return app.posted[0].bloodType === "B+";
+  })],
+  ["For someone else: the chosen type is posted, and nothing says it was for someone else", () => withForms((app) => {
+    $("request-open").click();
+    fillRequest({ bloodType: "O-" });
+    next(REQ);
+    next(REQ);
+    const review = $("request-review").textContent.includes("O\u2212");
+    next(REQ);
+    const [request] = app.posted;
+    return review && request.bloodType === "O-" && Object.keys(request).sort().join() === "bloodType,city,createdAt,deadline,hospital,requesterId,urgency";
+  })],
+  ["For someone else: Back keeps the choice", () => withForms(() => {
+    requestToReview();
+    back(REQ);
+    back(REQ);
+    return req("forSomeoneElse").checked && typeIs("O+", { locked: false });
+  })],
+  ["Own type: closing and opening again starts over", () => withForms(() => {
+    $("request-open").click();
+    setForOther(true);
+    type(req("bloodType"), "O-");
+    $("request-leave").click();
+    button($(REQ).querySelector(".confirm-box"), "Leave without posting").click();
+    $("request-open").click();
+    return !req("forSomeoneElse").checked && typeIs("B+", { locked: true });
+  })],
+  ["Own type: another profile gets its own type, and the box is unticked", () => withForms((app) => {
+    $("request-open").click();
+    setForOther(true);
+    app.user = { id: "u10", role: "requester", bloodType: "A-" };
+    renderRequestPanel(app.user);
+    $("request-open").click();
+    return !req("forSomeoneElse").checked && typeIs("A-", { locked: true });
+  })],
+  ["Leave: ticking the box counts as filled in, the own type alone doesn't", () => withForms(() => {
+    $("request-open").click();
+    setForOther(true);
+    $("request-leave").click();
+    return !$("request-body").hidden && document.activeElement.textContent === "Keep editing"; // "alone" is the first Leave test
   })],
 
   // --- Saved data keeps its shape ---

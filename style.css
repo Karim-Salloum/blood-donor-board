@@ -96,6 +96,7 @@
   --icon-alert: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill-rule='evenodd' d='M12 3 1 21h22L12 3zm-1 7h2v5h-2v-5zm0 6h2v2h-2v-2z'/%3E%3C/svg%3E");
   --icon-info: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill-rule='evenodd' d='M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-1 8h2v7h-2v-7zm0-3h2v2h-2V7z'/%3E%3C/svg%3E");
   --icon-check: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill-rule='evenodd' d='M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20zm-1.5 14.5L6 12l1.5-1.5 3 3 6-6L18 9l-7.5 7.5z'/%3E%3C/svg%3E");
+  --icon-lock: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath fill-rule='evenodd' d='M7 10V7a5 5 0 0 1 10 0v3h1a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h1zm2 0h6V7a3 3 0 0 0-6 0v3z'/%3E%3C/svg%3E");
 }
 
 /* The same six colours for dark surroundings. Main buttons use the red, because
@@ -208,6 +209,7 @@ p {
 
 /* Icons drawn from the masks above */
 .form-notice::before,
+.lock-hint.is-locked::before,
 .form-success::before,
 .accepted-line::before,
 .badge-high::before,
@@ -233,6 +235,10 @@ p {
 
 .form-notice {
   --icon: var(--icon-info);
+}
+
+.lock-hint {
+  --icon: var(--icon-lock);
 }
 
 .form-success,
@@ -1117,6 +1123,17 @@ main {
   border: 2px solid var(--color-danger);
 }
 
+/* A locked list: full-strength text (Safari would fade it), and a dashed edge and a
+   padlock at its hint, so it is not colour alone */
+.field select.lockable:disabled {
+  color: var(--color-text);
+  -webkit-text-fill-color: var(--color-text);
+  background: var(--color-neutral-soft);
+  border-style: dashed;
+  opacity: 1;
+  cursor: not-allowed;
+}
+
 .field-hint {
   margin-block: var(--space-1) 0;
   font-size: var(--font-size-small);
@@ -1471,6 +1488,10 @@ main {
 
   .post-button:is(:active, .is-pressed) {
     transform: translateY(2px);
+  }
+
+  .field select.lockable {
+    transition: background-color var(--time-step) ease;
   }
 
   .step-list li {

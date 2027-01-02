@@ -32,6 +32,8 @@ Registering and posting a request are split into three short steps, with a progr
 | Recipient | Profile basics | Contact | Review |
 | Blood request | Blood type and place | Deadline and urgency | Review and post |
 
+A blood request uses your profile's blood type, and the field is locked. Tick "This request is for someone else" to choose another type. Only the blood type is saved with the request, not whether it was for someone else.
+
 ## Look and accessibility
 
 - Light and dark theme. The first visit follows your device; the switch in the header changes it. While the ink of a change is still spreading, the switch ignores further presses.
